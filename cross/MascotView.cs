@@ -494,7 +494,7 @@ namespace AgyPet
                     DrawCelebrationConfetti();
                     break;
                 case MascotMood.LowUsage:
-                    DrawLowUsageScene(!hurt);
+                    DrawLowUsageScene(!hurt, gx, gy, closed);
                     break;
                 case MascotMood.QuotaExhausted:
                     DrawQuotaExhaustedScene(!hurt);
@@ -507,7 +507,27 @@ namespace AgyPet
             }
 
             if (lowUsageFace)
-                DrawLowUsageFaceAndSweat(compact, mood == MascotMood.Working || mood == MascotMood.Terminal, mood != MascotMood.Speaking);
+            {
+                double luGx = gx, luGy = gy;
+                bool luClosed = false;
+                switch (mood)
+                {
+                    case MascotMood.Idle: luClosed = closed; break;
+                    case MascotMood.Listening: luGx = lookX * 0.65; luGy = lookY * 0.55; break;
+                    case MascotMood.Thinking: luGx = Math.Sin(tick * 0.08) * 0.78; luGy = -0.72; break;
+                    case MascotMood.Speaking: luGx = Math.Sin(tick * 0.14) * 0.5; luGy = -0.18 * Math.Abs(Math.Sin(tick * 0.09)); luClosed = closed; break;
+                    case MascotMood.Typing: luGx = Math.Sin(tick * 0.15) * 0.55; luGy = 0.35; luClosed = closed; break;
+                    case MascotMood.Searching: luGx = Math.Sin(tick * 0.14) * 0.9; luGy = -0.35; break;
+                    case MascotMood.Reading: luGx = -0.85 + ((tick % 16) / 15.0) * 1.7; luGy = 0.65; break;
+                    case MascotMood.Working:
+                    case MascotMood.Terminal: luGx = -0.72 + Math.Sin(tick * 0.22) * 0.28; luGy = Math.Sin(tick * 0.11) * 0.45; break;
+                    case MascotMood.Browsing: luGx = 0.25 + Math.Sin(tick * 0.16) * 0.65; luGy = -0.3 + Math.Cos(tick * 0.22) * 0.3; break;
+                    case MascotMood.Delegating: luGx = 0.75 + Math.Sin(tick * 0.2) * 0.25; luGy = Math.Sin(tick * 0.15) * 0.25; break;
+                    case MascotMood.Multitasking: luGx = Math.Sin(tick * 0.32); luGy = -0.75 + Math.Cos(tick * 0.32) * 0.25; break;
+                    case MascotMood.Sleeping: luClosed = true; break;
+                }
+                DrawLowUsageFaceAndSweat(compact, mood == MascotMood.Working || mood == MascotMood.Terminal, mood != MascotMood.Speaking, luGx, luGy, luClosed);
+            }
 
             if (showHeadphones && isPlayingMusic)
             {
@@ -952,17 +972,24 @@ namespace AgyPet
             Dot(air, IsMono ? InkBright : Blue, 6.0, 0.5, 0.9, 0.9);
         }
 
-        void DrawLowUsageFaceAndSweat(bool compact, bool shiftedLeft, bool drawMouth)
+        void DrawLowUsageFaceAndSweat(bool compact, bool shiftedLeft, bool drawMouth, double gx, double gy, bool closed)
         {
             double eyeShiftX = shiftedLeft ? -0.25 : 0.0;
             double eyeY = compact ? 4.15 : 3.45;
             double mouthY = compact ? 5.05 : 4.45;
-            IBrush pupil = IsDark ? EyeDark : EyeWhite;
-            Dot(gear, EyePrimary, 3.85 + eyeShiftX, eyeY, 0.92, 0.58);
-            Dot(gear, EyePrimary, 6.25 + eyeShiftX, eyeY, 0.92, 0.58);
-            Dot(gear, pupil, (shiftedLeft ? 3.98 : 4.25) + eyeShiftX, eyeY + 0.10, 0.30, 0.28);
-            Dot(gear, pupil, (shiftedLeft ? 6.38 : 6.65) + eyeShiftX, eyeY + 0.10, 0.30, 0.28);
-            if (drawMouth)
+            if (closed)
+            {
+                DrawShutEyes(3.85 + eyeShiftX, eyeY + 0.25, 6.25 + eyeShiftX, eyeY + 0.25);
+            }
+            else
+            {
+                IBrush pupil = IsDark ? EyeDark : EyeWhite;
+                Dot(gear, EyePrimary, 3.85 + eyeShiftX, eyeY, 0.92, 0.58);
+                Dot(gear, EyePrimary, 6.25 + eyeShiftX, eyeY, 0.92, 0.58);
+                DrawPupilDot(3.85 + eyeShiftX, eyeY, 0.92, 0.58, gx, gy, 0.30, 0.06, 0.05, pupil);
+                DrawPupilDot(6.25 + eyeShiftX, eyeY, 0.92, 0.58, gx, gy, 0.30, 0.06, 0.05, pupil);
+            }
+            if (drawMouth && !compact)
                 Dot(gear, EyePrimary, 5.15 + eyeShiftX, mouthY, 0.72, 0.25);
 
             int drop = tick % 12;
@@ -975,7 +1002,7 @@ namespace AgyPet
             }
         }
 
-        void DrawLowUsageScene(bool drawFace)
+        void DrawLowUsageScene(bool drawFace, double gx, double gy, bool closed)
         {
             Dot(gear, ArmLeftUpper, 1.5, 5.0, 0.5, 1.0);
             Dot(gear, ArmLeftLower, 1.1, 5.6, 0.5, 0.5);
@@ -983,9 +1010,9 @@ namespace AgyPet
             Dot(gear, ArmRightLower, 9.4, 5.6, 0.5, 0.5);
 
             if (drawFace)
-                DrawLowUsageFaceAndSweat(false, false, true);
+                DrawLowUsageFaceAndSweat(false, false, true, gx, gy, closed);
 
-            double bx = 8.9, by = -1.1;
+            double bx = 8.4, by = 0.0;
             IBrush shellCol = IsMono ? InkMid : Steel;
             IBrush bgCol = IsMono ? MonoScreenBrush : Paper;
             IBrush warnCol = IsMono ? InkBright : Amber;
@@ -997,7 +1024,7 @@ namespace AgyPet
             Dot(air, IsMono ? InkDim : SteelDark, bx + 1.62, by + 0.56, 0.76, 0.98);
             Dot(air, IsMono ? InkDim : SteelDark, bx + 2.58, by + 0.56, 0.76, 0.98);
 
-            DrawQuotaScopeBadge(bx + 0.25, by - 2.15, LimitScope);
+            DrawQuotaScopeBadge(bx + 0.25, by - 2.05, LimitScope);
         }
 
         void DrawQuotaExhaustedScene(bool drawFace)
@@ -1019,7 +1046,7 @@ namespace AgyPet
 
             Dot(air, IsLight ? LightShadowBrush : AgyShadowBrush, 2.4, 8.75, 6.2, 0.4);
 
-            double bx = 8.4, by = -1.6;
+            double bx = 8.2, by = 0.0;
             bool pulseOn = tick % 8 < 5;
             IBrush rimCol = pulseOn ? (IsMono ? InkBright : ErrorRedBrush) : (IsMono ? InkDim : SteelDark);
             IBrush bgCol = IsMono ? MonoScreenBrush : Paper;
@@ -1034,10 +1061,9 @@ namespace AgyPet
                 Dot(air, rimCol, bx + 1.50, by + 1.16, 0.36, 0.36);
                 Dot(air, rimCol, bx + 2.10, by + 1.16, 0.36, 0.36);
             }
-            if (LimitScope != QuotaLimitScope.None)
-                DrawQuotaScopeBadge(bx + 0.2, by - 2.15, LimitScope);
+            DrawQuotaScopeBadge(bx + 0.2, by - 2.05, LimitScope);
 
-            double hx = -1.6, hy = 0.3;
+            double hx = -1.5, hy = 0.4;
             IBrush hCol = IsMono ? InkMid : Steel;
             IBrush sandCol = IsMono ? InkBright : AgyGoldBrush;
             Dot(air, hCol, hx, hy, 2.0, 0.34);

@@ -813,6 +813,24 @@ namespace AgyPet.Tests
                     AssertTrue(airLow == wNorm.AirLayer.Children.Count + 2, skin + ": IsLowUsage adds 2-rect temple sweat drop on Working");
                     AssertTrue(gearLow == wNorm.GearLayer.Children.Count + 1, skin + ": IsLowUsage replaces normal eyes with tired eyes + flat mouth");
                 }
+
+                // Taskbar / outside-app LowUsage & QuotaExhausted replacement + eye tracking
+                var idleLatest = new ActivitySnapshot { Mood = MascotMood.Idle };
+                var lowFocused = new ActivitySnapshot { Mood = MascotMood.LowUsage, IsLowQuota = true, LimitScope = QuotaLimitScope.FiveHour };
+                var exFocused = new ActivitySnapshot { Mood = MascotMood.QuotaExhausted, IsQuotaExhausted = true, LimitScope = QuotaLimitScope.Both };
+                AssertEq(MascotMood.LowUsage, PetWindow.ResolveMood(false, MascotMood.Idle, false, true, false, false, false, false, false, lowFocused, null, idleLatest));
+                AssertEq(MascotMood.QuotaExhausted, PetWindow.ResolveMood(false, MascotMood.Idle, false, true, false, false, false, false, false, exFocused, null, idleLatest));
+                AssertEq(MascotMood.Working, PetWindow.ResolveMood(false, MascotMood.Idle, false, true, false, false, false, false, false, lowFocused, new[] { new ActivitySnapshot { Mood = MascotMood.Working, IsLowQuota = true } }, idleLatest));
+
+                var eyeLeft = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.LowUsage };
+                eyeLeft.SetLookOffset(-1.0, 0.0);
+                eyeLeft.Snap(1);
+                var eyeRight = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.LowUsage };
+                eyeRight.SetLookOffset(1.0, 0.0);
+                eyeRight.Snap(1);
+                double lx0 = System.Windows.Controls.Canvas.GetLeft(eyeLeft.GearLayer.Children[6]);
+                double rx0 = System.Windows.Controls.Canvas.GetLeft(eyeRight.GearLayer.Children[6]);
+                AssertTrue(rx0 > lx0 + 0.1, "LowUsage eyes should track cursor LookAt horizontally");
             });
 
             Console.WriteLine("Tests complete: " + passed + " passed, " + failed + " failed.");

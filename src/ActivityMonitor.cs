@@ -358,7 +358,30 @@ namespace AgyPet
             else
             {
                 var idle = new ActivitySnapshot();
-                if (ShouldSleep(lastActiveAt, nudgeAt, now))
+                string extQ = externalQuotaText;
+                bool qEx, qLow;
+                QuotaLimitScope qScope;
+                string qReset;
+                if (!string.IsNullOrEmpty(extQ) && MascotCore.ParseQuotaSignal(extQ, out qEx, out qLow, out qScope, out qReset))
+                {
+                    idle.IsQuotaExhausted = qEx;
+                    idle.IsLowQuota = qLow;
+                    idle.LimitScope = qScope;
+                    idle.QuotaResetText = qReset;
+                    if (qEx)
+                    {
+                        idle.Mood = MascotMood.QuotaExhausted;
+                        idle.ActionLabel = "Usage finished";
+                        idle.FocusDetail = !string.IsNullOrEmpty(qReset) ? qReset : "Waiting for quota reset";
+                    }
+                    else if (qLow)
+                    {
+                        idle.Mood = MascotMood.LowUsage;
+                        idle.ActionLabel = MascotCore.FormatQuotaScopeLabel(qScope);
+                        idle.FocusDetail = !string.IsNullOrEmpty(qReset) ? qReset : "Model usage approaching limit";
+                    }
+                }
+                else if (ShouldSleep(lastActiveAt, nudgeAt, now))
                 {
                     idle.Mood = MascotMood.Sleeping;
                     idle.ActionLabel = "Sleeping · Waiting for Antigravity";

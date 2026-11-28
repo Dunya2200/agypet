@@ -591,14 +591,18 @@ namespace AgyPet
             int activeCount = actives != null ? actives.Count : 0;
             bool hasSurface = !tracker.WindowBoundsDip.IsEmpty;
 
+            var focused = monitor.FocusedSession;
             if (!tracker.IsInFront || settings.PinAboveTaskbar || !hasSurface)
             {
                 if (activeCount >= 2) return MascotMood.Multitasking;
                 if (activeCount == 1) return actives[0].Mood;
+                if (focused != null && focused.IsQuotaExhausted) return MascotMood.QuotaExhausted;
+                if (monitor.Latest != null && monitor.Latest.Mood != MascotMood.Idle && monitor.Latest.Mood != MascotMood.Sleeping)
+                    return monitor.Latest.Mood;
+                if (focused != null && focused.IsLowQuota) return MascotMood.LowUsage;
                 return monitor.Latest.Mood;
             }
 
-            var focused = monitor.FocusedSession;
             if (focused != null && focused.IsBusy) return focused.Mood;
             if (focused != null) return focused.Mood;
             return monitor.Latest.Mood;
@@ -636,7 +640,33 @@ namespace AgyPet
                 lastBusySwitchAt = DateTime.UtcNow;
             }
             var actives = monitor.ActiveSessions;
-            var activeSnap = (tracker.IsInFront && focused != null) ? focused : monitor.Latest;
+            bool insideFocusedSurface = tracker.IsInFront && !settings.PinAboveTaskbar && !tracker.WindowBoundsDip.IsEmpty;
+            ActivitySnapshot activeSnap = null;
+            if (insideFocusedSurface && focused != null)
+            {
+                activeSnap = focused;
+            }
+            else if (actives != null && actives.Count == 1)
+            {
+                activeSnap = actives[0];
+            }
+            else if (actives != null && actives.Count >= 2)
+            {
+                foreach (var a in actives)
+                {
+                    if (a != null && (a.IsLowQuota || a.IsQuotaExhausted)) { activeSnap = a; break; }
+                }
+                if (activeSnap == null) activeSnap = actives[0];
+            }
+            else
+            {
+                activeSnap = (focused != null && (focused.IsLowQuota || focused.IsQuotaExhausted))
+                    ? focused
+                    : (monitor.Latest ?? focused);
+            }
+            if (!previewMode && nextMood == MascotMood.Idle && activeSnap != null && activeSnap.IsLowQuota && !activeSnap.IsQuotaExhausted)
+                nextMood = MascotMood.LowUsage;
+
             mascot.ActiveSessionCount = previewMode ? 3 : (actives != null && actives.Count > 0 ? actives.Count : 3);
             mascot.LimitScope = previewMode
                 ? (nextMood == MascotMood.LowUsage || nextMood == MascotMood.QuotaExhausted ? QuotaLimitScope.Both : QuotaLimitScope.None)

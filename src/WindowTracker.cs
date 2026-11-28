@@ -56,6 +56,7 @@ namespace AgyPet
         public string NowPlayingTrack { get; private set; }
         public string VisibleQuotaText { get; private set; }
 
+        string lastObservedQuotaText = "";
         HashSet<uint> targetPids = new HashSet<uint>();
         HashSet<uint> cliHostPids = new HashSet<uint>();
         HashSet<uint> terminalPids = new HashSet<uint>();
@@ -379,7 +380,13 @@ namespace AgyPet
             VoiceAgentSpeaking = InVoiceMode && probedAgentSpeaking;
             IsMusicPlaying = TrackMusicAudio && !InVoiceMode && probedMusicPlaying;
             NowPlayingTrack = IsMusicPlaying ? (probedNowPlaying ?? "") : "";
-            VisibleQuotaText = IsTargetVisible && !IsCliInFront ? (probedQuotaText ?? "") : "";
+            if (shouldProbeApp)
+                lastObservedQuotaText = probedQuotaText ?? "";
+            else if (!IsOpen && !IsAppOpen && !HasActiveCli)
+                lastObservedQuotaText = "";
+            VisibleQuotaText = shouldProbeApp
+                ? (probedQuotaText ?? "")
+                : ((IsOpen || IsAppOpen || HasActiveCli) ? lastObservedQuotaText : "");
         }
 
         internal static bool UpdateMusicPlaybackState(

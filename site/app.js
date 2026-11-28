@@ -689,29 +689,40 @@
             curX += (rows[0].length + 1) * s;
           }
         };
+        const drawLowUsageFaceAndSweat = (shiftedLeft, drawMouth, gx, gy, isClosed) => {
+          const eyeShiftX = shiftedLeft ? -0.25 : 0;
+          const eyeY = compact ? 4.15 : 3.45;
+          const mouthY = compact ? 5.05 : 4.45;
+          if (isClosed) {
+            dot(eyeMain, 3.85 + eyeShiftX, eyeY + 0.25, 0.9, 0.35);
+            dot(eyeMain, 6.25 + eyeShiftX, eyeY + 0.25, 0.9, 0.35);
+          } else {
+            const pupil = isDark ? '#0B1220' : '#F8FAFC';
+            dot(eyeMain, 3.85 + eyeShiftX, eyeY, 0.92, 0.58);
+            dot(eyeMain, 6.25 + eyeShiftX, eyeY, 0.92, 0.58);
+            drawPupilDot(3.85 + eyeShiftX, eyeY, 0.92, 0.58, gx, gy, 0.30, 0.06, 0.05, pupil);
+            drawPupilDot(6.25 + eyeShiftX, eyeY, 0.92, 0.58, gx, gy, 0.30, 0.06, 0.05, pupil);
+          }
+          if (drawMouth && !compact) dot(eyeMain, 5.15 + eyeShiftX, mouthY, 0.72, 0.25);
+          const drop = tick % 12;
+          if (drop < 9) {
+            const sy = (compact ? 2.95 : 2.0) + drop * 0.14;
+            dot(isMono ? mWhite : '#38BDF8', 7.65, sy, 0.38, 0.58, false);
+            dot(isMono ? mSilver : '#E2E8F0', 7.65, sy - 0.18, 0.38, 0.25, false);
+          }
+        };
         if (mood === 'LowUsage') {
           dot(armLU, 1.5, 5.0, 0.5, 1.0); dot(armLL, 1.1, 5.6, 0.5, 0.5);
           dot(armRU, 9.0, 5.0, 0.5, 1.0); dot(armRL, 9.4, 5.6, 0.5, 0.5);
-          if (!faceBlocked) {
-            const pupil = isDark ? '#0B1220' : '#F8FAFC';
-            dot(eyeMain, 3.85, 3.45, 0.92, 0.58); dot(eyeMain, 6.25, 3.45, 0.92, 0.58);
-            dot(pupil, 4.25, 3.55, 0.30, 0.28); dot(pupil, 6.65, 3.55, 0.30, 0.28);
-            dot(eyeMain, 5.15, 4.45, 0.72, 0.25);
-          }
-          const drop = tick % 12;
-          if (drop < 9) {
-            const dy = drop * 0.14;
-            dot(isMono ? mWhite : '#38BDF8', 7.65, 2.0 + dy, 0.38, 0.58, false);
-            dot(isMono ? mSilver : '#E2E8F0', 7.65, 1.82 + dy, 0.38, 0.25, false);
-          }
-          const bx = 8.9, by = -1.1;
+          if (!faceBlocked) drawLowUsageFaceAndSweat(false, true, lookX, lookY, closed);
+          const bx = 8.4, by = 0.0;
           dot(isMono ? mSilver : '#94A3B8', bx, by, 4.0, 2.1, false);
           dot(isMono ? mSilver : '#94A3B8', bx + 4.0, by + 0.5, 0.42, 1.1, false);
           dot(isMono ? mScreen : '#0F172A', bx + 0.36, by + 0.36, 3.28, 1.38, false);
           if (tick % 8 < 5) dot(isMono ? mWhite : '#F59E0B', bx + 0.58, by + 0.56, 0.84, 0.98, false);
           dot(isMono ? mDim : '#3F4A5C', bx + 1.62, by + 0.56, 0.76, 0.98, false);
           dot(isMono ? mDim : '#3F4A5C', bx + 2.58, by + 0.56, 0.76, 0.98, false);
-          drawScope(bx + 0.25, by - 2.15);
+          drawScope(bx + 0.25, by - 2.05);
         } else {
           dot(armLU, 1.6, 5.4, 0.5, 0.9); dot(armLL, 1.2, 6.0, 0.5, 0.45);
           dot(armRU, 8.9, 5.4, 0.5, 0.9); dot(armRL, 9.3, 6.0, 0.5, 0.45);
@@ -720,7 +731,7 @@
             dot(eyeMain, 5.2, 4.55, 0.62, 0.24);
           }
           dot(isLight ? 'rgba(244, 244, 245, 0.4)' : 'rgba(7, 7, 9, 0.53)', 2.4, 8.75, 6.2, 0.4, false);
-          const bx = 8.4, by = -1.6;
+          const bx = 8.2, by = 0.0;
           const pulseOn = tick % 8 < 5;
           const rimCol = pulseOn ? (isMono ? mWhite : '#EF4444') : (isMono ? mDim : '#3F4A5C');
           dot(rimCol, bx, by, 4.0, 2.1, false);
@@ -731,8 +742,8 @@
             dot(rimCol, bx + 1.80, by + 0.92, 0.36, 0.36, false);
             dot(rimCol, bx + 1.50, by + 1.16, 0.36, 0.36, false); dot(rimCol, bx + 2.10, by + 1.16, 0.36, 0.36, false);
           }
-          drawScope(bx + 0.2, by - 2.15);
-          const hx = -1.6, hy = 0.3;
+          drawScope(bx + 0.2, by - 2.05);
+          const hx = -1.5, hy = 0.4;
           const hCol = isMono ? mSilver : '#94A3B8';
           const sandCol = isMono ? mWhite : '#F8C618';
           dot(hCol, hx, hy, 2.0, 0.34, false); dot(hCol, hx + 0.32, hy + 0.34, 1.36, 0.55, false);
@@ -750,12 +761,30 @@
       const eyeShiftX = shiftedLeft ? -0.25 : 0;
       const eyeY = compact ? 4.15 : 3.45;
       const mouthY = compact ? 5.05 : 4.45;
-      const pupil = isDark ? '#0B1220' : '#F8FAFC';
-      dot(eyeMain, 3.85 + eyeShiftX, eyeY, 0.92, 0.58);
-      dot(eyeMain, 6.25 + eyeShiftX, eyeY, 0.92, 0.58);
-      dot(pupil, (shiftedLeft ? 3.98 : 4.25) + eyeShiftX, eyeY + 0.10, 0.30, 0.28);
-      dot(pupil, (shiftedLeft ? 6.38 : 6.65) + eyeShiftX, eyeY + 0.10, 0.30, 0.28);
-      if (mood !== 'Speaking') dot(eyeMain, 5.15 + eyeShiftX, mouthY, 0.72, 0.25);
+      let luGx = lookX, luGy = lookY, luClosed = false;
+      if (mood === 'Idle') luClosed = closed;
+      else if (mood === 'Listening') { luGx = lookX * 0.65; luGy = lookY * 0.55; }
+      else if (mood === 'Thinking') { luGx = Math.sin(tick * 0.08) * 0.78; luGy = -0.72; }
+      else if (mood === 'Speaking') { luGx = Math.sin(tick * 0.14) * 0.5; luGy = -0.18 * Math.abs(Math.sin(tick * 0.09)); luClosed = closed; }
+      else if (mood === 'Typing') { luGx = Math.sin(tick * 0.15) * 0.55; luGy = 0.35; luClosed = closed; }
+      else if (mood === 'Searching') { luGx = Math.sin(tick * 0.14) * 0.9; luGy = -0.35; }
+      else if (mood === 'Reading') { luGx = -0.85 + ((tick % 16) / 15) * 1.7; luGy = 0.65; }
+      else if (mood === 'Working' || mood === 'Terminal') { luGx = -0.72 + Math.sin(tick * 0.22) * 0.28; luGy = Math.sin(tick * 0.11) * 0.45; }
+      else if (mood === 'Browsing') { luGx = 0.25 + Math.sin(tick * 0.16) * 0.65; luGy = -0.3 + Math.cos(tick * 0.22) * 0.3; }
+      else if (mood === 'Delegating') { luGx = 0.75 + Math.sin(tick * 0.2) * 0.25; luGy = Math.sin(tick * 0.15) * 0.25; }
+      else if (mood === 'Multitasking') { luGx = Math.sin(tick * 0.32); luGy = -0.75 + Math.cos(tick * 0.32) * 0.25; }
+      else if (mood === 'Sleeping') { luClosed = true; }
+      if (luClosed) {
+        dot(eyeMain, 3.85 + eyeShiftX, eyeY + 0.25, 0.9, 0.35);
+        dot(eyeMain, 6.25 + eyeShiftX, eyeY + 0.25, 0.9, 0.35);
+      } else {
+        const pupil = isDark ? '#0B1220' : '#F8FAFC';
+        dot(eyeMain, 3.85 + eyeShiftX, eyeY, 0.92, 0.58);
+        dot(eyeMain, 6.25 + eyeShiftX, eyeY, 0.92, 0.58);
+        drawPupilDot(3.85 + eyeShiftX, eyeY, 0.92, 0.58, luGx, luGy, 0.30, 0.06, 0.05, pupil);
+        drawPupilDot(6.25 + eyeShiftX, eyeY, 0.92, 0.58, luGx, luGy, 0.30, 0.06, 0.05, pupil);
+      }
+      if (mood !== 'Speaking' && !compact) dot(eyeMain, 5.15 + eyeShiftX, mouthY, 0.72, 0.25);
       const drop = tick % 12;
       if (drop < 9) {
         const sy = (compact ? 2.95 : 2.0) + drop * 0.14;
@@ -1662,7 +1691,8 @@
     if (macTrayMeta) drawMascot(macTrayMeta.ctx, macTrayMeta.w, macTrayMeta.h, 1.15, 'light', 'Idle', 0, 0, macTrayMeta.dpr);
     drawMascot(heroMeta.ctx, heroMeta.w, heroMeta.h, heroPx, currentSkin, heroMood, globalTick, { hurt: hurtTicks, press: pressTicks, dance: danceTicks, headphones: headphonesOn }, heroMeta.dpr, 3, simLookX, simLookY);
     moodTiles.forEach((t, i) => {
-      if (!t.btn.hidden) drawMascot(t.ctx, t.w, t.h, 3.6, currentSkin, t.mood, globalTick + i * 3, 0, t.dpr, 3, t.mood === 'Idle' ? simLookX : 0, t.mood === 'Idle' ? simLookY : 0);
+      const trackEyes = t.mood === 'Idle' || t.mood === 'LowUsage';
+      if (!t.btn.hidden) drawMascot(t.ctx, t.w, t.h, 3.6, currentSkin, t.mood, globalTick + i * 3, 0, t.dpr, 3, trackEyes ? simLookX : 0, trackEyes ? simLookY : 0);
     });
     skinSamples.forEach((s, i) => drawMascot(s.ctx, s.w, s.h, 4.2, s.skin, s.mood, globalTick + i * 5, 0, s.dpr));
     if (bentoVisMeta) {
