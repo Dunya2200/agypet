@@ -53,6 +53,8 @@ namespace AgyPet
         public bool InVoiceMode { get; private set; }
         public bool VoiceAgentSpeaking { get; private set; }
         public bool IsMusicPlaying { get; private set; }
+        public string NowPlayingTrack { get; private set; }
+        public string VisibleQuotaText { get; private set; }
 
         HashSet<uint> targetPids = new HashSet<uint>();
         HashSet<uint> cliHostPids = new HashSet<uint>();
@@ -64,8 +66,12 @@ namespace AgyPet
         volatile IntPtr probeHwnd = IntPtr.Zero;
         volatile bool probeActive;
         volatile bool probedVoice, probedDictation, probedAgentSpeaking, probedMusicPlaying;
+        volatile string probedNowPlaying = "";
+        volatile string probedQuotaText = "";
         DateTime audioFirstSeenUtc = DateTime.MinValue;
         DateTime lastAudioActiveUtc = DateTime.MinValue;
+        DateTime lastNowPlayingSeenUtc = DateTime.MinValue;
+        string cachedNowPlayingTrack = "";
         bool musicPlayingState;
         Rect probedChatBox = Rect.Empty;
         string[] probedChatCandidates = new string[0];
@@ -372,6 +378,8 @@ namespace AgyPet
             InDictation = IsInFront && !IsCliInFront && !probedVoice && probedDictation;
             VoiceAgentSpeaking = InVoiceMode && probedAgentSpeaking;
             IsMusicPlaying = TrackMusicAudio && !InVoiceMode && probedMusicPlaying;
+            NowPlayingTrack = IsMusicPlaying ? (probedNowPlaying ?? "") : "";
+            VisibleQuotaText = IsTargetVisible && !IsCliInFront ? (probedQuotaText ?? "") : "";
         }
 
         internal static bool UpdateMusicPlaybackState(
@@ -494,8 +502,10 @@ namespace AgyPet
                         if (loopTick++ % 2 == 0)
                         {
                             ProbeVoiceAndDictation(h, voiceCond, dictationCond);
-                            string[] chatCands = ProbeChatTitleCandidates(h, found, cachedInputEl);
+                            string quotaMsg;
+                            string[] chatCands = ProbeChatTitleCandidates(h, found, cachedInputEl, out quotaMsg);
                             lock (chatLock) { probedChatCandidates = chatCands; }
+                            probedQuotaText = quotaMsg ?? "";
                         }
                     }
                     else
@@ -505,6 +515,7 @@ namespace AgyPet
                         probedVoice = false;
                         probedDictation = false;
                         probedAgentSpeaking = false;
+                        probedQuotaText = "";
                         lock (chatLock) { probedChatCandidates = new string[0]; }
                     }
 
@@ -517,21 +528,32 @@ namespace AgyPet
 
                     if (TrackMusicAudio)
                     {
-                        float peak = AudioMeter.GetSystemOutputPeak();
+                        DateTime nowAudio = DateTime.UtcNow;
+                        string track;
+                        float peak = AudioMeter.GetSystemAudioState(selfPid, targetPids, out track);
                         probedMusicPlaying = UpdateMusicPlaybackState(
                             peak,
                             probedVoice,
-                            DateTime.UtcNow,
+                            nowAudio,
                             ref audioFirstSeenUtc,
                             ref lastAudioActiveUtc,
                             ref musicPlayingState);
+                        probedNowPlaying = MascotCore.ResolveStableNowPlayingTrack(
+                            probedMusicPlaying,
+                            track,
+                            nowAudio,
+                            ref cachedNowPlayingTrack,
+                            ref lastNowPlayingSeenUtc);
                     }
                     else
                     {
                         audioFirstSeenUtc = DateTime.MinValue;
                         lastAudioActiveUtc = DateTime.MinValue;
+                        lastNowPlayingSeenUtc = DateTime.MinValue;
+                        cachedNowPlayingTrack = "";
                         musicPlayingState = false;
                         probedMusicPlaying = false;
+                        probedNowPlaying = "";
                     }
                 }
                 catch
@@ -719,9 +741,10 @@ namespace AgyPet
 
         // Reads selected conversation items and top-of-pane header labels inside the active Antigravity window
         // so switching chats updates reactions per chat even when the outer window title stays generic.
-        static string[] ProbeChatTitleCandidates(IntPtr hwnd, Rect chatBox, AutomationElement inputEl)
+        static string[] ProbeChatTitleCandidates(IntPtr hwnd, Rect chatBox, AutomationElement inputEl, out string quotaBannerText)
         {
             var found = new List<string>();
+            quotaBannerText = "";
             try
             {
                 RECT wr;
@@ -759,13 +782,21 @@ namespace AgyPet
                             var cur = el.Current;
                             if (cur.IsOffscreen || string.IsNullOrWhiteSpace(cur.Name)) continue;
                             if (visitedVisible++ > 220) break;
+                            string text = cur.Name.Trim();
+                            bool dummyEx, dummyLow;
+                            QuotaLimitScope dummyScope;
+                            string dummyReset;
+                            if (string.IsNullOrEmpty(quotaBannerText) && text.Length <= 180 &&
+                                MascotCore.ParseQuotaSignal(text, out dummyEx, out dummyLow, out dummyScope, out dummyReset))
+                            {
+                                quotaBannerText = text;
+                            }
                             Rect r = cur.BoundingRectangle;
                             if (r.IsEmpty || r.Height > 44 || r.Width < 24) continue;
                             if (r.Top < paneTop || r.Bottom > maxBottom) continue;
                             if (r.Left < minLeft || r.Right > maxRight) continue;
-                            string clean = cur.Name.Trim();
-                            if (!IsIgnoredChatLabel(clean))
-                                AddUniqueCandidate(found, clean);
+                            if (!IsIgnoredChatLabel(text))
+                                AddUniqueCandidate(found, text);
                         }
                         catch { }
                     }
@@ -1428,11 +1459,12 @@ namespace AgyPet
             else otherFs = true;
         }
 
-        // Zero-dependency Windows Core Audio peak meter to distinguish Antigravity speaking vs user speaking in Voice Mode
+        // Zero-dependency Windows Core Audio peak meter + session enumerator to detect active playback and track title
         static class AudioMeter
         {
             static readonly Guid CLSID_MMDeviceEnumerator = new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E");
             static readonly Guid IID_IAudioMeterInformation = new Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064");
+            static readonly Guid IID_IAudioSessionManager2 = new Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F");
 
             [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
             interface IMMDeviceEnumerator
@@ -1453,8 +1485,49 @@ namespace AgyPet
                 [PreserveSig] int GetPeakValue(out float pfPeak);
             }
 
+            [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+            interface IAudioSessionManager2
+            {
+                int NotImpl_GetAudioSessionControl();
+                int NotImpl_GetSimpleAudioVolume();
+                [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator SessionEnum);
+            }
+
+            [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+            interface IAudioSessionEnumerator
+            {
+                [PreserveSig] int GetCount(out int SessionCount);
+                [PreserveSig] int GetSession(int SessionCount, [MarshalAs(UnmanagedType.IUnknown)] out object Session);
+            }
+
+            [ComImport, Guid("bfb7ff88-7239-4fc9-8fa2-07c950be9c6d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+            interface IAudioSessionControl2
+            {
+                [PreserveSig] int GetState(out int pRetVal);
+                [PreserveSig] int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string pRetVal);
+                int SetDisplayName();
+                int GetIconPath();
+                int SetIconPath();
+                int GetGroupingParam();
+                int SetGroupingParam();
+                int RegisterAudioSessionNotification();
+                int UnregisterAudioSessionNotification();
+                [PreserveSig] int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string pRetVal);
+                [PreserveSig] int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string pRetVal);
+                [PreserveSig] int GetProcessId(out uint pRetVal);
+                [PreserveSig] int IsSystemSoundsSession();
+                int SetDuckingPreference();
+            }
+
             public static float GetSystemOutputPeak()
             {
+                string unused;
+                return GetSystemAudioState(0, null, out unused);
+            }
+
+            public static float GetSystemAudioState(uint selfPid, HashSet<uint> excludePids, out string nowPlaying)
+            {
+                nowPlaying = "";
                 try
                 {
                     Type t = Type.GetTypeFromCLSID(CLSID_MMDeviceEnumerator);
@@ -1467,9 +1540,114 @@ namespace AgyPet
                     if (dev.Activate(ref iid, 1, IntPtr.Zero, out obj) != 0 || obj == null) return 0f;
                     float peak;
                     ((IAudioMeterInformation)obj).GetPeakValue(out peak);
+
+                    if (peak > 0.001f)
+                        nowPlaying = FindTopPlayingTitle(dev, selfPid, excludePids);
+
                     return peak;
                 }
                 catch { return 0f; }
+            }
+
+            static uint lastMusicPid;
+
+            static string FindTopPlayingTitle(IMMDevice dev, uint selfPid, HashSet<uint> excludePids)
+            {
+                try
+                {
+                    object mgrObj;
+                    Guid mgrIid = IID_IAudioSessionManager2;
+                    if (dev.Activate(ref mgrIid, 1, IntPtr.Zero, out mgrObj) != 0 || mgrObj == null) return "";
+                    var mgr = mgrObj as IAudioSessionManager2;
+                    if (mgr == null) return "";
+                    IAudioSessionEnumerator enumerator;
+                    if (mgr.GetSessionEnumerator(out enumerator) != 0 || enumerator == null) return "";
+                    int count;
+                    if (enumerator.GetCount(out count) != 0 || count <= 0) return "";
+
+                    uint bestPid = 0;
+                    float bestPeak = 0.0005f;
+                    string bestDisplay = "";
+                    uint stickyActivePid = 0;
+                    string stickyActiveDisp = "";
+
+                    for (int i = 0; i < count; i++)
+                    {
+                        object sessObj;
+                        if (enumerator.GetSession(i, out sessObj) != 0 || sessObj == null) continue;
+                        var ctrl = sessObj as IAudioSessionControl2;
+                        if (ctrl == null) continue;
+                        int state;
+                        if (ctrl.GetState(out state) != 0 || state != 1) continue; // 1 = AudioSessionStateActive
+                        uint pid;
+                        if (ctrl.GetProcessId(out pid) != 0 || pid == 0 || pid == selfPid) continue;
+                        if (excludePids != null && excludePids.Contains(pid)) continue;
+                        if (ctrl.IsSystemSoundsSession() == 0) continue; // S_OK (0) means system sounds
+
+                        string disp;
+                        if (ctrl.GetDisplayName(out disp) != 0 || string.IsNullOrWhiteSpace(disp) || disp.StartsWith("@", StringComparison.Ordinal))
+                            disp = "";
+
+                        if (pid == lastMusicPid)
+                        {
+                            stickyActivePid = pid;
+                            stickyActiveDisp = disp;
+                        }
+
+                        float sPeak = 0f;
+                        var meter = sessObj as IAudioMeterInformation;
+                        if (meter != null) meter.GetPeakValue(out sPeak);
+                        if (sPeak < bestPeak) continue;
+
+                        bestPeak = sPeak;
+                        bestPid = pid;
+                        bestDisplay = disp;
+                    }
+
+                    if (bestPid == 0 && stickyActivePid != 0)
+                    {
+                        bestPid = stickyActivePid;
+                        bestDisplay = stickyActiveDisp;
+                    }
+                    if (bestPid == 0) return "";
+                    lastMusicPid = bestPid;
+                    string winTitle = FindProcessWindowTitle(bestPid);
+                    string clean = MascotCore.CleanNowPlayingTitle(winTitle);
+                    if (!string.IsNullOrEmpty(clean)) return clean;
+
+                    string cleanDisp = MascotCore.CleanNowPlayingTitle(bestDisplay);
+                    if (!string.IsNullOrEmpty(cleanDisp)) return cleanDisp;
+
+                    try
+                    {
+                        using (var p = Process.GetProcessById((int)bestPid))
+                            return MascotCore.CleanNowPlayingTitle(p.ProcessName);
+                    }
+                    catch { return ""; }
+                }
+                catch { return ""; }
+            }
+
+            static string FindProcessWindowTitle(uint targetPid)
+            {
+                string found = "";
+                try
+                {
+                    EnumWindows((hwnd, lParam) =>
+                    {
+                        uint pid;
+                        GetWindowThreadProcessId(hwnd, out pid);
+                        if (pid != targetPid) return true;
+                        string t = RawWindowTitle(hwnd);
+                        if (string.IsNullOrWhiteSpace(t)) return true;
+                        if (!IsWindowVisible(hwnd) && !IsIconic(hwnd)) return true;
+                        if (string.IsNullOrEmpty(found) || t.Length > found.Length)
+                            found = t;
+                        return true;
+                    }, IntPtr.Zero);
+                }
+                catch { }
+                return found;
             }
         }
 

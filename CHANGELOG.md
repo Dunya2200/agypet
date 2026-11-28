@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.13 (2026-11-29)
+- **Light Frost Skin (Luminance-Inverted Remake) & vivid Classic Restore**: Added the 3rd official **Light Frost** skin as an exact luminance inversion of **Dark Remake** (pearl-white arch, deep ink eyes & props, `#E7E7E4` surfaces) across Windows, macOS/Linux, and the website, while preserving vivid pre-SVG Classic Antigravity colors.
+- **Skin-Themed Menus & Full-Wrap Hover Cards**: Themed right-click menus, tray menus, hover cards, and feedback dialogs dynamically per skin (`Classic` mesh-glass, `Dark` obsidian glass, `Light` frosted alabaster). Made chat titles wrap cleanly in full without truncation, suppressed missing `0/x steps` counts when unapplicable, and stabilized the top-right `♪ <Track>` audio pill across quiet beats.
+- **20 Live Reactions — `LowUsage` & `QuotaExhausted`**: Added **`LowUsage`** (blinking 1-bar battery + `5H` / `WK` / `5+W` scope badge + tired eyes & animated temple sweat drop that persist across other active animations) and **`QuotaExhausted`** (slumped posture, flashing empty battery, and flipping reset hourglass with reset text), plus OS-screen desktop simulator (`Windows 11`, `macOS`, `Linux` + `Antigravity App`, `Antigravity IDE`, `agy CLI`) on [site/index.html](site/index.html).
+- **Audio Notes & Cross-Platform Animation Parity**: Restricted floating headphones music notes cleanly to `Idle` and `Sleeping` (headphones only while busy), fixed steady track caching on Windows/macOS/Linux, and synced `DrawZzz`, `DrawMagnifier`, and `DrawBook` across WPF and Avalonia.
+
 ## 0.4.12 (2026-11-28)
 - **Petting Pixel Heart & Sparkle Across All OSes & Website**: Added a subtle floating pixel heart & sparkle burst during gentle single-click petting (`Press()` / `DrawPressSparkle()`) identically across Windows ([src/Mascot.cs](src/Mascot.cs)), macOS/Linux ([cross/MascotView.cs](cross/MascotView.cs)), and [site/app.js](site/app.js).
 - **Living Website Overhaul**: Added Auto Demo hero story loop, mood-reactive OKLCH glow, download celebration (`Done` reaction + status toast), filterable 18-reaction gallery with trigger tags, interactive living Bento widgets, OS auto-detection + live release pill, and JSON-LD/meta fixes.

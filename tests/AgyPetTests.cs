@@ -608,9 +608,9 @@ namespace AgyPet.Tests
                 AssertTrue(!WindowTracker.UpdateMusicPlaybackState(0.3f, true, t0.AddSeconds(4.8), ref first, ref last, ref playing),
                     "Voice Mode must suppress music notes");
 
-                foreach (string skin in new[] { Mascot.ClassicSkin, Mascot.DarkSkin })
+                foreach (string skin in new[] { Mascot.ClassicSkin, Mascot.DarkSkin, Mascot.LightSkin })
                 {
-                    var m = new Mascot(4.2, skin) { Mood = MascotMood.Idle, ShowHeadphones = false, IsPlayingMusic = false };
+                    var m = new Mascot(4.2, skin) { Mood = MascotMood.Idle, ShowHeadphones = true, IsPlayingMusic = false };
                     m.Snap(1);
                     int baseGear = m.GearLayer.Children.Count;
                     int baseAir = m.AirLayer.Children.Count;
@@ -623,13 +623,39 @@ namespace AgyPet.Tests
                     m.IsPlayingMusic = true;
                     m.Snap(3);
                     AssertTrue(m.GearLayer.Children.Count > baseGear, skin + ": headphones should render on gear layer when music plays");
-                    AssertTrue(m.AirLayer.Children.Count > baseAir, skin + ": music playback should draw floating notes in air layer");
+                    AssertTrue(m.AirLayer.Children.Count > baseAir, skin + ": Idle music playback should draw floating notes in air layer");
 
-                    // Sleeping compact posture also keeps headphones cleanly
-                    m.Mood = MascotMood.Sleeping;
+                    // Busy working posture keeps headphones cleanly, WITHOUT floating notes
+                    m.Mood = MascotMood.Working;
                     m.Snap(4);
+                    AssertTrue(m.GearLayer.Children.Count > baseGear, skin + ": Working mood keeps headphones when music plays");
+                    AssertTrue(m.AirLayer.Children.Count > 0 && !MascotCore.ShouldShowMusicNotes(MascotMood.Working, false),
+                        skin + ": Working mood suppresses floating music notes while keeping headphones");
+
+                    // Sleeping compact posture also keeps headphones + compact music notes
+                    m.Mood = MascotMood.Sleeping;
+                    m.Snap(5);
                     AssertTrue(m.GearLayer.Children.Count > 4, skin + ": sleeping compact posture should still draw headphones");
+                    AssertTrue(MascotCore.ShouldShowMusicNotes(MascotMood.Sleeping, false),
+                        skin + ": Sleeping mood allows floating music notes");
                 }
+
+                // Transcript progress estimation without checklist + NowPlaying cleaner + Light skin check
+                var estInfo = ActivityMonitor.ParseTranscriptLines(new[]
+                {
+                    "{\"type\":\"USER_INPUT\",\"content\":\"Implement fix\"}",
+                    "{\"type\":\"PLANNER_RESPONSE\",\"tool_calls\":[{\"name\":\"read_file\",\"args\":{\"Path\":\"a.cs\"}},{\"name\":\"edit_file\",\"args\":{\"Path\":\"a.cs\"}}]}"
+                });
+                AssertTrue(estInfo.HasProgress, "Turn without checklist should still estimate progress percentage");
+                AssertTrue(estInfo.PercentDone > 20 && estInfo.PercentDone < 100, "Estimated progress should be mid-turn %");
+                AssertEq(100 - estInfo.PercentDone, estInfo.PercentLeft);
+                AssertEq(0, estInfo.StepsTotal);
+
+                AssertEq("Midnight Lo-Fi", MascotCore.CleanNowPlayingTitle("Midnight Lo-Fi - YouTube - Google Chrome"));
+                AssertEq("", MascotCore.CleanNowPlayingTitle("New Tab - Google Chrome"));
+                AssertEq("light", Mascot.NormalizeSkin("light"));
+                var lightBody = MascotCore.LightArchPixel(0.5, 0.2, false, false, false, false);
+                AssertTrue(lightBody.R > 160 && lightBody.G > 160 && lightBody.B > 160, "Inverted Light skin body should stay bright silver/white");
             });
 
             Run("Z-order spot visibility keeps Agy perched when tray or non-overlapping windows are open", () =>
@@ -715,6 +741,78 @@ namespace AgyPet.Tests
                     "Maximized caption window when taskbar auto-hides must not falsely trigger fullscreen");
                 AssertTrue(WindowTracker.IsWindowFullscreenOnMonitor(mon, mon, mon, false, false),
                     "Borderless fullscreen with auto-hidden taskbar must trigger fullscreen");
+            });
+
+            Run("Audio track name stays stable across quiet beats and clears when stopped", () =>
+            {
+                string cached = "";
+                DateTime seen = DateTime.MinValue;
+                DateTime t0 = DateTime.UtcNow;
+
+                string s1 = MascotCore.ResolveStableNowPlayingTrack(true, "Chill Mix", t0, ref cached, ref seen);
+                AssertEq("Chill Mix", s1);
+
+                // Momentary empty probe during soft beat while IsMusicPlaying remains true must NOT clear or flicker
+                string s2 = MascotCore.ResolveStableNowPlayingTrack(true, "", t0.AddMilliseconds(300), ref cached, ref seen);
+                AssertEq("Chill Mix", s2);
+
+                // Changing track replaces cleanly
+                string s3 = MascotCore.ResolveStableNowPlayingTrack(true, "New Song", t0.AddSeconds(2), ref cached, ref seen);
+                AssertEq("New Song", s3);
+
+                // Playback stops -> clears immediately
+                string s4 = MascotCore.ResolveStableNowPlayingTrack(false, "", t0.AddSeconds(5), ref cached, ref seen);
+                AssertEq("", s4);
+            });
+
+            Run("Quota signal parser extracts 5h/weekly scopes, model, reset timer, and renders LowUsage & QuotaExhausted", () =>
+            {
+                bool ex, low;
+                QuotaLimitScope sc;
+                string reset;
+
+                AssertTrue(MascotCore.ParseQuotaSignal("RESOURCE_EXHAUSTED (code 429): Weekly and 5-hour quota reached. Resets in 2h 15m.", out ex, out low, out sc, out reset),
+                    "Exhausted 429 message should parse");
+                AssertTrue(ex && !low, "429 should classify as exhausted");
+                AssertEq(QuotaLimitScope.Both, sc);
+                AssertEq("Resets in 2h 15m", reset);
+
+                AssertTrue(MascotCore.ParseQuotaSignal("Approaching 5-hour usage limit (remaining 12%)", out ex, out low, out sc, out reset),
+                    "Low 5h warning should parse");
+                AssertTrue(!ex && low, "Warning should classify as low usage");
+                AssertEq(QuotaLimitScope.FiveHour, sc);
+
+                var tr = ActivityMonitor.ParseTranscriptLines(new[]
+                {
+                    "{\"type\":\"USER_INPUT\",\"content\":\"hi\"}",
+                    "{\"type\":\"PLANNER_RESPONSE\",\"model\":\"gemini-4-hydrogen-high\",\"status\":\"ERROR\",\"error\":\"RESOURCE_EXHAUSTED (code 429): Weekly quota reached. Resets in 1d 4h.\"}"
+                });
+                AssertTrue(tr.IsQuotaExhausted, "Transcript error should set IsQuotaExhausted");
+                AssertEq(QuotaLimitScope.Weekly, tr.LimitScope);
+                AssertEq("Resets in 1d 4h", tr.QuotaResetText);
+                AssertEq("Gemini (High)", MascotCore.FormatModelDisplayName(tr.LastModelId));
+
+                foreach (string skin in new[] { Mascot.ClassicSkin, Mascot.DarkSkin, Mascot.LightSkin })
+                {
+                    var lm = new Mascot(4.2, skin) { Mood = MascotMood.LowUsage, LimitScope = QuotaLimitScope.Both };
+                    lm.Snap(2);
+                    AssertTrue(lm.AirLayer.Children.Count > 10, skin + ": LowUsage should draw battery, sweat, and scope tag");
+                    AssertTrue(PetWindow.DotBrushForMood(MascotMood.LowUsage, skin) != null, skin + ": DotBrushForMood supports LowUsage");
+
+                    var qm = new Mascot(4.2, skin) { Mood = MascotMood.QuotaExhausted, LimitScope = QuotaLimitScope.Weekly };
+                    qm.Snap(2);
+                    AssertTrue(qm.AirLayer.Children.Count > 10, skin + ": QuotaExhausted should draw empty battery and hourglass");
+                    AssertTrue(qm.RecoilTransform.ScaleY < 1.0, skin + ": QuotaExhausted should apply calm slumped posture");
+
+                    var wLow = new Mascot(4.2, skin) { Mood = MascotMood.Working, IsLowUsage = true, LimitScope = QuotaLimitScope.FiveHour };
+                    wLow.Snap(2);
+                    int gearLow = wLow.GearLayer.Children.Count;
+                    int airLow = wLow.AirLayer.Children.Count;
+                    var wNorm = new Mascot(4.2, skin) { Mood = MascotMood.Working, IsLowUsage = false };
+                    wNorm.Snap(2);
+                    AssertTrue(airLow == wNorm.AirLayer.Children.Count + 2, skin + ": IsLowUsage adds 2-rect temple sweat drop on Working");
+                    AssertTrue(gearLow == wNorm.GearLayer.Children.Count + 1, skin + ": IsLowUsage replaces normal eyes with tired eyes + flat mouth");
+                }
             });
 
             Console.WriteLine("Tests complete: " + passed + " passed, " + failed + " failed.");

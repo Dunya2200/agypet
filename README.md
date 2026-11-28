@@ -16,7 +16,7 @@
   &nbsp;·&nbsp;
   <a href="site/index.html"><strong>Interactive Website &amp; Preview</strong></a>
   &nbsp;·&nbsp;
-  <a href="#all-18-live-reactions"><strong>18 Reactions</strong></a>
+  <a href="#all-20-live-reactions"><strong>20 Reactions</strong></a>
   &nbsp;·&nbsp;
   <a href="#build-from-source"><strong>Build from Source</strong></a>
 </p>
@@ -48,14 +48,14 @@ chmod +x AgyPet-linux-x64 && ./AgyPet-linux-x64
 
 ---
 
-## Two Official Pixel Skins
+## Three Official Pixel Skins
 
 Switch live at any time from the right-click menu, Menu Bar, or System Tray — zero restart required:
 
-| Classic Official | Dark Remake |
-| :---: | :---: |
-| ![Classic Official Skin Showcase](docs/showcase-classic.gif) | ![Dark Remake Skin Showcase](docs/showcase-dark.gif) |
-| *Official Antigravity radial gradient with sky-blue/gold headphones & accents* | *Obsidian-to-graphite monochrome arch with luminous rim & silver headphones* |
+| Classic Official | Dark Remake | Light Frost |
+| :---: | :---: | :---: |
+| ![Classic Official Skin Showcase](docs/showcase-classic.gif) | ![Dark Remake Skin Showcase](docs/showcase-dark.gif) | ![Light Frost Skin Showcase](docs/showcase-light.gif) |
+| *Official vivid Antigravity logo gradient & blurred-mesh menus* | *Obsidian-to-graphite monochrome arch & obsidian glass menus* | *Inverted Dark Remake — pearl-white arch, deep ink props & frosted menus* |
 
 ---
 
@@ -63,10 +63,11 @@ Switch live at any time from the right-click menu, Menu Bar, or System Tray — 
 
 - **Zero-Patch Chatbox & CLI Perching**: Floats cleanly above the top-right edge of Antigravity's prompt box (including multi-line inputs & attachments) or attaches to **`agy` CLI** terminals across Windows Terminal, iTerm2, Ghostty, PowerShell, CMD, Alacritty, WezTerm, Warp, Hyper, Tabby, and Mintty.
 - **Fullscreen Auto-Hide (Windows, macOS & Linux)**: Automatically hides whenever another app (YouTube, games, media players, presentations) goes fullscreen on the same screen, while staying visible & properly bounded when Antigravity or `agy` CLI itself is fullscreen.
+- **Skin-Themed Menus & Full-Wrap Hover Cards**: Switch seamlessly between **Classic Official**, **Dark Remake**, and inverted **Light Frost** skins with matching blurred-mesh / obsidian / frosted glass context menus and hover cards. Chat titles always wrap cleanly in full, step counts hide when no checklist exists, and hovering displays the steady active track (`♪ <Track>`).
+- **20 Live Reactions & Model Usage Indicators**: Covers coding, agent, voice, and rest states plus **`LowUsage`** (`5H` / `WK` / `5+W` low-battery gauge + persistent tired eyes & temple sweat across active animations) and **`QuotaExhausted`** (slumped posture, flashing empty battery, and flipping reset hourglass with reset countdown).
 - **Tactile Petting, Dance & Anchored Gaze**: Single-clicking gently squishes Agy with planted feet and a floating pixel heart/sparkle; 3× rapid clicks dance in `Idle` (or wince `> <` while busy). Pupils smoothly track your cursor in `Idle` and `Listening`.
-- **Headphones & Live Music Notes**: Optional **Headphones (Music Notes)** toggle renders theme-matched pixel headphones and eighth-note (`♪`) / beamed notes whenever system audio plays (WASAPI on Windows, `CoreAudio` on macOS, ALSA/`pactl` on Linux), suppressed during Voice Mode.
-- **Multi-Session Juggling & Scrollable Hover Card**: When away or minimized with multiple chats/CLIs running, AgyPet switches to `Multitasking` (orbiting session orbs) and hovering reveals a scrollable progress card (`% done / % left`).
-- **Continuous Scaling & Smart Gliding**: Resize continuously from `2.4 px` to `7.2 px` (`60%–171%`), park in screen corners or empty taskbar/Dock gaps, or pin above the taskbar while keeping right-click parity everywhere.
+- **Headphones & Smart Music Notes**: Optional **Headphones (Music Notes)** toggle renders theme-matched pixel headphones whenever system audio plays (WASAPI on Windows, `CoreAudio` on macOS, ALSA/`pactl` on Linux), showing floating musical notes during `Idle` & `Sleeping` and keeping headphones only while actively working (suppressed in Voice Mode).
+- **Continuous Scaling & Multi-Session Juggling**: Resize continuously from `2.4 px` to `7.2 px` (`60%–171%`), juggle `2–8` session orbs in `Multitasking`, and park cleanly in screen corners or empty taskbar/Dock gaps.
 
 ---
 
@@ -75,7 +76,7 @@ Switch live at any time from the right-click menu, Menu Bar, or System Tray — 
 ```text
 ┌───────────────────────────┐      Read-only watcher       ┌───────────────────────────────┐
 │  Google Antigravity App   │  (Local SQLite + transcripts) │         AgyPet Overlay        │
-│  Antigravity IDE / agy    │ ─────────────────────────────▶│  • 18 real-time reactions     │
+│  Antigravity IDE / agy    │ ─────────────────────────────▶│  • 20 real-time reactions     │
 └───────────────────────────┘                               │  • App / CLI / Taskbar perch  │
                                                             │  • Fullscreen & Audio smart   │
   Zero Electron / CDP injection · Zero telemetry            └───────────────────────────────┘
@@ -86,7 +87,7 @@ Switch live at any time from the right-click menu, Menu Bar, or System Tray — 
 
 ---
 
-## All 18 Live Reactions
+## All 20 Live Reactions
 
 | Reaction | Trigger in Antigravity | Reaction | Trigger in Antigravity |
 | :--- | :--- | :--- | :--- |
@@ -96,9 +97,10 @@ Switch live at any time from the right-click menu, Menu Bar, or System Tray — 
 | **Terminal** | `run_command` / shell execution | **Alert** | Permission or confirmation needed |
 | **Browsing** | Live browser agent & DevTools | **Question** | `ask_question` awaiting your choice |
 | **Delegating** | `invoke_subagent`, `swarm`, `run_workflow` | **Done** | Turn finished celebration |
-| **Reading** | `read_file`, `grep`, `glob`, `list` | **Error** | Tool or turn failure |
-| **Searching** | `search_web`, `search_marketplace`, `fetch` | **Idle** | Ready at rest |
-| **Listening** | Dictation mic active / user speaking in Voice | **Sleeping** | Quiet after extended idle (click to wake) |
+| **Reading** | `read_file`, `grep`, `glob`, `list` | **LowUsage** | Low `5H` / `WK` model quota warning |
+| **Searching** | `search_web`, `search_marketplace`, `fetch` | **QuotaExhausted** | Usage finished (`429` / reset countdown) |
+| **Listening** | Dictation mic active / user speaking in Voice | **Error** | Tool or turn failure |
+| **Idle** | Ready at rest | **Sleeping** | Quiet after extended idle (click to wake) |
 
 ---
 
@@ -108,7 +110,7 @@ Switch live at any time from the right-click menu, Menu Bar, or System Tray — 
 - **Left-drag**: Freely reposition anywhere on screen (snaps back above the chatbox next time you focus Antigravity).
 - **Hover (when outside Antigravity)**: Opens the scrollable multi-session progress card.
 - **Right-click / Menu Bar / System Tray**:
-  - Switch **Skin** (`Classic` / `Dark Remake`), toggle **Headphones (Music Notes)**, or **Preview Mood** (`18` states).
+  - Switch **Skin** (`Classic` / `Dark Remake` / `Light Frost`), toggle **Headphones (Music Notes)**, or **Preview Mood** (`20` states).
   - Configure **Location When Away / Minimized** (`Corners` or `Taskbar / Dock · Left · Middle · Right`), **Pin Above Taskbar / Dock**, **Lock Position**, and **CLI Terminal Placement**.
   - Set **Auto-Hide** (`Hide When Inactive`, `Hide When Minimized`, `Hide When Other App Is Fullscreen`), adjust **Size** (`2.4–7.2 px`), toggle **Launch on Login**, **Check for Updates**, or **Send Feedback**.
 

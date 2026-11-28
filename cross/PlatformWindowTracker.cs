@@ -42,6 +42,7 @@ namespace AgyPet
         public bool TrackCliWindows { get; set; }
         public volatile bool TrackMusicAudio;
         public bool IsMusicPlaying { get; private set; }
+        public string NowPlayingTrack { get; private set; }
         public ScreenRectDip WindowBoundsDip { get; private set; }
         public string ActiveChatTitle { get; private set; }
         public string[] ActiveChatCandidates { get; private set; }
@@ -55,8 +56,12 @@ namespace AgyPet
         DateTime lastAudioActiveUtc = DateTime.MinValue;
         DateTime lastAudioProbeUtc = DateTime.MinValue;
         DateTime lastLinuxPactlUtc = DateTime.MinValue;
+        DateTime lastNowPlayingSeenUtc = DateTime.MinValue;
         bool musicPlayingState;
         volatile float latestAudioPeak;
+        volatile string latestNowPlaying = "";
+        volatile string cachedMacNowPlaying = "";
+        string cachedStableNowPlaying = "";
         volatile bool audioProbeInFlight;
         readonly int selfPid = Environment.ProcessId;
 
@@ -429,6 +434,7 @@ namespace AgyPet
                 var cands = ParseWindowTitleCandidates(w.Title);
                 ActiveChatCandidates = cands;
                 ActiveChatTitle = cands.Length > 0 ? cands[0] : "";
+                cachedMacNowPlaying = FindMacNowPlayingTitle(wins);
                 return;
             }
 
@@ -441,6 +447,7 @@ namespace AgyPet
                 WindowBoundsDip = w.Bounds;
                 ActiveChatTitle = "";
                 ActiveChatCandidates = new string[0];
+                cachedMacNowPlaying = FindMacNowPlayingTitle(wins);
                 return;
             }
 
@@ -450,6 +457,7 @@ namespace AgyPet
             WindowBoundsDip = default(ScreenRectDip);
             ActiveChatTitle = "";
             ActiveChatCandidates = new string[0];
+            cachedMacNowPlaying = FindMacNowPlayingTitle(wins);
         }
 
         void PollLinux(double dpiScale, ScreenRectDip[] screens)
@@ -879,9 +887,13 @@ namespace AgyPet
             {
                 audioFirstSeenUtc = DateTime.MinValue;
                 lastAudioActiveUtc = DateTime.MinValue;
+                lastNowPlayingSeenUtc = DateTime.MinValue;
                 musicPlayingState = false;
                 latestAudioPeak = 0f;
+                latestNowPlaying = "";
+                cachedStableNowPlaying = "";
                 IsMusicPlaying = false;
+                NowPlayingTrack = "";
                 return;
             }
 
@@ -892,8 +904,21 @@ namespace AgyPet
                 audioProbeInFlight = true;
                 System.Threading.ThreadPool.QueueUserWorkItem(_ =>
                 {
-                    try { latestAudioPeak = ProbePlatformAudioPeak(); }
-                    catch { latestAudioPeak = 0f; }
+                    try
+                    {
+                        string track;
+                        float pk = ProbePlatformAudioState(out track);
+                        latestAudioPeak = pk;
+                        if (!string.IsNullOrWhiteSpace(track))
+                            latestNowPlaying = track;
+                        else if (pk <= 0.001f)
+                            latestNowPlaying = "";
+                    }
+                    catch
+                    {
+                        latestAudioPeak = 0f;
+                        latestNowPlaying = "";
+                    }
                     finally { audioProbeInFlight = false; }
                 });
             }
@@ -905,19 +930,59 @@ namespace AgyPet
                 ref audioFirstSeenUtc,
                 ref lastAudioActiveUtc,
                 ref musicPlayingState);
+            NowPlayingTrack = MascotCore.ResolveStableNowPlayingTrack(
+                IsMusicPlaying,
+                latestNowPlaying,
+                now,
+                ref cachedStableNowPlaying,
+                ref lastNowPlayingSeenUtc);
         }
 
-        float ProbePlatformAudioPeak()
+        float ProbePlatformAudioState(out string nowPlaying)
         {
+            nowPlaying = "";
             if (OperatingSystem.IsMacOS())
-                return MacAudio.IsDefaultOutputRunning() ? 1.0f : 0.0f;
+            {
+                bool running = MacAudio.IsDefaultOutputRunning();
+                nowPlaying = running ? (cachedMacNowPlaying ?? "") : "";
+                return running ? 1.0f : 0.0f;
+            }
             if (OperatingSystem.IsLinux())
-                return IsLinuxAudioPlaying() ? 1.0f : 0.0f;
+                return IsLinuxAudioPlaying(out nowPlaying) ? 1.0f : 0.0f;
             return 0.0f;
         }
 
-        bool IsLinuxAudioPlaying()
+        static string FindMacNowPlayingTitle(List<MacNative.WinInfo> wins)
         {
+            if (wins == null) return "";
+            for (int i = 0; i < wins.Count; i++)
+            {
+                var w = wins[i];
+                if (string.IsNullOrWhiteSpace(w.OwnerName) || string.IsNullOrWhiteSpace(w.Title)) continue;
+                string owner = w.OwnerName.Trim();
+                bool isMediaApp =
+                    owner.Equals("Spotify", StringComparison.OrdinalIgnoreCase) ||
+                    owner.Equals("Music", StringComparison.OrdinalIgnoreCase) ||
+                    owner.Equals("Apple Music", StringComparison.OrdinalIgnoreCase) ||
+                    owner.Equals("IINA", StringComparison.OrdinalIgnoreCase) ||
+                    owner.Equals("VLC", StringComparison.OrdinalIgnoreCase) ||
+                    owner.Equals("TIDAL", StringComparison.OrdinalIgnoreCase) ||
+                    owner.Equals("YouTube Music", StringComparison.OrdinalIgnoreCase);
+                bool isMediaTab =
+                    w.Title.IndexOf("YouTube", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    w.Title.IndexOf("Spotify", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    w.Title.IndexOf("SoundCloud", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!isMediaApp && !isMediaTab) continue;
+                string clean = MascotCore.CleanNowPlayingTitle(w.Title);
+                if (!string.IsNullOrEmpty(clean)) return clean;
+            }
+            return "";
+        }
+
+        bool IsLinuxAudioPlaying(out string nowPlaying)
+        {
+            nowPlaying = "";
+            bool alsaRunning = false;
             try
             {
                 if (Directory.Exists("/proc/asound"))
@@ -930,9 +995,14 @@ namespace AgyPet
                             {
                                 string statusFile = Path.Combine(subDir, "status");
                                 if (File.Exists(statusFile) && IsAlsaStatusRunning(File.ReadAllText(statusFile)))
-                                    return true;
+                                {
+                                    alsaRunning = true;
+                                    break;
+                                }
                             }
+                            if (alsaRunning) break;
                         }
+                        if (alsaRunning) break;
                     }
                 }
             }
@@ -940,7 +1010,10 @@ namespace AgyPet
 
             DateTime now = DateTime.UtcNow;
             if ((now - lastLinuxPactlUtc).TotalMilliseconds < 1000)
-                return latestAudioPeak > 0.01f;
+            {
+                nowPlaying = latestNowPlaying ?? "";
+                return alsaRunning || latestAudioPeak > 0.01f;
+            }
             lastLinuxPactlUtc = now;
 
             try
@@ -954,13 +1027,48 @@ namespace AgyPet
                 };
                 using (var proc = Process.Start(psi))
                 {
-                    if (proc == null) return false;
+                    if (proc == null) return alsaRunning;
                     string output = proc.StandardOutput.ReadToEnd();
                     proc.WaitForExit(350);
-                    return IsPactlOutputPlaying(output);
+                    nowPlaying = ExtractPactlMediaName(output);
+                    return IsPactlOutputPlaying(output) || alsaRunning;
                 }
             }
-            catch { return false; }
+            catch { return alsaRunning; }
+        }
+
+        public static string ExtractPactlMediaName(string pactlOutput)
+        {
+            if (string.IsNullOrWhiteSpace(pactlOutput)) return "";
+            string[] blocks = pactlOutput.Split(new[] { "Sink Input #" }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < blocks.Length; i++)
+            {
+                string block = blocks[i];
+                bool uncorked = block.IndexOf("Corked: no", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool muted = block.IndexOf("Mute: yes", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!uncorked || muted) continue;
+
+                string media = ExtractPactlProp(block, "media.name");
+                string clean = MascotCore.CleanNowPlayingTitle(media);
+                if (!string.IsNullOrEmpty(clean) && !clean.Equals("AudioStream", StringComparison.OrdinalIgnoreCase) && !clean.Equals("Playback", StringComparison.OrdinalIgnoreCase))
+                    return clean;
+
+                string app = ExtractPactlProp(block, "application.name");
+                clean = MascotCore.CleanNowPlayingTitle(app);
+                if (!string.IsNullOrEmpty(clean)) return clean;
+            }
+            return "";
+        }
+
+        static string ExtractPactlProp(string block, string propName)
+        {
+            string needle = propName + " = \"";
+            int idx = block.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) return "";
+            int start = idx + needle.Length;
+            int end = block.IndexOf('"', start);
+            if (end <= start) return "";
+            return block.Substring(start, end - start).Trim();
         }
 
         public static bool IsAlsaStatusRunning(string statusText)

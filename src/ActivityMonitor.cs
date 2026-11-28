@@ -21,6 +21,11 @@ namespace AgyPet
         public bool IsBusy;
         public bool HasBackgroundTask;
         public bool HasError;
+        public bool IsLowQuota;
+        public bool IsQuotaExhausted;
+        public QuotaLimitScope LimitScope = QuotaLimitScope.None;
+        public string LastModelName = "";
+        public string QuotaResetText = "";
         public bool HasProgress;
         public int PercentDone;
         public int PercentLeft = 100;
@@ -69,6 +74,13 @@ namespace AgyPet
         volatile string[] preferredChatCandidates = new string[0];
         volatile string preferredSource = "";
         volatile bool preferAppOnly;
+        volatile string externalQuotaText = "";
+
+        public string ExternalQuotaText
+        {
+            get { return externalQuotaText; }
+            set { externalQuotaText = value ?? ""; }
+        }
 
         readonly HashSet<string> prevBusyIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         readonly Dictionary<string, DateTime> doneUntilById = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
@@ -178,6 +190,11 @@ namespace AgyPet
                 IsBusy = snap.IsBusy,
                 HasBackgroundTask = snap.HasBackgroundTask,
                 HasError = snap.HasError,
+                IsLowQuota = snap.IsLowQuota,
+                IsQuotaExhausted = snap.IsQuotaExhausted,
+                LimitScope = snap.LimitScope,
+                LastModelName = snap.LastModelName,
+                QuotaResetText = snap.QuotaResetText,
                 HasProgress = snap.HasProgress,
                 PercentDone = snap.PercentDone,
                 PercentLeft = snap.PercentLeft,
@@ -541,6 +558,11 @@ namespace AgyPet
                 IsBusy = r.IsBusy,
                 HasBackgroundTask = r.HasBackgroundTask,
                 HasError = info.HasError,
+                IsLowQuota = info.IsLowQuota,
+                IsQuotaExhausted = info.IsQuotaExhausted,
+                LimitScope = info.LimitScope,
+                LastModelName = MascotCore.FormatModelDisplayName(info.LastModelId),
+                QuotaResetText = info.QuotaResetText,
                 UpdatedAt = r.Updated,
                 FocusDetail = info.FocusDetail,
                 HasProgress = info.HasProgress,
@@ -550,6 +572,33 @@ namespace AgyPet
                 StepsTotal = info.StepsTotal,
                 StepsInProgress = info.StepsInProgress,
             };
+
+            // Apply visible UIA quota warning banner / state if present on this focused session
+            string extQ = externalQuotaText;
+            if (!string.IsNullOrEmpty(extQ))
+            {
+                bool qEx, qLow;
+                QuotaLimitScope qScope;
+                string qReset;
+                if (MascotCore.ParseQuotaSignal(extQ, out qEx, out qLow, out qScope, out qReset))
+                {
+                    if (qEx) snap.IsQuotaExhausted = true;
+                    if (qLow) snap.IsLowQuota = true;
+                    if (qScope != QuotaLimitScope.None) snap.LimitScope = qScope;
+                    if (!string.IsNullOrEmpty(qReset) && string.IsNullOrEmpty(snap.QuotaResetText))
+                        snap.QuotaResetText = qReset;
+                }
+            }
+
+            if (snap.IsQuotaExhausted)
+            {
+                snap.Mood = MascotMood.QuotaExhausted;
+                snap.ActionLabel = "Usage finished";
+                snap.FocusDetail = !string.IsNullOrEmpty(snap.QuotaResetText)
+                    ? snap.QuotaResetText
+                    : (!string.IsNullOrEmpty(snap.LastModelName) ? snap.LastModelName + " · Waiting for reset" : "Waiting for quota reset");
+                return snap;
+            }
 
             if (r.IsBusy)
             {
@@ -563,7 +612,16 @@ namespace AgyPet
                 snap.Mood = MascotMood.Background;
                 snap.ActionLabel = "Done · Background task running";
                 snap.FocusDetail = !string.IsNullOrEmpty(info.FocusDetail) ? info.FocusDetail : "Live server or background process active";
-                if (!snap.HasProgress)
+                if (snap.StepsDone <= 0)
+                {
+                    snap.StepsDone = 0;
+                    snap.StepsTotal = 0;
+                    snap.StepsInProgress = 0;
+                    snap.HasProgress = true;
+                    snap.PercentDone = 100;
+                    snap.PercentLeft = 0;
+                }
+                else if (!snap.HasProgress)
                 {
                     snap.HasProgress = true;
                     snap.PercentDone = 100;
@@ -583,7 +641,7 @@ namespace AgyPet
             bool justFinished = celebrateDone || (recentEnd && info.Mood == MascotMood.Done);
             if (justFinished)
             {
-                int total = info.StepsTotal > 0 ? info.StepsTotal : 1;
+                int total = info.StepsTotal;
                 snap.Mood = MascotMood.Done;
                 snap.ActionLabel = "Task complete!";
                 snap.FocusDetail = !string.IsNullOrEmpty(info.FocusDetail) ? info.FocusDetail : "All steps finished";
@@ -592,12 +650,31 @@ namespace AgyPet
                 snap.PercentLeft = 0;
                 snap.StepsDone = total;
                 snap.StepsTotal = total;
+                snap.StepsInProgress = 0;
+                return snap;
+            }
+
+            if (snap.IsLowQuota)
+            {
+                snap.Mood = MascotMood.LowUsage;
+                snap.ActionLabel = MascotCore.FormatQuotaScopeLabel(snap.LimitScope);
+                string modelPart = !string.IsNullOrEmpty(snap.LastModelName) ? snap.LastModelName : "";
+                string resetPart = !string.IsNullOrEmpty(snap.QuotaResetText) ? snap.QuotaResetText : "";
+                snap.FocusDetail = (!string.IsNullOrEmpty(modelPart) && !string.IsNullOrEmpty(resetPart))
+                    ? (modelPart + " · " + resetPart)
+                    : (!string.IsNullOrEmpty(resetPart) ? resetPart : (!string.IsNullOrEmpty(modelPart) ? modelPart : "Model usage approaching limit"));
                 return snap;
             }
 
             bool sleeping = ShouldSleep(r.Updated, nudgeAt, now);
             snap.Mood = sleeping ? MascotMood.Sleeping : MascotMood.Idle;
             snap.ActionLabel = sleeping ? "Sleeping · Quiet" : "At rest · Ready";
+            snap.HasProgress = false;
+            snap.PercentDone = 0;
+            snap.PercentLeft = 100;
+            snap.StepsDone = 0;
+            snap.StepsTotal = 0;
+            snap.StepsInProgress = 0;
             if (string.IsNullOrEmpty(snap.FocusDetail)) snap.FocusDetail = snap.SessionTitle;
             return snap;
         }
@@ -644,12 +721,14 @@ namespace AgyPet
             string brainDir = Path.Combine(brainRoot, sessionId);
             string transcriptPath = Path.Combine(brainDir, ".system_generated", "logs", "transcript.jsonl");
             TranscriptInfo info = ParseTranscriptTail(transcriptPath);
-            if (!info.HasProgress)
+            if (info.StepsTotal == 0)
             {
                 string taskMd = Path.Combine(brainDir, "task.md");
                 if (File.Exists(taskMd))
                     ParseTaskMarkdown(taskMd, info);
             }
+            if (info.StepsTotal == 0 && info.TurnToolCount >= 0 && info.HasTurnActivity)
+                ApplyEstimatedTurnProgress(info);
             return info;
         }
 
@@ -660,13 +739,23 @@ namespace AgyPet
             public MascotMood Mood = MascotMood.Thinking;
             public string ActionLabel = "";
             public string FocusDetail = "";
+            public string LastModelId = "";
             public bool HasError;
+            public bool IsLowQuota;
+            public bool IsQuotaExhausted;
+            public QuotaLimitScope LimitScope = QuotaLimitScope.None;
+            public string QuotaResetText = "";
             public bool HasProgress;
             public int PercentDone;
             public int PercentLeft = 100;
             public int StepsDone;
             public int StepsTotal;
             public int StepsInProgress;
+            public bool HasTurnActivity;
+            public int TurnToolCount;
+            public bool TurnHasEdits;
+            public bool TurnHasCommands;
+            public bool TurnHasFinalText;
         }
 
         public static TranscriptInfo ParseTranscriptTail(string filePath)
@@ -700,13 +789,15 @@ namespace AgyPet
             bool foundSteps = false;
             bool foundFocus = false;
             bool sawTurnOutcome = false;
+            bool sawUserInput = false;
 
             for (int i = lines.Length - 1; i >= 0; i--)
             {
                 string line = lines[i];
                 if (string.IsNullOrWhiteSpace(line)) continue;
 
-                if (foundMood && line.IndexOf("update_steps", StringComparison.Ordinal) < 0 && line.IndexOf("update_focus", StringComparison.Ordinal) < 0)
+                bool needTurnCount = !foundSteps && !sawUserInput;
+                if (foundMood && !needTurnCount && line.IndexOf("update_steps", StringComparison.Ordinal) < 0 && line.IndexOf("update_focus", StringComparison.Ordinal) < 0)
                     continue;
 
                 Dictionary<string, object> d;
@@ -716,15 +807,34 @@ namespace AgyPet
                 string type = Json.Str(d, "type");
                 if (type == "PLANNER_RESPONSE")
                 {
+                    if (string.IsNullOrEmpty(info.LastModelId))
+                    {
+                        string model = Json.Str(d, "model");
+                        if (!string.IsNullOrWhiteSpace(model)) info.LastModelId = model;
+                    }
+
                     string status = Json.Str(d, "status");
                     string errText = Json.Str(d, "error");
                     if (!sawTurnOutcome)
                     {
                         sawTurnOutcome = true;
                         if (status == "ERROR" || !string.IsNullOrEmpty(errText))
+                        {
                             info.HasError = true;
+                            bool qEx, qLow;
+                            QuotaLimitScope qScope;
+                            string qReset;
+                            if (MascotCore.ParseQuotaSignal(errText, out qEx, out qLow, out qScope, out qReset))
+                            {
+                                if (qEx) info.IsQuotaExhausted = true;
+                                if (qLow) info.IsLowQuota = true;
+                                if (qScope != QuotaLimitScope.None) info.LimitScope = qScope;
+                                if (!string.IsNullOrEmpty(qReset)) info.QuotaResetText = qReset;
+                            }
+                        }
                     }
 
+                    bool responseHasTools = false;
                     object toolCallsObj;
                     if (d.TryGetValue("tool_calls", out toolCallsObj) && toolCallsObj is IEnumerable && !(toolCallsObj is string))
                     {
@@ -755,18 +865,36 @@ namespace AgyPet
                                     foundFocus = true;
                                 }
                             }
-                            else if (!foundMood && !string.IsNullOrEmpty(name) && name != "update_focus" && name != "update_steps")
+                            else if (!string.IsNullOrEmpty(name) && name != "update_focus" && name != "update_steps")
                             {
-                                info.Mood = MoodForTool(name);
-                                info.ActionLabel = DescribeTool(name, args);
-                                foundMood = true;
+                                responseHasTools = true;
+                                if (!sawUserInput)
+                                {
+                                    info.HasTurnActivity = true;
+                                    info.TurnToolCount++;
+                                    MascotMood tm = MoodForTool(name);
+                                    if (tm == MascotMood.Working) info.TurnHasEdits = true;
+                                    if (tm == MascotMood.Terminal) info.TurnHasCommands = true;
+                                }
+                                if (!foundMood)
+                                {
+                                    info.Mood = MoodForTool(name);
+                                    info.ActionLabel = DescribeTool(name, args);
+                                    foundMood = true;
+                                }
                             }
                         }
                     }
 
+                    string content = Json.Str(d, "content");
+                    if (!sawUserInput && !responseHasTools && !string.IsNullOrWhiteSpace(content))
+                    {
+                        info.HasTurnActivity = true;
+                        info.TurnHasFinalText = true;
+                    }
+
                     if (!foundMood)
                     {
-                        string content = Json.Str(d, "content");
                         if (status == "DONE")
                         {
                             info.Mood = MascotMood.Done;
@@ -782,22 +910,87 @@ namespace AgyPet
                             info.Mood = MascotMood.Thinking;
                             info.ActionLabel = "Thinking...";
                         }
+                        info.HasTurnActivity = true;
                         foundMood = true;
                     }
                 }
-                else if (!foundMood && type == "USER_INPUT")
+                else if (type == "USER_INPUT")
                 {
-                    info.Mood = MascotMood.Thinking;
-                    info.ActionLabel = "Thinking...";
-                    foundMood = true;
+                    sawUserInput = true;
+                    if (!foundMood)
+                    {
+                        info.Mood = MascotMood.Thinking;
+                        info.ActionLabel = "Thinking...";
+                        info.HasTurnActivity = true;
+                        foundMood = true;
+                    }
                 }
-                // Note: type == "GENERIC" entries are tool-result echoes following PLANNER_RESPONSE;
+                else if (type == "GENERIC" && !sawTurnOutcome)
+                {
+                    string genErr = Json.Str(d, "error");
+                    string genStatus = Json.Str(d, "status");
+                    if (genStatus == "ERROR" || !string.IsNullOrEmpty(genErr))
+                    {
+                        sawTurnOutcome = true;
+                        info.HasError = true;
+                        bool qEx, qLow;
+                        QuotaLimitScope qScope;
+                        string qReset;
+                        if (MascotCore.ParseQuotaSignal(genErr, out qEx, out qLow, out qScope, out qReset))
+                        {
+                            if (qEx) info.IsQuotaExhausted = true;
+                            if (qLow) info.IsLowQuota = true;
+                            if (qScope != QuotaLimitScope.None) info.LimitScope = qScope;
+                            if (!string.IsNullOrEmpty(qReset)) info.QuotaResetText = qReset;
+                        }
+                    }
+                }
+                // Note: non-error type == "GENERIC" entries are tool-result echoes following PLANNER_RESPONSE;
                 // skip them so we resolve the actual tool mood (Working, Reading, Terminal, etc.).
 
                 if (foundMood && foundSteps && foundFocus) break;
+                if (foundMood && sawUserInput && foundFocus) break;
             }
 
+            if (!foundSteps && info.StepsTotal == 0 && info.HasTurnActivity)
+                ApplyEstimatedTurnProgress(info);
+
             return info;
+        }
+
+        public static void ApplyEstimatedTurnProgress(TranscriptInfo info)
+        {
+            if (info == null || info.StepsTotal > 0 || !info.HasTurnActivity) return;
+
+            int pct;
+            if (info.Mood == MascotMood.Done)
+            {
+                pct = 100;
+            }
+            else if (info.TurnHasFinalText || info.Mood == MascotMood.Typing || info.Mood == MascotMood.Speaking)
+            {
+                pct = Math.Min(92, 80 + Math.Min(12, info.TurnToolCount * 2));
+            }
+            else if (info.TurnHasCommands || info.Mood == MascotMood.Terminal)
+            {
+                pct = Math.Min(88, 56 + Math.Min(32, info.TurnToolCount * 5));
+            }
+            else if (info.TurnHasEdits || info.Mood == MascotMood.Working || info.Mood == MascotMood.Delegating)
+            {
+                pct = Math.Min(84, 46 + Math.Min(38, info.TurnToolCount * 6));
+            }
+            else if (info.TurnToolCount > 0)
+            {
+                pct = Math.Min(65, 22 + info.TurnToolCount * 8);
+            }
+            else
+            {
+                pct = 18;
+            }
+
+            info.HasProgress = true;
+            info.PercentDone = Math.Max(0, Math.Min(100, pct));
+            info.PercentLeft = 100 - info.PercentDone;
         }
 
         static bool TryApplyStepsArg(Dictionary<string, object> args, TranscriptInfo info)
@@ -942,6 +1135,8 @@ namespace AgyPet
                 case MascotMood.Alert: return "Needs approval";
                 case MascotMood.Question: return "Asking a question";
                 case MascotMood.Done: return "Task complete!";
+                case MascotMood.LowUsage: return "5-hour & weekly usage low";
+                case MascotMood.QuotaExhausted: return "Usage finished · Resets in 2h 15m";
                 case MascotMood.Error: return "Step hit an error";
                 default: return "Working...";
             }

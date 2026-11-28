@@ -11,6 +11,16 @@ namespace AgyPet
     {
         public static readonly FontFamily UiFont = new FontFamily("Plus Jakarta Sans, Inter, Segoe UI Variable, Noto Sans, sans-serif");
 
+        public static IBrush FrozenRgb(byte r, byte g, byte b)
+        {
+            return new ImmutableSolidColorBrush(Color.FromRgb(r, g, b));
+        }
+
+        public static IBrush FrozenArgb(byte a, byte r, byte g, byte b)
+        {
+            return new ImmutableSolidColorBrush(Color.FromArgb(a, r, g, b));
+        }
+
         public static readonly IBrush BgCanvas = FrozenRgb(0x12, 0x14, 0x1A);
         public static readonly IBrush BgRaised = FrozenRgb(0x1B, 0x1E, 0x26);
         public static readonly IBrush BgElevated = FrozenRgb(0x25, 0x29, 0x34);
@@ -29,28 +39,130 @@ namespace AgyPet
         public static readonly IBrush AccentEmerald = FrozenRgb(0x47, 0xB8, 0x66);
         public static readonly IBrush AccentAmber = FrozenRgb(0xF5, 0x9E, 0x0B);
 
-        public static IBrush FrozenRgb(byte r, byte g, byte b)
+        public class SkinPalette
         {
-            return new ImmutableSolidColorBrush(Color.FromRgb(r, g, b));
+            public IBrush PopoverBg;
+            public IBrush CardBg;
+            public IBrush InputBg;
+            public IBrush ButtonBg;
+            public IBrush BorderStrong;
+            public IBrush BorderSubtle;
+            public IBrush PillHover;
+            public IBrush InkPrimary;
+            public IBrush InkSecondary;
+            public IBrush InkMuted;
+            public IBrush Accent;
+            public IBrush ProgressFill;
+            public IBrush ActiveSliceFill;
         }
 
-        public static IBrush FrozenArgb(byte a, byte r, byte g, byte b)
+        static readonly SkinPalette DarkPalette = new SkinPalette
         {
-            return new ImmutableSolidColorBrush(Color.FromArgb(a, r, g, b));
+            PopoverBg = BgPopover,
+            CardBg = BgRaised,
+            InputBg = BgCanvas,
+            ButtonBg = BgElevated,
+            BorderStrong = BorderStrong,
+            BorderSubtle = BorderSubtle,
+            PillHover = BgPillHover,
+            InkPrimary = InkPrimary,
+            InkSecondary = InkSecondary,
+            InkMuted = InkMuted,
+            Accent = FrozenRgb(0xE4, 0xE4, 0xE7),
+            ProgressFill = FrozenRgb(0xF1, 0xF3, 0xF7),
+            ActiveSliceFill = FrozenArgb(0x66, 0xE4, 0xE4, 0xE7),
+        };
+
+        static readonly SkinPalette LightPalette = new SkinPalette
+        {
+            PopoverBg = FrozenArgb(0xF4, 0xF8, 0xFA, 0xFC),
+            CardBg = FrozenRgb(0xF8, 0xFA, 0xFC),
+            InputBg = FrozenRgb(0xEF, 0xF3, 0xF8),
+            ButtonBg = FrozenRgb(0xE4, 0xEA, 0xF2),
+            BorderStrong = FrozenArgb(0x2A, 0x20, 0x21, 0x24),
+            BorderSubtle = FrozenArgb(0x16, 0x20, 0x21, 0x24),
+            PillHover = FrozenArgb(0x14, 0x20, 0x21, 0x24),
+            InkPrimary = FrozenRgb(0x20, 0x21, 0x24),
+            InkSecondary = FrozenRgb(0x4B, 0x55, 0x63),
+            InkMuted = FrozenRgb(0x64, 0x74, 0x8B),
+            Accent = FrozenRgb(0x31, 0x86, 0xFF),
+            ProgressFill = FrozenRgb(0x31, 0x86, 0xFF),
+            ActiveSliceFill = FrozenArgb(0x55, 0x31, 0x86, 0xFF),
+        };
+
+        static readonly SkinPalette ClassicPalette = new SkinPalette
+        {
+            // Vibrant Antigravity mesh tint matching Image 2 (gold -> coral -> green -> vivid blue behind frosted dark glass)
+            PopoverBg = new LinearGradientBrush
+            {
+                StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
+                EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
+                GradientStops = new GradientStops
+                {
+                    new GradientStop(Color.FromArgb(0xF2, 0x1E, 0x2E, 0x24), 0.0),
+                    new GradientStop(Color.FromArgb(0xF2, 0x16, 0x24, 0x42), 0.48),
+                    new GradientStop(Color.FromArgb(0xF2, 0x2E, 0x1C, 0x2B), 1.0),
+                },
+            },
+            CardBg = FrozenRgb(0x18, 0x1E, 0x2B),
+            InputBg = FrozenRgb(0x11, 0x16, 0x22),
+            ButtonBg = FrozenRgb(0x22, 0x2A, 0x3C),
+            BorderStrong = FrozenArgb(0x3C, 0xF5, 0xF7, 0xFC),
+            BorderSubtle = FrozenArgb(0x20, 0xF5, 0xF7, 0xFC),
+            PillHover = FrozenArgb(0x22, 0xFF, 0xFF, 0xFF),
+            InkPrimary = FrozenRgb(0xF8, 0xFA, 0xFC),
+            InkSecondary = FrozenRgb(0xCB, 0xD5, 0xE1),
+            InkMuted = FrozenRgb(0x94, 0xA3, 0xB8),
+            Accent = FrozenRgb(0x38, 0xBD, 0xF8),
+            ProgressFill = new LinearGradientBrush
+            {
+                StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
+                EndPoint = new Avalonia.RelativePoint(1, 0, Avalonia.RelativeUnit.Relative),
+                GradientStops = new GradientStops
+                {
+                    new GradientStop(Color.FromRgb(0x00, 0xB9, 0x5C), 0.0),
+                    new GradientStop(Color.FromRgb(0x31, 0x86, 0xFF), 1.0),
+                },
+            },
+            ActiveSliceFill = FrozenArgb(0x77, 0x42, 0x7A, 0xF2),
+        };
+
+        public static SkinPalette ForSkin(string skin)
+        {
+            string norm = MascotCore.NormalizeSkin(skin);
+            if (norm == MascotCore.DarkSkin) return DarkPalette;
+            if (norm == MascotCore.LightSkin) return LightPalette;
+            return ClassicPalette;
         }
 
         public static IBrush DotBrushForMood(MascotMood mood, bool darkSkin)
         {
-            if (darkSkin)
+            return DotBrushForMood(mood, darkSkin ? MascotCore.DarkSkin : MascotCore.ClassicSkin);
+        }
+
+        public static IBrush DotBrushForMood(MascotMood mood, string skin)
+        {
+            string norm = MascotCore.NormalizeSkin(skin);
+            if (norm == MascotCore.DarkSkin)
             {
                 if (mood == MascotMood.Idle || mood == MascotMood.Sleeping) return FrozenRgb(0x71, 0x71, 0x7A);
                 return FrozenRgb(0xF1, 0xF3, 0xF7);
             }
+            if (norm == MascotCore.LightSkin)
+            {
+                if (mood == MascotMood.Idle || mood == MascotMood.Sleeping) return FrozenRgb(0x94, 0xA3, 0xB8);
+                if (mood == MascotMood.Done || mood == MascotMood.Background) return AccentEmerald;
+                if (mood == MascotMood.LowUsage || mood == MascotMood.Alert) return AccentAmber;
+                if (mood == MascotMood.QuotaExhausted || mood == MascotMood.Error) return FrozenRgb(0xEF, 0x44, 0x44);
+                return FrozenRgb(0x20, 0x21, 0x24);
+            }
             switch (mood)
             {
                 case MascotMood.Done: return AccentEmerald;
+                case MascotMood.QuotaExhausted:
                 case MascotMood.Error: return FrozenRgb(0xEF, 0x44, 0x44);
                 case MascotMood.Delegating: return FrozenRgb(0x8B, 0x5C, 0xF6);
+                case MascotMood.LowUsage:
                 case MascotMood.Alert: return AccentAmber;
                 case MascotMood.Question: return FrozenRgb(0x38, 0xBD, 0xF8);
                 case MascotMood.Listening:
@@ -119,6 +231,12 @@ namespace AgyPet
 
         public static byte[] RenderMascotPng(int size, bool darkSkin)
         {
+            return RenderMascotPng(size, darkSkin ? MascotCore.DarkSkin : MascotCore.ClassicSkin);
+        }
+
+        public static byte[] RenderMascotPng(int size, string skin)
+        {
+            string norm = MascotCore.NormalizeSkin(skin);
             byte[] rgba = new byte[size * size * 4];
             var mask = MascotCore.AgyArchMask;
             double cellW = size / 20.0;
@@ -135,9 +253,11 @@ namespace AgyPet
                     bool hasBottom = r + 1 < mask.Length && mask[r + 1][c] == '#';
                     bool hasLeft = c > 0 && row[c - 1] == '#';
                     bool hasRight = c + 1 < row.Length && row[c + 1] == '#';
-                    RgbColor rgb = darkSkin
+                    RgbColor rgb = norm == MascotCore.DarkSkin
                         ? MascotCore.DarkArchPixel(c / 19.0, r / 17.0, false, !hasTop, !hasLeft || !hasRight, !hasBottom)
-                        : MascotCore.OfficialArchPixel(c / 19.0, r / 17.0, false, !hasTop, !hasBottom && r >= 8 && r <= 12 && c >= 6 && c <= 13);
+                        : norm == MascotCore.LightSkin
+                            ? MascotCore.LightArchPixel(c / 19.0, r / 17.0, false, !hasTop, !hasLeft || !hasRight, !hasBottom)
+                            : MascotCore.OfficialArchPixel(c / 19.0, r / 17.0, false, !hasTop, !hasBottom && r >= 8 && r <= 12 && c >= 6 && c <= 13);
 
                     int x0 = Math.Max(0, (int)Math.Floor(c * cellW));
                     int x1 = Math.Min(size - 1, (int)Math.Ceiling((c + 1) * cellW) - 1);
@@ -157,9 +277,12 @@ namespace AgyPet
                 }
             }
 
-            // Cute dark eyes so the tray/app icon reads crisply even at 16px
-            FillRect(rgba, size, (int)(size * 0.34), (int)(size * 0.34), Math.Max(2, size / 10), Math.Max(2, size / 10), 11, 18, 32);
-            FillRect(rgba, size, (int)(size * 0.56), (int)(size * 0.34), Math.Max(2, size / 10), Math.Max(2, size / 10), 11, 18, 32);
+            // Cute eyes so tray/app icon reads crisply even at 16px
+            byte er = norm == MascotCore.DarkSkin ? (byte)248 : (byte)32;
+            byte eg = norm == MascotCore.DarkSkin ? (byte)250 : (byte)33;
+            byte eb = norm == MascotCore.DarkSkin ? (byte)252 : (byte)36;
+            FillRect(rgba, size, (int)(size * 0.34), (int)(size * 0.34), Math.Max(2, size / 10), Math.Max(2, size / 10), er, eg, eb);
+            FillRect(rgba, size, (int)(size * 0.56), (int)(size * 0.34), Math.Max(2, size / 10), Math.Max(2, size / 10), er, eg, eb);
 
             return EncodeUncompressedPng(size, size, rgba);
         }

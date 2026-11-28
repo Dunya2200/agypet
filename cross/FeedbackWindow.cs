@@ -35,6 +35,7 @@ namespace AgyPet
 
         FeedbackWindow(string skin, string size)
         {
+            var pal = PetTheme.ForSkin(skin);
             diagnosticSummary = string.Format("Skin: {0} | Size: {1} | OS: {2} ({3})",
                 skin, size, RuntimeInformation.OSDescription, RuntimeInformation.OSArchitecture);
 
@@ -51,8 +52,8 @@ namespace AgyPet
 
             var outer = new Border
             {
-                Background = PetTheme.BgRaised,
-                BorderBrush = PetTheme.BorderStrong,
+                Background = pal.PopoverBg,
+                BorderBrush = pal.BorderStrong,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(18),
                 Padding = new Thickness(20, 18, 20, 18),
@@ -68,7 +69,7 @@ namespace AgyPet
                 Content = "×",
                 Width = 26,
                 Height = 26,
-                Foreground = PetTheme.InkMuted,
+                Foreground = pal.InkMuted,
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 FontSize = 16,
@@ -85,7 +86,7 @@ namespace AgyPet
             titleStack.Children.Add(new TextBlock
             {
                 Text = "Send Feedback",
-                Foreground = PetTheme.InkPrimary,
+                Foreground = pal.InkPrimary,
                 FontSize = 16,
                 FontWeight = FontWeight.Bold,
                 FontFamily = PetTheme.UiFont,
@@ -93,7 +94,7 @@ namespace AgyPet
             titleStack.Children.Add(new TextBlock
             {
                 Text = "Ideas, reaction requests, or bugs for AgyPet",
-                Foreground = PetTheme.InkMuted,
+                Foreground = pal.InkMuted,
                 FontSize = 12,
                 Margin = new Thickness(0, 2, 0, 0),
                 FontFamily = PetTheme.UiFont,
@@ -104,7 +105,7 @@ namespace AgyPet
             stack.Children.Add(new TextBlock
             {
                 Text = "Category",
-                Foreground = PetTheme.InkSecondary,
+                Foreground = pal.InkSecondary,
                 FontSize = 12,
                 FontWeight = FontWeight.SemiBold,
                 Margin = new Thickness(0, 0, 0, 5),
@@ -125,7 +126,7 @@ namespace AgyPet
             stack.Children.Add(new TextBlock
             {
                 Text = "Message",
-                Foreground = PetTheme.InkSecondary,
+                Foreground = pal.InkSecondary,
                 FontSize = 12,
                 FontWeight = FontWeight.SemiBold,
                 Margin = new Thickness(0, 0, 0, 5),
@@ -137,10 +138,10 @@ namespace AgyPet
                 Height = 110,
                 AcceptsReturn = true,
                 TextWrapping = TextWrapping.Wrap,
-                Background = PetTheme.BgCanvas,
-                Foreground = PetTheme.InkPrimary,
-                CaretBrush = PetTheme.InkPrimary,
-                BorderBrush = PetTheme.BorderSubtle,
+                Background = pal.InputBg,
+                Foreground = pal.InkPrimary,
+                CaretBrush = pal.InkPrimary,
+                BorderBrush = pal.BorderSubtle,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(9),
                 Padding = new Thickness(10, 8, 10, 8),
@@ -152,7 +153,7 @@ namespace AgyPet
             stack.Children.Add(new TextBlock
             {
                 Text = diagnosticSummary,
-                Foreground = PetTheme.InkMuted,
+                Foreground = pal.InkMuted,
                 FontSize = 11,
                 Margin = new Thickness(0, 7, 0, 12),
                 FontFamily = PetTheme.UiFont,
@@ -165,9 +166,9 @@ namespace AgyPet
             {
                 Content = "Copy & Visit yassinr.me",
                 Padding = new Thickness(12, 7, 12, 7),
-                Background = PetTheme.BgElevated,
-                Foreground = PetTheme.InkSecondary,
-                BorderBrush = PetTheme.BorderSubtle,
+                Background = pal.ButtonBg,
+                Foreground = pal.InkSecondary,
+                BorderBrush = pal.BorderSubtle,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(9),
                 FontSize = 12.5,

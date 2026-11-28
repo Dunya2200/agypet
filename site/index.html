@@ -11,7 +11,7 @@
     } catch {}
   </script>
   <title>AgyPet: Live Pixel Companion for Google Antigravity</title>
-  <meta name="description" content="A lightweight single-file pixel-art companion by Yassin Ragab for Google Antigravity App, Antigravity IDE, and agy CLI across Windows, macOS, and Linux. Features 18 live reactions, system-audio headphones, fullscreen auto-hide, and multi-session tracking." />
+  <meta name="description" content="A lightweight single-file pixel-art companion by Yassin Ragab for Google Antigravity App, Antigravity IDE, and agy CLI across Windows, macOS, and Linux. Features 20 live reactions, system-audio headphones, fullscreen auto-hide, and multi-session tracking." />
   <meta name="keywords" content="AgyPet, Google Antigravity, Antigravity IDE, Antigravity mascot, desktop pet, pixel companion, AI coding assistant overlay, Yassin Ragab" />
   <meta name="author" content="Yassin Ragab" />
   <meta name="creator" content="Yassin Ragab" />
@@ -30,7 +30,7 @@
   <meta property="og:site_name" content="AgyPet" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:title" content="AgyPet: Live Pixel Companion for Google Antigravity" />
-  <meta property="og:description" content="18 live reactions, Antigravity App & CLI terminal perching, voice sync, and scrollable multi-session progress tracking. Made by Yassin Ragab for Antigravity." />
+  <meta property="og:description" content="20 live reactions, Antigravity App & CLI terminal perching, voice sync, and scrollable multi-session progress tracking. Made by Yassin Ragab for Antigravity." />
   <meta property="og:image" content="./og-screen.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
@@ -40,7 +40,7 @@
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="AgyPet: Live Pixel Companion for Google Antigravity" />
-  <meta name="twitter:description" content="18 live reactions, Antigravity App & CLI terminal perching, voice sync, and scrollable multi-session progress tracking. Made by Yassin Ragab." />
+  <meta name="twitter:description" content="20 live reactions, Antigravity App & CLI terminal perching, voice sync, and scrollable multi-session progress tracking. Made by Yassin Ragab." />
   <meta name="twitter:image" content="./og-screen.png" />
   <meta name="twitter:image:alt" content="AgyPet floating pixel mascot perched on Google Antigravity chatbox" />
 
@@ -54,11 +54,11 @@
         "name": "AgyPet",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows 10, Windows 11, macOS 11+, Linux",
-        "softwareVersion": "0.4.12",
+        "softwareVersion": "0.4.13",
         "license": "https://opensource.org/licenses/MIT",
         "description": "A single-file install-and-play pixel companion overlay for Google Antigravity App, Antigravity IDE, and Antigravity CLI across Windows, macOS, and Linux.",
         "featureList": [
-          "18 live reactions: Typing, Thinking, Working, Terminal, Browsing, Delegating, Reading, Searching, Listening, Speaking, Multitasking, Background, Alert, Question, Done, Error, Idle, Sleeping",
+          "20 live reactions: Typing, Thinking, Working, Terminal, Browsing, Delegating, Reading, Searching, Listening, Speaking, Multitasking, Background, Alert, Question, Done, LowUsage, QuotaExhausted, Error, Idle, Sleeping",
           "Optional Headphones (Music Notes) synced to system audio across Windows, macOS, and Linux",
           "Continuous Size slider (2.4 to 7.2 px) and anchored cursor-following pupils",
           "Antigravity App and Antigravity IDE inner prompt box perch with side-by-side Z-order awareness",
@@ -92,7 +92,7 @@
             "name": "What is AgyPet and how does it work with Google Antigravity?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "AgyPet is a lightweight native companion for Windows (WPF), macOS (Universal AppKit/Avalonia), and Linux that perches above the Google Antigravity chatbox and agy CLI terminals without modifying Antigravity files or using side-panel space. It reads local Antigravity SQLite session summaries and transcripts read-only to react to 18 live agent and user states, and automatically hides when another app goes fullscreen."
+              "text": "AgyPet is a lightweight native companion for Windows (WPF), macOS (Universal AppKit/Avalonia), and Linux that perches above the Google Antigravity chatbox and agy CLI terminals without modifying Antigravity files or using side-panel space. It reads local Antigravity SQLite session summaries and transcripts read-only to react to 20 live agent and user states, and automatically hides when another app goes fullscreen."
             }
           },
           {
@@ -133,7 +133,7 @@
       <div class="nav-links" id="pill-nav-links">
         <div class="nav-bar" id="nav-bar" aria-hidden="true"></div>
         <a class="nav-item" href="#demo">Workspace</a>
-        <a class="nav-item" href="#moods">18 reactions</a>
+        <a class="nav-item" href="#moods">20 reactions</a>
         <a class="nav-item" href="#skins">Skins</a>
         <a class="nav-item" href="#feedback">Feedback</a>
       </div>
@@ -142,6 +142,7 @@
         <div class="skin-switch nav-desktop-only" role="group" aria-label="Mascot skin">
           <button type="button" class="skin-btn" data-skin="classic" aria-pressed="true">Classic</button>
           <button type="button" class="skin-btn" data-skin="dark" aria-pressed="false">Dark</button>
+          <button type="button" class="skin-btn" data-skin="light" aria-pressed="false">Light</button>
         </div>
 
         <button type="button" class="icon-btn" id="theme-toggle" title="Switch color scheme">
@@ -176,7 +177,7 @@
   <!-- Mobile Navigation Drawer (100dvh) -->
   <div class="mobile-drawer" id="mobile-drawer" hidden>
     <a class="drawer-link" href="#demo">Interactive workspace</a>
-    <a class="drawer-link" href="#moods">18 live reactions</a>
+    <a class="drawer-link" href="#moods">20 live reactions</a>
     <a class="drawer-link" href="#skins">Official skins</a>
     <a class="drawer-link" href="#feedback">Feedback</a>
     <div class="drawer-row">
@@ -184,6 +185,7 @@
       <div class="skin-switch" role="group" aria-label="Mobile mascot skin">
         <button type="button" class="skin-btn" data-skin="classic" aria-pressed="true">Classic</button>
         <button type="button" class="skin-btn" data-skin="dark" aria-pressed="false">Dark</button>
+        <button type="button" class="skin-btn" data-skin="light" aria-pressed="false">Light</button>
       </div>
     </div>
     <a class="btn-primary mobile-dl-btn" href="https://github.com/yvs1n/agypet/releases/latest/download/AgyPet.exe" target="_blank" rel="noopener noreferrer">Download AgyPet.exe</a>
@@ -195,14 +197,8 @@
       <div class="container">
         <div class="hero-top">
           <div class="hero-copy">
-            <div class="release-pill" id="release-pill">
-              <span class="release-dot" aria-hidden="true"></span>
-              <span id="release-version">v0.4.12</span>
-              <span class="release-sep" aria-hidden="true">·</span>
-              <span>Windows · macOS · Linux</span>
-            </div>
             <h1 class="hero-title">A live pixel companion inside Antigravity.</h1>
-            <p class="hero-sub">One-file install for App, IDE, and <code class="inline-code">agy</code> CLI — zero Electron patches, fullscreen-smart.</p>
+            <p class="hero-sub">Single-file companion for Antigravity App, Antigravity IDE, and <code class="inline-code">agy</code> CLI across Windows, macOS, and Linux.</p>
           </div>
           <div class="hero-actions-wrap" id="install">
             <div class="hero-actions">
@@ -235,14 +231,12 @@
           </div>
         </div>
 
-        <!-- Full-Width Interactive Antigravity 2.0 App Simulation -->
-        <div class="sim-frame" id="sim-frame" data-mood-tone="coding">
+        <!-- Interactive OS Desktop Simulation (Windows / macOS / Linux + Centered 3-App Taskbar) -->
+        <div class="sim-frame" id="sim-frame" data-os-screen="win">
           <div class="sim-controls">
-            <div class="sim-group" role="group" aria-label="Simulate window state">
-              <button type="button" class="chip-btn chip-live" id="btn-live-story" aria-pressed="true"><span class="live-dot" aria-hidden="true"></span>Auto Demo</button>
-              <button type="button" class="chip-btn" id="btn-in-app" aria-pressed="true">In Antigravity</button>
-              <button type="button" class="chip-btn" id="btn-away-multi" aria-pressed="false">Minimized (3 sessions)</button>
-              <button type="button" class="chip-btn" id="btn-away-one" aria-pressed="false">Minimized (1 session)</button>
+            <div class="sim-group">
+              <span class="sim-context-pill" id="sim-context-pill">Windows 11 · Antigravity App</span>
+              <button type="button" class="chip-btn" id="btn-toggle-minimize" aria-pressed="false">Minimize window</button>
             </div>
 
             <div class="sim-group" role="group" aria-label="Mascot size, headphones, and motion">
@@ -267,103 +261,201 @@
             </div>
           </div>
 
-          <div class="sim-viewport" id="stage-viewport">
-            <!-- Away / Minimized Desktop Overlay -->
-            <div class="away-banner" id="away-banner">
-              <p id="away-copy">Antigravity minimized: AgyPet glides to your corner and juggles multiple active sessions. Hover him to scroll every task.</p>
-              <button type="button" class="btn-ghost" id="btn-restore-app">Return to Antigravity</button>
+          <div class="sim-viewport os-desktop" id="stage-viewport">
+            <!-- macOS Top Menu Bar / Linux GNOME Top Bar -->
+            <div class="os-topbar os-topbar-mac" aria-hidden="true">
+              <div class="os-topbar-left">
+                <span class="os-apple">&#63743;</span>
+                <strong id="mac-menu-app">Antigravity</strong>
+                <span>File</span>
+                <span>Edit</span>
+                <span>View</span>
+                <span>Window</span>
+              </div>
+              <div class="os-topbar-right">
+                <canvas id="mac-tray-mascot" width="16" height="14"></canvas>
+                <span>Wi-Fi</span>
+                <span>Fri 12:42</span>
+              </div>
+            </div>
+            <div class="os-topbar os-topbar-linux" aria-hidden="true">
+              <div class="os-topbar-left"><strong>Activities</strong></div>
+              <div class="os-topbar-center"><span>Nov 28  12:42</span></div>
+              <div class="os-topbar-right"><span>Net</span><span>Vol</span><span>Power</span></div>
             </div>
 
-            <!-- Scrollable Multi-Session Hover Card (active ONLY when away/minimized) -->
+            <!-- Away / Minimized Desktop Hint -->
+            <div class="away-banner" id="away-banner">
+              <p id="away-copy">Minimized to taskbar: AgyPet glides above the taskbar and switches to Multitasking across your 3 active apps.</p>
+              <button type="button" class="btn-ghost" id="btn-restore-app">Restore window</button>
+            </div>
+
+            <!-- Scrollable Multi-Session Hover Card (active when minimized or hovered) -->
             <div class="stage-hover-card" id="stage-hover-card" role="region" aria-label="Active Antigravity sessions">
               <div class="hover-hdr">
                 <span id="hover-count">3 active sessions</span>
-                <span id="hover-scroll-hint">Scroll</span>
+                <span class="hover-nowplaying" id="hover-nowplaying" hidden>♪ Midnight Lo-Fi</span>
               </div>
               <div class="hover-scroll" id="hover-scroll" tabindex="0" aria-label="Scrollable active sessions list"></div>
             </div>
 
             <!-- Live Floating Mascot Actor -->
-            <button type="button" class="stage-pet" id="stage-pet" aria-label="Press AgyPet mascot (currently Typing)">
+            <button type="button" class="stage-pet" id="stage-pet" aria-label="Press AgyPet mascot">
               <canvas id="hero-mascot" width="136" height="108" aria-hidden="true"></canvas>
             </button>
             <span class="sr-only" id="stage-live" aria-live="polite"></span>
 
-            <!-- Simulated Antigravity 2.0 Application Shell -->
-            <div class="agy-app" id="mock-app">
-              <aside class="agy-sidebar" role="tablist" aria-label="Simulated Antigravity chats">
-                <div class="sidebar-label">Conversations</div>
-                <button type="button" class="chat-tab" role="tab" data-chat="overlay" aria-selected="true">
-                  <span class="chat-tab-title">AgyPet Overlay</span>
-                  <span class="chat-tab-meta">Agent typing (75%)</span>
-                </button>
-                <button type="button" class="chat-tab" role="tab" data-chat="server" aria-selected="false">
-                  <span class="chat-tab-title">Live Dev Server</span>
-                  <span class="chat-tab-meta">Server active</span>
-                </button>
-                <button type="button" class="chat-tab" role="tab" data-chat="sandbox" aria-selected="false">
-                  <span class="chat-tab-title">Idle Sandbox</span>
-                  <span class="chat-tab-meta">Try typing</span>
-                </button>
-                <button type="button" class="chat-tab" role="tab" data-chat="voice" aria-selected="false">
-                  <span class="chat-tab-title">Voice Mode</span>
-                  <span class="chat-tab-meta">Voice sync</span>
-                </button>
-                <div class="sidebar-label">Workspace</div>
-                <button type="button" class="chat-tab" role="tab" data-chat="cli" aria-selected="false">
-                  <span class="chat-tab-title">agy CLI Terminal</span>
-                  <span class="chat-tab-meta">Terminal perch</span>
-                </button>
-                <button type="button" class="chat-tab" role="tab" data-chat="settings" aria-selected="false">
-                  <span class="chat-tab-title">Settings</span>
-                  <span class="chat-tab-meta">Corner park</span>
-                </button>
-              </aside>
-
-              <div class="agy-main" id="mock-tabpanel" role="tabpanel" aria-labelledby="chat-heading">
-                <div class="agy-topbar" id="agy-topbar">
-                  <span class="agy-chat-heading" id="chat-heading">AgyPet Overlay</span>
-                  <span class="agy-status-text" id="chat-status">Agent typing a reply (click mascot above box)</span>
-                </div>
-
-                <div class="agy-thread" id="agy-thread">
-                  <div class="msg-user" id="msg-user">Add live chat detection and a subtle press reaction.</div>
-                  <div class="msg-agent" id="msg-agent">Writing updated window tracking and 18 native reactions into Mascot.cs…</div>
-
-                  <div class="voice-bar" id="voice-bar">
-                    <button type="button" class="chip-btn" id="voice-user-btn" aria-pressed="true">You speak</button>
-                    <button type="button" class="chip-btn" id="voice-agent-btn" aria-pressed="false">Agent speaks</button>
+            <!-- OS Desktop Application Stage -->
+            <div class="desktop-stage" id="desktop-stage">
+              <!-- Active Desktop Window Container -->
+              <div class="os-window" id="mock-app">
+                <!-- Authentic OS Titlebar (adapts cleanly for Windows 11, macOS stoplights, and Linux headerbar) -->
+                <div class="os-win-titlebar" id="os-win-titlebar">
+                  <div class="win-traffic-lights" aria-hidden="true">
+                    <span class="tl tl-close" title="Close disabled in preview"></span>
+                    <button type="button" class="tl tl-min" id="win-min-mac" aria-label="Minimize window" title="Minimize to Dock"></button>
+                    <span class="tl tl-max"></span>
                   </div>
-
-                  <div class="settings-pane" id="settings-pane">
-                    <div class="setting-row"><span>Tool execution policy</span><span>Request review</span></div>
-                    <div class="setting-row"><span>Terminal sandbox</span><span>Enabled</span></div>
-                    <div class="setting-row"><span>Mascot behavior</span><span>Parked calmly in corner when no chatbox is visible</span></div>
+                  <div class="win-title-label" id="win-title-label">Google Antigravity</div>
+                  <div class="win-win32-ctrls">
+                    <button type="button" class="win-ctrl-btn" id="win-min-win" aria-label="Minimize window" title="Minimize to Taskbar">─</button>
+                    <span class="win-ctrl-btn win-ctrl-dim" aria-hidden="true">□</span>
+                    <span class="win-ctrl-btn win-ctrl-dim" aria-hidden="true">×</span>
                   </div>
                 </div>
 
-                <!-- Standalone OS Terminal Window running Antigravity CLI (agy) -->
-                <div class="cli-shell" id="cli-shell">
+                <!-- Layout 1: Antigravity App -->
+                <div class="app-pane agy-app is-active" id="pane-app">
+                  <aside class="agy-sidebar" role="tablist" aria-label="Simulated Antigravity chats">
+                    <div class="sidebar-label">Conversations</div>
+                    <button type="button" class="chat-tab" role="tab" data-chat="overlay" aria-selected="true">
+                      <span class="chat-tab-title">AgyPet Overlay</span>
+                      <span class="chat-tab-meta">Live session</span>
+                    </button>
+                    <button type="button" class="chat-tab" role="tab" data-chat="server" aria-selected="false">
+                      <span class="chat-tab-title">Live Dev Server</span>
+                      <span class="chat-tab-meta">Server active</span>
+                    </button>
+                    <button type="button" class="chat-tab" role="tab" data-chat="sandbox" aria-selected="false">
+                      <span class="chat-tab-title">Idle Sandbox</span>
+                      <span class="chat-tab-meta">Try typing</span>
+                    </button>
+                    <button type="button" class="chat-tab" role="tab" data-chat="voice" aria-selected="false">
+                      <span class="chat-tab-title">Voice Mode</span>
+                      <span class="chat-tab-meta">Voice sync</span>
+                    </button>
+                    <button type="button" class="chat-tab" role="tab" data-chat="settings" aria-selected="false">
+                      <span class="chat-tab-title">Settings</span>
+                      <span class="chat-tab-meta">Corner park</span>
+                    </button>
+                  </aside>
+
+                  <div class="agy-main" id="mock-tabpanel" role="tabpanel" aria-labelledby="chat-heading">
+                    <div class="agy-topbar" id="agy-topbar">
+                      <span class="agy-chat-heading" id="chat-heading">AgyPet Overlay</span>
+                      <span class="agy-status-text" id="chat-status">Auto-reacting to agent session</span>
+                    </div>
+
+                    <div class="agy-thread" id="agy-thread">
+                      <div class="msg-user" id="msg-user">Add skin-themed blurred glass menus and SVG color matching.</div>
+                      <div class="msg-agent" id="msg-agent">Matching OfficialArchPixel to the Antigravity SVG gradient field and theming all menus…</div>
+
+                      <div class="voice-bar" id="voice-bar">
+                        <button type="button" class="chip-btn" id="voice-user-btn" aria-pressed="true">You speak</button>
+                        <button type="button" class="chip-btn" id="voice-agent-btn" aria-pressed="false">Agent speaks</button>
+                      </div>
+
+                      <div class="settings-pane" id="settings-pane">
+                        <div class="setting-row"><span>Tool execution policy</span><span>Request review</span></div>
+                        <div class="setting-row"><span>Terminal sandbox</span><span>Enabled</span></div>
+                        <div class="setting-row"><span>Mascot behavior</span><span>Parks cleanly in corner when no chatbox is visible</span></div>
+                      </div>
+                    </div>
+
+                    <div class="composer-card" id="composer-card">
+                      <div class="attachment-row" id="attachment-row"></div>
+                      <textarea class="composer-input" id="composer-input" rows="1" placeholder="Type in Idle Sandbox to see Typing, or add an attachment…"></textarea>
+                      <div class="composer-foot">
+                        <div class="composer-tools">
+                          <button type="button" class="mini-action" id="add-attachment">+ Attachment</button>
+                          <button type="button" class="mini-action" id="dictation-btn" aria-pressed="false">Dictation mic</button>
+                        </div>
+                        <span class="session-pct">Antigravity App</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Layout 2: Antigravity IDE -->
+                <div class="app-pane ide-shell" id="pane-ide">
+                  <div class="ide-activitybar" aria-hidden="true">
+                    <span class="ide-act-btn is-on" title="Explorer">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2Z"/></svg>
+                    </span>
+                    <span class="ide-act-btn" title="Search">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg>
+                    </span>
+                    <span class="ide-act-btn" title="Source Control">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v9M18 15V9a3 3 0 0 0-3-3h-3"/></svg>
+                    </span>
+                  </div>
+                  <div class="ide-explorer" aria-hidden="true">
+                    <div class="ide-sec-hdr">EXPLORER · AGYPET</div>
+                    <div class="ide-tree-item is-open">MascotCore.cs</div>
+                    <div class="ide-tree-item">Mascot.cs</div>
+                    <div class="ide-tree-item">PetWindow.cs</div>
+                    <div class="ide-tree-item">WindowTracker.cs</div>
+                    <div class="ide-tree-item">ActivityMonitor.cs</div>
+                  </div>
+                  <div class="ide-editor">
+                    <div class="ide-tabs">
+                      <span class="ide-tab is-active">MascotCore.cs</span>
+                      <span class="ide-tab">PetWindow.cs</span>
+                    </div>
+                    <pre class="ide-code" aria-hidden="true"><code><span class="tok-kw">public static</span> RgbColor <span class="tok-fn">OfficialArchPixel</span>(<span class="tok-kw">double</span> u, <span class="tok-kw">double</span> v)
+{
+    <span class="tok-kw">double</span> x = <span class="tok-num">22.0</span> + u * <span class="tok-num">136.0</span>;
+    <span class="tok-kw">double</span> y = <span class="tok-num">28.0</span> + v * <span class="tok-num">125.0</span>;
+    RgbColor c = AgyBlueCore;
+    c = LerpRgb(c, AgyYellow, GaussRot(x, y, <span class="tok-num">59.6</span>, <span class="tok-num">5.0</span>));
+    c = LerpRgb(c, AgyCoral,  GaussRot(x, y, <span class="tok-num">155.2</span>, <span class="tok-num">54.9</span>));
+    c = LerpRgb(c, AgyLime,   gGreen);
+    <span class="tok-kw">return</span> c;
+}</code></pre>
+                  </div>
+                  <div class="ide-chat-panel">
+                    <div class="ide-sec-hdr">ANTIGRAVITY AGENT</div>
+                    <div class="ide-chat-log">
+                      <div class="msg-agent ide-agent-msg" id="ide-agent-msg">Editing OfficialArchPixel ratios and syncing Light skin contrast tokens…</div>
+                    </div>
+                    <div class="composer-card ide-composer" id="ide-composer">
+                      <textarea class="composer-input ide-input" id="ide-composer-input" rows="1" placeholder="Ask IDE agent about MascotCore.cs…"></textarea>
+                      <div class="composer-foot">
+                        <span class="session-pct">Antigravity IDE</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Layout 3: agy CLI Terminal -->
+                <div class="app-pane cli-shell" id="pane-cli">
                   <div class="cli-bar">
                     <div class="cli-tabs">
-                      <span class="cli-badge">&gt;_ agy · pwsh</span>
+                      <span class="cli-badge" id="cli-badge">&gt;_ agy · pwsh</span>
                       <span class="cli-tab-plus" aria-hidden="true">+</span>
-                    </div>
-                    <div class="cli-win-ctrls" aria-hidden="true">
-                      <span>─</span><span>□</span><span>×</span>
                     </div>
                   </div>
 
                   <div class="cli-screen" id="cli-screen">
                     <div class="cli-welcome">
-                      <span class="cli-welcome-brand">PS C:\Projects\AgyPet&gt; agy</span>
-                      <span class="cli-welcome-info">v1.5.18 · gemini-3-pro [accept-edits]</span>
+                      <span class="cli-welcome-brand" id="cli-prompt-prefix">PS C:\Projects\AgyPet&gt; agy</span>
+                      <span class="cli-welcome-info">gemini-3-pro [accept-edits]</span>
                     </div>
                     <div class="cli-log" id="cli-log" aria-live="polite">
                       <div class="cli-entry cli-user"><span class="cli-sigil">&gt;</span> <span>run tests</span></div>
                       <div class="cli-entry cli-tool"><span class="cli-ok">&#10003;</span> <span class="cli-tool-name">read_file</span> <span class="cli-dim">WindowTracker.cs</span></div>
                       <div class="cli-entry cli-tool"><span class="cli-dot">&#9679;</span> <span class="cli-tool-name">run_command</span> <span class="cli-dim">.\build.ps1 -Test</span></div>
-                      <div class="cli-entry cli-done"><span class="cli-ok">&#10003;</span> <span>19 passed · 6 cross</span></div>
+                      <div class="cli-entry cli-done"><span class="cli-ok">&#10003;</span> <span>22 passed · 8 cross</span></div>
                     </div>
 
                     <form class="cli-prompt" id="cli-form">
@@ -389,19 +481,34 @@
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
 
-                <div class="composer-card" id="composer-card">
-                  <div class="attachment-row" id="attachment-row"></div>
-                  <textarea class="composer-input" id="composer-input" rows="1" placeholder="Type in Idle Sandbox to see Typing, or add an attachment…"></textarea>
-                  <div class="composer-foot">
-                    <div class="composer-tools">
-                      <button type="button" class="mini-action" id="add-attachment">+ Attachment</button>
-                      <button type="button" class="mini-action" id="dictation-btn" aria-pressed="false">Dictation mic</button>
-                      <button type="button" class="mini-action" id="cycle-mood">Mood: Typing</button>
-                    </div>
-                    <span class="session-pct">Antigravity 2.0</span>
-                  </div>
-                </div>
+            <!-- Centered 3-App OS Taskbar / Dock -->
+            <div class="os-taskbar" id="os-taskbar">
+              <div class="os-tb-spacer" aria-hidden="true"></div>
+              <div class="os-tb-center" role="tablist" aria-label="Switch simulated Antigravity app">
+                <button type="button" class="os-tb-app" role="tab" data-desktop-app="app" aria-selected="true" title="Antigravity App">
+                  <span class="tb-app-icon tb-ico-app" aria-hidden="true">
+                    <canvas id="tb-app-logo" width="18" height="16"></canvas>
+                  </span>
+                  <span class="tb-app-label">Antigravity App</span>
+                </button>
+                <button type="button" class="os-tb-app" role="tab" data-desktop-app="ide" aria-selected="false" title="Antigravity IDE">
+                  <span class="tb-app-icon tb-ico-ide" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                  </span>
+                  <span class="tb-app-label">Antigravity IDE</span>
+                </button>
+                <button type="button" class="os-tb-app" role="tab" data-desktop-app="cli" aria-selected="false" title="agy CLI">
+                  <span class="tb-app-icon tb-ico-cli" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                  </span>
+                  <span class="tb-app-label">agy CLI</span>
+                </button>
+              </div>
+              <div class="os-tb-tray" aria-hidden="true">
+                <span class="tb-clock">12:42 PM</span>
               </div>
             </div>
           </div>
@@ -409,12 +516,12 @@
       </div>
     </section>
 
-    <!-- 18 Live Reactions Gallery -->
+    <!-- 20 Live Reactions Gallery -->
     <section class="section" id="moods">
       <div class="container">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Eighteen live reactions for everything Antigravity does</h2>
+            <h2 class="section-title">Twenty live reactions for everything Antigravity does</h2>
             <p class="section-desc">Filter by category, drag sideways, or click any reaction card to preview it live above the chatbox.</p>
           </div>
           <div class="carousel-controls" id="carousel-controls">
@@ -428,7 +535,7 @@
           </div>
         </div>
         <div class="mood-filters" role="group" aria-label="Filter reactions by category">
-          <button type="button" class="chip-btn mood-filter-btn" data-cat="all" aria-pressed="true">All (18)</button>
+          <button type="button" class="chip-btn mood-filter-btn" data-cat="all" aria-pressed="true">All (20)</button>
           <button type="button" class="chip-btn mood-filter-btn" data-cat="coding" aria-pressed="false">Coding &amp; Tools</button>
           <button type="button" class="chip-btn mood-filter-btn" data-cat="agent" aria-pressed="false">Agents &amp; Flow</button>
           <button type="button" class="chip-btn mood-filter-btn" data-cat="voice" aria-pressed="false">Voice &amp; Audio</button>
@@ -436,31 +543,31 @@
         </div>
       </div>
       <div class="container carousel-frame">
-        <div class="mood-strip" id="mood-strip" role="group" aria-label="Eighteen mascot reactions"></div>
+        <div class="mood-strip" id="mood-strip" role="group" aria-label="Twenty mascot reactions"></div>
       </div>
     </section>
 
-    <!-- Two Official Skins -->
+    <!-- Three Official Skins -->
     <section class="section section-alt" id="skins">
       <div class="container">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Two skins crafted from the official Antigravity marks</h2>
-            <p class="section-desc">Switch instantly from the right-click menu or system tray without restarting.</p>
+            <h2 class="section-title">Three skins crafted from the official Antigravity marks</h2>
+            <p class="section-desc">Switch instantly from the right-click menu or system tray without restarting — menus and hover cards adapt automatically.</p>
           </div>
         </div>
 
         <div class="skins-grid">
           <article class="skin-card reveal-on-scroll">
-            <div class="skin-preview">
-              <canvas class="skin-sample" data-skin="classic" data-mood="Typing" width="88" height="72" aria-hidden="true"></canvas>
-              <canvas class="skin-sample" data-skin="classic" data-mood="Multitasking" width="88" height="72" aria-hidden="true"></canvas>
-              <canvas class="skin-sample" data-skin="classic" data-mood="Terminal" width="96" height="72" aria-hidden="true"></canvas>
+            <div class="skin-preview skin-preview-classic">
+              <canvas class="skin-sample" data-skin="classic" data-mood="Typing" width="84" height="72" aria-hidden="true"></canvas>
+              <canvas class="skin-sample" data-skin="classic" data-mood="Multitasking" width="84" height="72" aria-hidden="true"></canvas>
+              <canvas class="skin-sample" data-skin="classic" data-mood="Terminal" width="90" height="72" aria-hidden="true"></canvas>
             </div>
             <div class="skin-meta">
               <div>
                 <h3>Classic Official</h3>
-                <p>Refined CLI pixel arch in radial gold, emerald, coral, and royal-blue logo colors.</p>
+                <p>Vivid pixel arch in the official Antigravity four-color gradient with blurred-mesh glass menus.</p>
               </div>
               <button type="button" class="btn-ghost try-skin-btn" data-try-skin="classic">Try skin</button>
             </div>
@@ -468,16 +575,31 @@
 
           <article class="skin-card reveal-on-scroll">
             <div class="skin-preview">
-              <canvas class="skin-sample" data-skin="dark" data-mood="Typing" width="88" height="72" aria-hidden="true"></canvas>
-              <canvas class="skin-sample" data-skin="dark" data-mood="Multitasking" width="88" height="72" aria-hidden="true"></canvas>
-              <canvas class="skin-sample" data-skin="dark" data-mood="Terminal" width="96" height="72" aria-hidden="true"></canvas>
+              <canvas class="skin-sample" data-skin="dark" data-mood="Typing" width="84" height="72" aria-hidden="true"></canvas>
+              <canvas class="skin-sample" data-skin="dark" data-mood="Multitasking" width="84" height="72" aria-hidden="true"></canvas>
+              <canvas class="skin-sample" data-skin="dark" data-mood="Terminal" width="90" height="72" aria-hidden="true"></canvas>
             </div>
             <div class="skin-meta">
               <div>
                 <h3>Dark Remake</h3>
-                <p>Obsidian-to-graphite metallic arch with rim highlights, luminous white eyes, and monochrome props.</p>
+                <p>Obsidian-to-graphite arch with rim highlights, luminous white eyes, and obsidian glass menus.</p>
               </div>
               <button type="button" class="btn-ghost try-skin-btn" data-try-skin="dark">Try skin</button>
+            </div>
+          </article>
+
+          <article class="skin-card reveal-on-scroll">
+            <div class="skin-preview skin-preview-light">
+              <canvas class="skin-sample" data-skin="light" data-mood="Typing" width="84" height="72" aria-hidden="true"></canvas>
+              <canvas class="skin-sample" data-skin="light" data-mood="Multitasking" width="84" height="72" aria-hidden="true"></canvas>
+              <canvas class="skin-sample" data-skin="light" data-mood="Terminal" width="90" height="72" aria-hidden="true"></canvas>
+            </div>
+            <div class="skin-meta">
+              <div>
+                <h3>Light Frost</h3>
+                <p>Luminance-inverted monochrome remake — pearl-white arch, deep ink eyes &amp; props, and frosted alabaster menus.</p>
+              </div>
+              <button type="button" class="btn-ghost try-skin-btn" data-try-skin="light">Try skin</button>
             </div>
           </article>
         </div>
@@ -490,7 +612,7 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">Built for Antigravity App, IDE, and agy CLI</h2>
-            <p class="section-desc">Zero Electron bloat, zero side-panel clutter, and zero edits to Antigravity’s files.</p>
+            <p class="section-desc">Runs as an independent desktop overlay without modifying Antigravity’s files.</p>
           </div>
         </div>
 
@@ -550,7 +672,7 @@
             <div class="bento-stats">
               <div class="stat-box"><strong>~160 KB</strong><span>Windows .exe</span></div>
               <div class="stat-box"><strong>0</strong><span>App file patches</span></div>
-              <div class="stat-box"><strong>18</strong><span>Live states</span></div>
+              <div class="stat-box"><strong>20</strong><span>Live states</span></div>
               <div class="stat-box"><strong>100%</strong><span>Local &amp; private</span></div>
             </div>
           </article>
@@ -599,7 +721,7 @@
       <p class="footer-credit">Made by <a class="credit-link" href="https://yassinr.me" target="_blank" rel="noopener noreferrer">Yassin Ragab</a> for <a class="credit-link" href="https://antigravity.google" target="_blank" rel="noopener noreferrer">Antigravity</a>, built with Antigravity.</p>
       <div class="footer-links">
         <a href="#demo">Workspace</a>
-        <a href="#moods">18 reactions</a>
+        <a href="#moods">20 reactions</a>
         <a href="#skins">Skins</a>
         <a href="#feedback">Feedback</a>
         <a href="https://github.com/yvs1n/agypet" target="_blank" rel="noopener noreferrer">GitHub</a>

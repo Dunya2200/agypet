@@ -17,11 +17,15 @@ namespace AgyPet.Tools
 
             RenderSheet(Path.Combine(outDir, "showcase-classic.png"), Mascot.ClassicSkin,
                 "AgyPet · Classic Antigravity Skin",
-                "Refined CLI pixel arch in official Antigravity logo colors — all 18 live reactions", 0);
+                "Refined CLI pixel arch in official Antigravity logo colors — all 20 live reactions", 0);
 
             RenderSheet(Path.Combine(outDir, "showcase-dark.png"), Mascot.DarkSkin,
                 "AgyPet · Dark Remake Skin",
-                "Monochrome obsidian & silver remake with luminous eyes — all 18 live reactions", 0);
+                "Monochrome obsidian & silver remake with luminous eyes — all 20 live reactions", 0);
+
+            RenderSheet(Path.Combine(outDir, "showcase-light.png"), Mascot.LightSkin,
+                "AgyPet · Light Frost Skin",
+                "Inverted Dark Remake in pearl-white & deep ink — all 20 live reactions", 0);
 
             string siteDir = args.Length > 1 ? args[1] : Path.GetFullPath(Path.Combine(outDir, "..", "site"));
             Directory.CreateDirectory(siteDir);
@@ -41,10 +45,13 @@ namespace AgyPet.Tools
                     RenderOgScreen(Path.Combine(gifDir, string.Format("preview_{0:D2}.png", f)), tick);
                     RenderSheet(Path.Combine(gifDir, string.Format("classic_{0:D2}.png", f)), Mascot.ClassicSkin,
                         "AgyPet · Classic Antigravity Skin",
-                        "Refined CLI pixel arch in official Antigravity logo colors — all 18 live reactions", tick);
+                        "Refined CLI pixel arch in official Antigravity logo colors — all 20 live reactions", tick);
                     RenderSheet(Path.Combine(gifDir, string.Format("dark_{0:D2}.png", f)), Mascot.DarkSkin,
                         "AgyPet · Dark Remake Skin",
-                        "Monochrome obsidian & silver remake with luminous eyes — all 18 live reactions", tick);
+                        "Monochrome obsidian & silver remake with luminous eyes — all 20 live reactions", tick);
+                    RenderSheet(Path.Combine(gifDir, string.Format("light_{0:D2}.png", f)), Mascot.LightSkin,
+                        "AgyPet · Light Frost Skin",
+                        "Inverted Dark Remake in pearl-white & deep ink — all 20 live reactions", tick);
                 }
                 Console.WriteLine("Rendered " + FrameCount + " animation frame sets to " + gifDir);
             }
@@ -334,7 +341,7 @@ namespace AgyPet.Tools
             }
         }
 
-        static ShowcaseItem[] All18ShowcaseItems()
+        static ShowcaseItem[] All20ShowcaseItems()
         {
             return new[]
             {
@@ -353,6 +360,8 @@ namespace AgyPet.Tools
                 new ShowcaseItem(MascotMood.Alert, "Alert", "Needs approval", 5),
                 new ShowcaseItem(MascotMood.Question, "Question", "Waiting choice", 7),
                 new ShowcaseItem(MascotMood.Done, "Done", "Task complete", 4),
+                new ShowcaseItem(MascotMood.LowUsage, "LowUsage", "5H / Weekly low", 3),
+                new ShowcaseItem(MascotMood.QuotaExhausted, "QuotaExhausted", "Limit · resets soon", 2),
                 new ShowcaseItem(MascotMood.Error, "Error", "Step hit error", 4),
                 new ShowcaseItem(MascotMood.Idle, "Idle", "Ready at rest", 4),
                 new ShowcaseItem(MascotMood.Sleeping, "Sleeping", "Extended quiet", 24),
@@ -547,11 +556,11 @@ namespace AgyPet.Tools
             topGrid.Children.Add(cardFrame);
             page.Children.Add(topGrid);
 
-            // ---- Bottom Band: All 18 Live Reactions (9 x 2) ----
+            // ---- Bottom Band: All 20 Live Reactions (10 x 2) ----
             var bandHdr = new Grid { Margin = new Thickness(0, 0, 0, 10) };
             bandHdr.Children.Add(new TextBlock
             {
-                Text = "ALL 18 LIVE REACTIONS",
+                Text = "ALL 20 LIVE REACTIONS",
                 Foreground = BrushHex(0xE2, 0xE8, 0xF0),
                 FontSize = 12,
                 FontWeight = FontWeights.Bold,
@@ -568,15 +577,15 @@ namespace AgyPet.Tools
             });
             page.Children.Add(bandHdr);
 
-            var moods = All18ShowcaseItems();
+            var moods = All20ShowcaseItems();
             var grid = new Grid();
-            for (int c = 0; c < 9; c++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            for (int c = 0; c < 10; c++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             for (int r = 0; r < 2; r++) grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(148) });
 
             for (int i = 0; i < moods.Length; i++)
             {
                 var m = moods[i];
-                var mascot = new Mascot(3.5, Mascot.ClassicSkin) { Mood = m.Mood };
+                var mascot = new Mascot(3.3, Mascot.ClassicSkin) { Mood = m.Mood, LimitScope = QuotaLimitScope.Both };
                 mascot.Snap(m.BaseTick);
 
                 var host = new Grid { Height = 56, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
@@ -588,7 +597,7 @@ namespace AgyPet.Tools
                 {
                     Text = m.Title,
                     Foreground = BrushHex(0xF8, 0xFA, 0xFC),
-                    FontSize = 12.5,
+                    FontSize = 11.5,
                     FontWeight = FontWeights.SemiBold,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     Margin = new Thickness(0, 7, 0, 1),
@@ -598,7 +607,7 @@ namespace AgyPet.Tools
                 {
                     Text = m.Sub,
                     Foreground = BrushHex(0x88, 0x92, 0xA6),
-                    FontSize = 10,
+                    FontSize = 9.5,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
                 });
@@ -609,11 +618,11 @@ namespace AgyPet.Tools
                     BorderBrush = new SolidColorBrush(Color.FromArgb(0x20, 0xFF, 0xFF, 0xFF)),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(11),
-                    Margin = new Thickness(4),
+                    Margin = new Thickness(3.5),
                     Child = tileStack,
                 };
-                Grid.SetRow(tile, i / 9);
-                Grid.SetColumn(tile, i % 9);
+                Grid.SetRow(tile, i / 10);
+                Grid.SetColumn(tile, i % 10);
                 grid.Children.Add(tile);
             }
             page.Children.Add(grid);
@@ -653,11 +662,12 @@ namespace AgyPet.Tools
         static void RenderSheet(string outPath, string skin, string title, string subtitle, int frameTick)
         {
             const int W = 1280, H = 720;
+            bool isLightSheet = skin == Mascot.LightSkin;
             var root = new Border
             {
                 Width = W,
                 Height = H,
-                Background = BrushHex(0x0B, 0x0D, 0x12),
+                Background = isLightSheet ? BrushHex(0xEE, 0xF1, 0xF6) : BrushHex(0x0B, 0x0D, 0x12),
                 Padding = new Thickness(28, 20, 28, 20),
             };
 
@@ -667,7 +677,7 @@ namespace AgyPet.Tools
             titleStack.Children.Add(new TextBlock
             {
                 Text = title,
-                Foreground = BrushHex(0xF8, 0xFA, 0xFC),
+                Foreground = isLightSheet ? BrushHex(0x0F, 0x17, 0x2A) : BrushHex(0xF8, 0xFA, 0xFC),
                 FontSize = 22,
                 FontWeight = FontWeights.Bold,
                 FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
@@ -675,7 +685,7 @@ namespace AgyPet.Tools
             titleStack.Children.Add(new TextBlock
             {
                 Text = subtitle,
-                Foreground = BrushHex(0x94, 0xA3, 0xB8),
+                Foreground = isLightSheet ? BrushHex(0x47, 0x55, 0x69) : BrushHex(0x94, 0xA3, 0xB8),
                 FontSize = 13,
                 Margin = new Thickness(0, 3, 0, 0),
                 FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
@@ -688,13 +698,17 @@ namespace AgyPet.Tools
                 VerticalAlignment = VerticalAlignment.Center,
                 CornerRadius = new CornerRadius(14),
                 BorderThickness = new Thickness(1),
-                BorderBrush = skin == Mascot.DarkSkin ? BrushHex(0x52, 0x52, 0x5B) : BrushHex(0x25, 0x75, 0xFC),
-                Background = skin == Mascot.DarkSkin ? BrushHex(0x18, 0x18, 0x1B) : BrushHex(0x12, 0x1C, 0x33),
+                BorderBrush = skin == Mascot.DarkSkin ? BrushHex(0x52, 0x52, 0x5B)
+                    : (isLightSheet ? BrushHex(0xCB, 0xD5, 0xE1) : BrushHex(0x25, 0x75, 0xFC)),
+                Background = skin == Mascot.DarkSkin ? BrushHex(0x18, 0x18, 0x1B)
+                    : (isLightSheet ? BrushHex(0xFF, 0xFF, 0xFF) : BrushHex(0x12, 0x1C, 0x33)),
                 Padding = new Thickness(14, 6, 14, 6),
                 Child = new TextBlock
                 {
-                    Text = skin == Mascot.DarkSkin ? "DARK REMAKE · 18 REACTIONS" : "OFFICIAL COLORS · 18 REACTIONS",
-                    Foreground = skin == Mascot.DarkSkin ? BrushHex(0xE4, 0xE4, 0xE7) : BrushHex(0x60, 0xA5, 0xFA),
+                    Text = skin == Mascot.DarkSkin ? "DARK REMAKE · 20 REACTIONS"
+                        : (isLightSheet ? "LIGHT FROST · 20 REACTIONS" : "OFFICIAL COLORS · 20 REACTIONS"),
+                    Foreground = skin == Mascot.DarkSkin ? BrushHex(0xE4, 0xE4, 0xE7)
+                        : (isLightSheet ? BrushHex(0x0F, 0x17, 0x2A) : BrushHex(0x60, 0xA5, 0xFA)),
                     FontSize = 11.5,
                     FontWeight = FontWeights.SemiBold,
                     FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
@@ -704,18 +718,18 @@ namespace AgyPet.Tools
             stack.Children.Add(header);
 
             var grid = new Grid();
-            for (int c = 0; c < 6; c++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            for (int r = 0; r < 3; r++) grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(196) });
+            for (int c = 0; c < 5; c++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            for (int r = 0; r < 4; r++) grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(148) });
 
-            var moods = All18ShowcaseItems();
+            var moods = All20ShowcaseItems();
 
             for (int i = 0; i < moods.Length; i++)
             {
                 var m = moods[i];
-                var mascot = new Mascot(4.6, skin) { Mood = m.Mood };
+                var mascot = new Mascot(4.2, skin) { Mood = m.Mood, LimitScope = QuotaLimitScope.Both };
                 mascot.Snap(m.BaseTick + frameTick);
 
-                var mascotHost = new Grid { Height = 76, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+                var mascotHost = new Grid { Height = 64, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
                 mascotHost.Children.Add(mascot);
 
                 var cardInner = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
@@ -723,7 +737,7 @@ namespace AgyPet.Tools
                 cardInner.Children.Add(new TextBlock
                 {
                     Text = m.Title,
-                    Foreground = BrushHex(0xF8, 0xFA, 0xFC),
+                    Foreground = isLightSheet ? BrushHex(0x0F, 0x17, 0x2A) : BrushHex(0xF8, 0xFA, 0xFC),
                     FontSize = 14,
                     FontWeight = FontWeights.SemiBold,
                     HorizontalAlignment = HorizontalAlignment.Center,
@@ -733,7 +747,7 @@ namespace AgyPet.Tools
                 cardInner.Children.Add(new TextBlock
                 {
                     Text = m.Sub,
-                    Foreground = BrushHex(0x88, 0x92, 0xA6),
+                    Foreground = isLightSheet ? BrushHex(0x64, 0x74, 0x8B) : BrushHex(0x88, 0x92, 0xA6),
                     FontSize = 11.5,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
@@ -741,15 +755,17 @@ namespace AgyPet.Tools
 
                 var tile = new Border
                 {
-                    Background = BrushHex(0x13, 0x16, 0x1E),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(0x1E, 0xFF, 0xFF, 0xFF)),
+                    Background = isLightSheet ? BrushHex(0xFF, 0xFF, 0xFF) : BrushHex(0x13, 0x16, 0x1E),
+                    BorderBrush = isLightSheet
+                        ? new SolidColorBrush(Color.FromArgb(0x20, 0x0F, 0x17, 0x2A))
+                        : new SolidColorBrush(Color.FromArgb(0x1E, 0xFF, 0xFF, 0xFF)),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(14),
-                    Margin = new Thickness(6),
+                    Margin = new Thickness(5),
                     Child = cardInner,
                 };
-                Grid.SetRow(tile, i / 6);
-                Grid.SetColumn(tile, i % 6);
+                Grid.SetRow(tile, i / 5);
+                Grid.SetColumn(tile, i % 5);
                 grid.Children.Add(tile);
             }
 

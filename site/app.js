@@ -81,6 +81,8 @@
     { id: "Alert", sub: "Needs approval", cat: "rest", trig: "permission" },
     { id: "Question", sub: "Asking a choice", cat: "rest", trig: "ask_question" },
     { id: "Done", sub: "Task complete", cat: "agent", trig: "turn complete" },
+    { id: "LowUsage", sub: "5h / weekly quota low", cat: "rest", trig: "quota low" },
+    { id: "QuotaExhausted", sub: "Usage finished · reset timer", cat: "rest", trig: "limit reached" },
     { id: "Error", sub: "Step hit error", cat: "rest", trig: "tool failure" },
     { id: "Idle", sub: "At rest", cat: "rest", trig: "ready" },
     { id: "Sleeping", sub: "Quiet", cat: "rest", trig: "extended idle" },
@@ -91,6 +93,8 @@
     Background: 'done',
     Alert: 'alert',
     Question: 'alert',
+    LowUsage: 'alert',
+    QuotaExhausted: 'error',
     Error: 'error',
     Listening: 'voice',
     Speaking: 'voice',
@@ -129,6 +133,7 @@
     return `rgb(${c[0]} ${c[1]} ${c[2]})`;
   }
 
+  // Restore exact vivid Classic Antigravity gradient field
   function officialPixelColor(u, v, compact, topEdge, innerArch) {
     if (compact) v = Math.max(0.04, Math.min(0.96, (v - 0.16) / 0.68));
     let c = lerpRgb([30, 120, 255], [44, 134, 255], Math.min(1, Math.max(0, (v - 0.35) / 0.65)));
@@ -143,22 +148,32 @@
     return rgbCss(c);
   }
 
-  function darkPixelColor(u, v, compact, topEdge, sideEdge, bottomEdge) {
+  function darkPixelRgb(u, v, compact, topEdge, sideEdge, bottomEdge) {
     if (compact) v = Math.max(0.05, Math.min(0.95, (v - 0.16) / 0.68));
     let c = v < 0.45 ? lerpRgb([68, 68, 74], [44, 44, 49], v / 0.45) : lerpRgb([44, 44, 49], [24, 24, 27], (v - 0.45) / 0.55);
     c = shiftLight(c, gauss(u, v, 0.52, 0.16, 0.22, 0.20) * 0.14);
     if (topEdge) c = lerpRgb(c, [110, 110, 120], 0.58);
     else if (sideEdge) c = lerpRgb(c, [110, 110, 120], 0.34);
     else if (bottomEdge && v < 0.72) c = shiftLight(c, -0.18);
-    return rgbCss(c);
+    return c;
+  }
+
+  function darkPixelColor(u, v, compact, topEdge, sideEdge, bottomEdge) {
+    return rgbCss(darkPixelRgb(u, v, compact, topEdge, sideEdge, bottomEdge));
+  }
+
+  // Exact luminance-inverted Light Remake mirroring Dark skin
+  function lightPixelColor(u, v, compact, topEdge, sideEdge, bottomEdge) {
+    const d = darkPixelRgb(u, v, compact, topEdge, sideEdge, bottomEdge);
+    return rgbCss([255 - d[0], 255 - d[1], 255 - d[2]]);
   }
 
   function bodyColorAt(skin, x, y) {
-    const u = Math.max(0.05, Math.min(0.95, ((x - 0.5) * 2) / 19));
-    const v = Math.max(0.05, Math.min(0.95, (y * 2) / 17));
-    return skin === 'dark'
-      ? darkPixelColor(u, v, false, false, false, false)
-      : officialPixelColor(u, v, false, false, false);
+    const u = Math.max(0.0, Math.min(1.0, (x - 0.5) / 9.5));
+    const v = Math.max(0.0, Math.min(1.0, y / 8.5));
+    if (skin === 'dark') return darkPixelColor(u, v, false, false, true, false);
+    if (skin === 'light') return lightPixelColor(u, v, false, false, true, false);
+    return officialPixelColor(u, v, false, false, false);
   }
 
   function buildMaskCache(skin, variant) {
@@ -178,7 +193,9 @@
         const innerArch = !hasBottom && r >= 8 && r <= 12 && c >= 6 && c <= 13;
         const fill = skin === 'dark'
           ? darkPixelColor(u, v, compact, !hasTop, !hasLeft || !hasRight, !hasBottom)
-          : officialPixelColor(u, v, compact, !hasTop, innerArch);
+          : (skin === 'light'
+            ? lightPixelColor(u, v, compact, !hasTop, !hasLeft || !hasRight, !hasBottom)
+            : officialPixelColor(u, v, compact, !hasTop, innerArch));
         cells.push({ x: 0.5 + c * 0.5, y: r * 0.5, w: 0.5, h: 0.5, fill });
       }
     }
@@ -211,6 +228,12 @@
       danceL: buildMaskCache('dark', 'danceL'),
       danceR: buildMaskCache('dark', 'danceR'),
     },
+    light: {
+      normal: buildMaskCache('light', 'normal'),
+      compact: buildMaskCache('light', 'compact'),
+      danceL: buildMaskCache('light', 'danceL'),
+      danceR: buildMaskCache('light', 'danceR'),
+    },
   };
 
   function setupHiDpiCanvas(canvas) {
@@ -229,7 +252,9 @@
   function drawMascot(ctx, w, h, px, skin, mood, tick, state = 0, dpr = 1, orbCount = 3, lookX = 0, lookY = 0) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, Math.round(w * dpr), Math.round(h * dpr));
-    const isDark = skin === 'dark';
+    const safeSkin = (skin === 'dark' || skin === 'light') ? skin : 'classic';
+    const isDark = safeSkin === 'dark';
+    const isLight = safeSkin === 'light';
     const compact = mood === 'Sleeping';
     const isIdle = mood === 'Idle';
     const hurt = !compact && (typeof state === 'object' ? (state.hurt > 0) : state > 0);
@@ -245,7 +270,8 @@
     const hopStep = Math.floor(tick / 3) % 4;
     const danceBob = dancing ? ((hopStep === 1 || hopStep === 3) ? -0.48 * px : -0.1 * px) : 0;
     const doneHop = mood === 'Done' ? -Math.round(Math.abs(Math.sin(tick * 0.45)) * 1.1) * px : 0;
-    const baseBob = dancing ? danceBob : doneHop;
+    const lowDip = mood === 'LowUsage' && (tick % 16 >= 8) ? 0.14 * px : 0;
+    const baseBob = dancing ? danceBob : (doneHop !== 0 ? doneHop : lowDip);
     const wiggles = mood === 'Alert' || mood === 'Question' || mood === 'Error';
     const bobY = baseBob;
     const danceShift = dancing ? (hopStep === 0 ? -0.18 * px : (hopStep === 2 ? 0.18 * px : 0)) : 0;
@@ -274,12 +300,18 @@
     };
 
     const eyeMain = isDark ? '#F8FAFC' : '#0B1220';
-    const armLU = bodyColorAt(skin, 1.5, 4.8);
-    const armLL = bodyColorAt(skin, 1.1, 5.4);
-    const armRU = bodyColorAt(skin, 9.0, 4.8);
-    const armRL = bodyColorAt(skin, 9.4, 5.4);
-    const armRaisedL = bodyColorAt(skin, 2.0, 3.7);
-    const armRaisedR = bodyColorAt(skin, 9.0, 3.7);
+    const isMono = isDark || isLight;
+    const mWhite = isLight ? '#0B0B0A' : '#F4F4F5';
+    const mSilver = isLight ? '#5E5E55' : '#A1A1AA';
+    const mDim = isLight ? '#ADADA4' : '#52525B';
+    const mCase = isLight ? '#D8D8D5' : '#27272A';
+    const mScreen = isLight ? '#E7E7E4' : '#18181B';
+    const armLU = bodyColorAt(safeSkin, 1.5, 4.8);
+    const armLL = bodyColorAt(safeSkin, 1.1, 5.4);
+    const armRU = bodyColorAt(safeSkin, 9.0, 4.8);
+    const armRL = bodyColorAt(safeSkin, 9.4, 5.4);
+    const armRaisedL = bodyColorAt(safeSkin, 2.0, 3.7);
+    const armRaisedR = bodyColorAt(safeSkin, 9.0, 3.7);
 
     ctx.save();
     if (hurt && hurtT >= 4) {
@@ -292,17 +324,23 @@
       ctx.translate(cx, cy);
       ctx.scale(1.06, 0.90);
       ctx.translate(-cx, -cy);
+    } else if (mood === 'QuotaExhausted') {
+      const cx = (ox + 5.5 * px) * dpr, cy = (oy + 9.0 * px) * dpr;
+      ctx.translate(cx, cy);
+      ctx.scale(1.04, 0.90);
+      ctx.translate(-cx, -cy);
     }
 
     const maskKey = compact ? 'compact' : (dancing && hopStep === 0 ? 'danceL' : (dancing && hopStep === 2 ? 'danceR' : 'normal'));
-    const cells = CACHE[skin][maskKey];
+    const cells = CACHE[safeSkin][maskKey];
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
       dot(cell.fill, cell.x, cell.y, cell.w, cell.h, true);
     }
 
     const closed = !hurt && (tick % 58 >= 56);
-    const faceBlocked = hurt;
+    const lowUsageFace = !hurt && !!(state && state.lowUsage) && mood !== 'QuotaExhausted' && mood !== 'LowUsage';
+    const faceBlocked = hurt || lowUsageFace;
     if (mood === 'Idle' || mood === 'Listening' || mood === 'Speaking' || mood === 'Searching' || mood === 'Browsing' || mood === 'Background') {
       if (dancing) {
         const leftHigh = hopStep === 0 || hopStep === 1;
@@ -358,12 +396,12 @@
       };
       if (dancing) {
         const nt = Math.floor(tick / 3) % 4;
-        drawEighthNote(isDark ? '#F4F4F5' : '#F8C618', -0.2, 0.6 - nt * 0.3);
-        drawEighthNote(isDark ? '#A1A1AA' : '#38BDF8', 10.1, 0.2 - ((nt + 2) % 4) * 0.3);
+        drawEighthNote(isMono ? mWhite : '#F8C618', -0.2, 0.6 - nt * 0.3);
+        drawEighthNote(isMono ? mSilver : '#38BDF8', 10.1, 0.2 - ((nt + 2) % 4) * 0.3);
       } else if (tick % 24 < 14) {
-          dot(isDark ? '#F4F4F5' : '#FFF6D6', 8.9, 1.3, 0.5, 0.5, false);
+          dot(isMono ? mWhite : '#FFF6D6', 8.9, 1.3, 0.5, 0.5, false);
           if (tick % 24 < 9) {
-            const rCol = isDark ? '#A1A1AA' : '#E2E8F0';
+            const rCol = isMono ? mSilver : '#E2E8F0';
             dot(rCol, 8.4, 1.3, 0.5, 0.5, false); dot(rCol, 9.4, 1.3, 0.5, 0.5, false);
             dot(rCol, 8.9, 0.8, 0.5, 0.5, false); dot(rCol, 8.9, 1.8, 0.5, 0.5, false);
           }
@@ -371,14 +409,14 @@
         break;
       case 'Sleeping':
         if (!faceBlocked) { dot(eyeMain, 4.0, 4.3, 0.9, 0.35); dot(eyeMain, 6.2, 4.3, 0.9, 0.35); }
-        if ((Math.floor(tick / 10) % 4) >= 1) shape(isDark ? '#52525B' : '#64748B', 8.6, -1.1, ["###", "..#", ".#.", "###"]);
-        if ((Math.floor(tick / 10) % 4) >= 2) shape(isDark ? '#F4F4F5' : '#38BDF8', 11.4, -2.5, ["####", "..#.", ".#..", "####"]);
+        if ((Math.floor(tick / 10) % 4) >= 1) shape(isMono ? mDim : '#64748B', 8.6, -1.1, ["###", "..#", ".#.", "###"]);
+        if ((Math.floor(tick / 10) % 4) >= 2) shape(isMono ? mWhite : '#38BDF8', 11.4, -2.5, ["####", "..#.", ".#..", "####"]);
         break;
       case 'Listening':
         if (!faceBlocked) drawEyes(3.9, 3.1, 6.3, 3.1, false, lookX * 0.65, lookY * 0.55);
         for (let i = 0; i <= Math.floor(tick / 3) % 3; i++) {
           const wh = 3.6 - i * 0.85, wt = 4.5 - wh / 2;
-          const wc = i === (Math.floor(tick / 3) % 3) ? (isDark ? '#F4F4F5' : '#38BDF8') : (isDark ? '#A1A1AA' : '#1E78FF');
+          const wc = i === (Math.floor(tick / 3) % 3) ? (isMono ? mWhite : '#38BDF8') : (isMono ? mSilver : '#1E78FF');
           dot(wc, -0.4 - i * 0.95, wt, 0.75, wh, false);
           dot(wc, 10.6 + i * 0.95, wt, 0.75, wh, false);
         }
@@ -393,46 +431,48 @@
           drawPupilDot(6.3, 2.75, 0.88, 0.84, tg, -0.72, 0.34, 0.06, 0.06, pupilFill);
         }
         dot(armLU, 1.5, 4.8, 0.5, 1.0); dot(armLL, 1.1, 5.4, 0.5, 0.5);
-        dot(bodyColorAt(skin, 8.5, 4.6), 8.6, 4.6, 0.55, 0.85); dot(bodyColorAt(skin, 8.5, 4.2), 7.6, 4.2, 1.05, 0.5);
-        const rim = isDark ? '#A1A1AA' : '#1E78FF';
-        const bg = isDark ? '#27272A' : '#0F172A';
+        dot(bodyColorAt(safeSkin, 8.5, 4.6), 8.6, 4.6, 0.55, 0.85); dot(bodyColorAt(safeSkin, 8.5, 4.2), 7.6, 4.2, 1.05, 0.5);
+        const rim = isMono ? mSilver : '#1E78FF';
+        const bg = isMono ? mCase : '#0F172A';
         dot(rim, 8.4, 0.6, 0.5, 0.5, false);
         dot(rim, 9.1, -0.2, 0.75, 0.75, false);
         dot(rim, 8.7, -2.6, 4.8, 2.2, false);
         dot(bg, 9.1, -2.25, 4.0, 1.5, false);
         const pulse = Math.floor(tick / 3) % 3;
-        const sparks = isDark ? ['#F4F4F5', '#A1A1AA', '#F4F4F5'] : ['#F8C618', '#4EC446', '#38BDF8'];
+        const sparks = isMono ? [mWhite, mSilver, mWhite] : ['#F8C618', '#4EC446', '#38BDF8'];
         for (let d = 0; d < 3; d++) {
           const lit = d === pulse;
-          dot(lit ? sparks[d] : (isDark ? '#52525B' : '#64748B'), 9.6 + d * 1.15, lit ? -1.85 : -1.65, 0.7, 0.7, false);
+          dot(lit ? sparks[d] : (isMono ? mDim : '#64748B'), 9.6 + d * 1.15, lit ? -1.85 : -1.65, 0.7, 0.7, false);
         }
         break;
       }
       case 'Speaking':
         if (!faceBlocked) {
           drawEyes(3.9, 3.1, 6.3, 3.1, closed, Math.sin(tick * 0.14) * 0.5, -0.18 * Math.abs(Math.sin(tick * 0.09)));
+        }
+        if (!hurt) {
           const wideMouth = tick % 4 < 2;
           dot(eyeMain, wideMouth ? 5.12 : 5.19, wideMouth ? 4.24 : 4.34, wideMouth ? 0.86 : 0.72, wideMouth ? 0.42 : 0.24);
         }
-        if ((Math.floor(tick / 3) % 4) >= 1) dot(isDark ? '#F4F4F5' : '#F8FAFC', 10.3, 3.8, 0.9, 0.9, false);
-        if ((Math.floor(tick / 3) % 4) >= 2) dot(isDark ? '#A1A1AA' : '#38BDF8', 11.4, 2.9, 0.9, 0.9, false);
-        if ((Math.floor(tick / 3) % 4) >= 3) dot(isDark ? '#52525B' : '#38BDF8', 12.5, 2.0, 0.9, 0.9, false);
+        if ((Math.floor(tick / 3) % 4) >= 1) dot(isMono ? mWhite : '#F8FAFC', 10.3, 3.8, 0.9, 0.9, false);
+        if ((Math.floor(tick / 3) % 4) >= 2) dot(isMono ? mSilver : '#38BDF8', 11.4, 2.9, 0.9, 0.9, false);
+        if ((Math.floor(tick / 3) % 4) >= 3) dot(isMono ? mDim : '#38BDF8', 12.5, 2.0, 0.9, 0.9, false);
         break;
       case 'Typing': {
         if (!faceBlocked) drawEyes(3.9, 3.3, 6.3, 3.3, closed, Math.sin(tick * 0.15) * 0.55, 0.35);
-        dot(isDark ? '#27272A' : '#3F4A5C', 1.4, 6.2, 8.2, 1.4);
+        dot(isMono ? mCase : '#3F4A5C', 1.4, 6.2, 8.2, 1.4);
         const tap = Math.floor(tick / 2) % 4;
         for (let i = 0; i < 4; i++) {
           const down = i === tap;
-          dot(down ? (isDark ? '#F4F4F5' : '#38BDF8') : (isDark ? '#A1A1AA' : '#E2E8F0'), 2.1 + i * 1.8, down ? 6.65 : 6.45, 1.1, 0.55);
+          dot(down ? (isMono ? mWhite : '#38BDF8') : (isMono ? mSilver : '#E2E8F0'), 2.1 + i * 1.8, down ? 6.65 : 6.45, 1.1, 0.55);
         }
         const leftDown = tick % 4 < 2;
-        dot(bodyColorAt(skin, 2.0, leftDown ? 5.3 : 4.8), 1.6, leftDown ? 5.3 : 4.8, 0.65, 0.9);
-        dot(bodyColorAt(skin, 9.0, leftDown ? 4.8 : 5.3), 8.7, leftDown ? 4.8 : 5.3, 0.65, 0.9);
-        dot(isDark ? '#27272A' : '#0F172A', 8.7, -0.9, 4.2, 2.0, false);
+        dot(bodyColorAt(safeSkin, 2.0, leftDown ? 5.3 : 4.8), 1.6, leftDown ? 5.3 : 4.8, 0.65, 0.9);
+        dot(bodyColorAt(safeSkin, 9.0, leftDown ? 4.8 : 5.3), 8.7, leftDown ? 4.8 : 5.3, 0.65, 0.9);
+        dot(isMono ? mCase : '#0F172A', 8.7, -0.9, 4.2, 2.0, false);
         for (let d = 0; d < 3; d++) {
           const lift = ((Math.floor(tick / 3) + d) % 3 === 0) ? -0.3 : 0;
-          const dc = d === 0 ? (isDark ? '#F4F4F5' : '#F8C618') : (d === 1 ? (isDark ? '#A1A1AA' : '#4EC446') : (isDark ? '#F4F4F5' : '#38BDF8'));
+          const dc = d === 0 ? (isMono ? mWhite : '#F8C618') : (d === 1 ? (isMono ? mSilver : '#4EC446') : (isMono ? mWhite : '#38BDF8'));
           dot(dc, 9.35 + d * 1.15, -0.18 + lift, 0.62, 0.62, false);
         }
         break;
@@ -440,22 +480,22 @@
       case 'Searching': {
         if (!faceBlocked) drawEyes(3.9, 3.2, 6.3, 3.2, false, Math.sin(tick * 0.14) * 0.9, -0.35);
         const gx = 3.5 + Math.round(Math.sin(tick * 0.14) * 2.8);
-        shape(isDark ? '#F4F4F5' : '#38BDF8', gx, -2.4, [".###.", "#...#", "#...#", ".###."]);
-        dot(isDark ? '#A1A1AA' : '#1E78FF', gx + 4, 1.4, 0.9, 0.9, false);
-        dot(isDark ? '#A1A1AA' : '#1E78FF', gx + 5, 2.3, 0.9, 0.9, false);
-        if (tick % 8 < 4) dot(isDark ? '#A1A1AA' : '#F8FAFC', gx + 2, -0.9, 0.9, 0.9, false);
+        shape(isMono ? mWhite : '#38BDF8', gx, -2.4, [".###.", "#...#", "#...#", ".###."]);
+        dot(isMono ? mSilver : '#1E78FF', gx + 4, 1.4, 0.9, 0.9, false);
+        dot(isMono ? mSilver : '#1E78FF', gx + 5, 2.3, 0.9, 0.9, false);
+        if (tick % 8 < 4) dot(isMono ? mSilver : '#F8FAFC', gx + 2, -0.9, 0.9, 0.9, false);
         break;
       }
       case 'Reading': {
         const readSweep = -0.85 + ((tick % 16) / 15) * 1.7;
         if (!faceBlocked) drawEyes(3.9, 3.1, 6.3, 3.1, false, readSweep, 0.65, true);
-        dot(isDark ? '#18181B' : '#0F172A', 0.5, 4.3, 10, 3);
-        dot(isDark ? '#A1A1AA' : '#1E78FF', 5.25, 4.3, 0.5, 3);
-        dot(isDark ? '#F4F4F5' : '#F8C618', 1.5, 5.0, 3, 0.4);
-        dot(isDark ? '#A1A1AA' : '#4EC446', 6.5, 5.0, 3, 0.4);
-        dot(isDark ? '#F4F4F5' : '#F8C618', 1.5, 6.0, 3, 0.4);
-        dot(isDark ? '#A1A1AA' : '#4EC446', 6.5, 6.0, 3, 0.4);
-        if (tick % 50 < 5) dot('#F4F4F5', 2.5 + (tick % 50), 3.9, 1, 3.4);
+        dot(isMono ? mScreen : '#0F172A', 0.5, 4.3, 10, 3);
+        dot(isMono ? mSilver : '#1E78FF', 5.25, 4.3, 0.5, 3);
+        dot(isMono ? mWhite : '#F8C618', 1.5, 5.0, 3, 0.4);
+        dot(isMono ? mSilver : '#4EC446', 6.5, 5.0, 3, 0.4);
+        dot(isMono ? mWhite : '#F8C618', 1.5, 6.0, 3, 0.4);
+        dot(isMono ? mSilver : '#4EC446', 6.5, 6.0, 3, 0.4);
+        if (tick % 50 < 5) dot(isMono ? mWhite : '#F4F4F5', 2.5 + (tick % 50), 3.9, 1, 3.4);
         break;
       }
       case 'Working': {
@@ -464,11 +504,11 @@
         }
         const ox = -4.2;
         const wTyping = (tick % 90) < 72;
-        dot(isDark ? '#A1A1AA' : '#94A3B8', ox, 1.8, 5.2, 6.2, false);
-        dot(isDark ? '#18181B' : '#E2E8F0', ox + 0.85, 2.5, 3.5, 4.5, false);
-        dot(isDark ? '#27272A' : '#3F4A5C', ox, 8.0, 6.4, 0.9, false);
+        dot(isMono ? mSilver : '#94A3B8', ox, 1.8, 5.2, 6.2, false);
+        dot(isMono ? mScreen : '#E2E8F0', ox + 0.85, 2.5, 3.5, 4.5, false);
+        dot(isMono ? mCase : '#3F4A5C', ox, 8.0, 6.4, 0.9, false);
         const written = Math.floor(tick / 5);
-        const codeCols = isDark ? ['#F4F4F5', '#A1A1AA', '#52525B', '#F4F4F5'] : ['#1E78FF', '#EF443A', '#4EC446', '#F8C618'];
+        const codeCols = isMono ? [mWhite, mSilver, mDim, mWhite] : ['#1E78FF', '#EF443A', '#4EC446', '#F8C618'];
         for (let row = 0; row < 4; row++) {
           const line = written - 3 + row;
           if (line < 0) continue;
@@ -478,7 +518,7 @@
           if (row === 3 && wTyping) lw = Math.min(lw, 1 + ((tick % 4) % Math.max(1, Math.floor(lw))));
           dot(codeCols[seed % codeCols.length], ox + 1.0 + indent * 0.8, 2.8 + row * 0.95, lw, 0.45, false);
         }
-        if (wTyping && tick % 8 < 4) dot(isDark ? '#F4F4F5' : '#38BDF8', ox + 1.2, 6.3, 0.45, 0.45, false);
+        if (wTyping && tick % 8 < 4) dot(isMono ? mWhite : '#38BDF8', ox + 1.2, 6.3, 0.45, 0.45, false);
         const tap = Math.floor(tick / 2) % 2;
         dot(armLU, 0.4, 5.0, 2.0, 0.9, false);
         dot(armLL, 0.4, 5.9, 0.9, (wTyping && tap === 0) ? 1.8 : 0.9, false);
@@ -490,128 +530,133 @@
           drawEyes(3.6, 3.4, 6.0, 3.4, false, -0.72 + Math.sin(tick * 0.22) * 0.28, Math.sin(tick * 0.11) * 0.45, true);
         }
         const tx = -4.3;
-        dot(isDark ? '#A1A1AA' : '#3F4A5C', tx, 1.7, 5.4, 6.4, false);
-        dot('#18181B', tx + 0.45, 2.2, 4.5, 5.4, false);
-        dot(isDark ? '#F4F4F5' : '#EF443A', tx + 0.75, 2.45, 0.45, 0.45, false);
-        dot(isDark ? '#A1A1AA' : '#F8C618', tx + 1.4, 2.45, 0.45, 0.45, false);
-        dot(isDark ? '#52525B' : '#4EC446', tx + 2.05, 2.45, 0.45, 0.45, false);
-        const prompt = isDark ? '#F4F4F5' : '#4EC446';
+        dot(isMono ? mSilver : '#3F4A5C', tx, 1.7, 5.4, 6.4, false);
+        dot(isMono ? mScreen : '#18181B', tx + 0.45, 2.2, 4.5, 5.4, false);
+        dot(isMono ? mWhite : '#EF443A', tx + 0.75, 2.45, 0.45, 0.45, false);
+        dot(isMono ? mSilver : '#F8C618', tx + 1.4, 2.45, 0.45, 0.45, false);
+        dot(isMono ? mDim : '#4EC446', tx + 2.05, 2.45, 0.45, 0.45, false);
+        const prompt = isMono ? mWhite : '#4EC446';
         dot(prompt, tx + 0.85, 3.5, 0.4, 0.4, false); dot(prompt, tx + 1.25, 3.85, 0.4, 0.4, false); dot(prompt, tx + 0.85, 4.2, 0.4, 0.4, false);
         const step = Math.floor(tick / 4);
-        dot(isDark ? '#A1A1AA' : '#E2E8F0', tx + 1.9, 3.7, 1.2 + (step % 3) * 0.55, 0.45, false);
-        dot(isDark ? '#52525B' : '#2C86FF', tx + 0.9, 5.1, 2.6, 0.42, false);
-        dot(isDark ? '#A1A1AA' : '#F8C618', tx + 0.9, 6.0, 1.5 + ((step + 1) % 2) * 1.0, 0.42, false);
+        dot(isMono ? mSilver : '#E2E8F0', tx + 1.9, 3.7, 1.2 + (step % 3) * 0.55, 0.45, false);
+        dot(isMono ? mDim : '#2C86FF', tx + 0.9, 5.1, 2.6, 0.42, false);
+        dot(isMono ? mSilver : '#F8C618', tx + 0.9, 6.0, 1.5 + ((step + 1) % 2) * 1.0, 0.42, false);
         if (tick % 6 < 3) dot(prompt, tx + 3.6, 6.0, 0.6, 0.6, false);
         dot(armLU, 0.6, 5.0, 1.6, 0.85, false);
         break;
       }
       case 'Browsing': {
         if (!faceBlocked) drawEyes(3.9, 3.1, 6.3, 3.1, false, 0.25 + Math.sin(tick * 0.16) * 0.65, -0.3 + Math.cos(tick * 0.22) * 0.3);
-        shape(isDark ? '#F4F4F5' : '#38BDF8', 8.6, -1.0, [".###.", "#...#", "#...#", ".###."]);
-        dot(isDark ? '#A1A1AA' : '#1E78FF', 9.6, 0.5, 3, 0.45, false);
+        shape(isMono ? mWhite : '#38BDF8', 8.6, -1.0, [".###.", "#...#", "#...#", ".###."]);
+        dot(isMono ? mSilver : '#1E78FF', 9.6, 0.5, 3, 0.45, false);
         const sw = 1.2 + Math.round(Math.sin(tick * 0.25) * 0.9);
-        dot(isDark ? '#F4F4F5' : '#F8C618', 8.6 + sw, -0.5, 0.65, 3.0, false);
+        dot(isMono ? mWhite : '#F8C618', 8.6 + sw, -0.5, 0.65, 3.0, false);
         break;
       }
       case 'Multitasking': {
         if (!faceBlocked) drawEyes(3.9, 3.1, 6.3, 3.1, false, Math.sin(tick * 0.32), -0.75 + Math.cos(tick * 0.32) * 0.25);
         const ph = tick % 6 < 3;
-        dot(bodyColorAt(skin, 2.0, ph ? 3.5 : 4.2), 1.0, ph ? 3.5 : 4.2, 0.55, 1.0); dot(bodyColorAt(skin, 2.0, 4.4), 1.5, 4.4, 0.5, 0.6);
-        dot(bodyColorAt(skin, 9.0, ph ? 4.2 : 3.5), 9.45, ph ? 4.2 : 3.5, 0.55, 1.0); dot(bodyColorAt(skin, 9.0, 4.4), 8.95, 4.4, 0.5, 0.6);
-        const orbs = isDark ? ['#F4F4F5', '#A1A1AA'] : ['#F8C618', '#4EC446', '#38BDF8', '#7B61EC', '#EF443A', '#1E78FF', '#1FA8D8', '#F8FAFC'];
+        dot(bodyColorAt(safeSkin, 2.0, ph ? 3.5 : 4.2), 1.0, ph ? 3.5 : 4.2, 0.55, 1.0); dot(bodyColorAt(safeSkin, 2.0, 4.4), 1.5, 4.4, 0.5, 0.6);
+        dot(bodyColorAt(safeSkin, 9.0, ph ? 4.2 : 3.5), 9.45, ph ? 4.2 : 3.5, 0.55, 1.0); dot(bodyColorAt(safeSkin, 9.0, 4.4), 8.95, 4.4, 0.5, 0.6);
+        const orbs = isMono ? [mWhite, mSilver] : ['#F8C618', '#4EC446', '#38BDF8', '#7B61EC', '#EF443A', '#1E78FF', '#1FA8D8', '#F8FAFC'];
         const nOrbs = Math.max(2, Math.min(8, orbCount || 3));
         const orbSize = nOrbs >= 6 ? 0.9 : 1.05;
         for (let i = 0; i < nOrbs; i++) {
           const a = tick * 0.24 + i * ((Math.PI * 2) / nOrbs);
           dot(orbs[i % orbs.length], 5.1 + Math.cos(a) * 3.9, -0.4 + Math.sin(a) * 1.55, orbSize, orbSize, false);
           const pa = a - 0.36;
-          dot(isDark ? '#52525B' : '#94A3B8', 5.2 + Math.cos(pa) * 3.9, -0.32 + Math.sin(pa) * 1.55, 0.45, 0.45, false);
+          dot(isMono ? mDim : '#94A3B8', 5.2 + Math.cos(pa) * 3.9, -0.32 + Math.sin(pa) * 1.55, 0.45, 0.45, false);
         }
         break;
       }
       case 'Background': {
         if (!faceBlocked) drawHappyEyes();
         const beat = tick % 10 < 5;
-        dot(isDark ? '#27272A' : '#0F172A', 9.0, 0.6, 3.8, 4.6, false);
-        dot(isDark ? '#52525B' : '#3F4A5C', 9.35, 1.0, 3.1, 1.5, false);
-        dot(isDark ? '#52525B' : '#3F4A5C', 9.35, 3.1, 3.1, 1.5, false);
-        dot(beat ? (isDark ? '#F4F4F5' : '#4EC446') : (isDark ? '#71717A' : '#1FA8D8'), 9.8, 1.45, 0.65, 0.65, false);
-        dot(!beat ? (isDark ? '#F4F4F5' : '#38BDF8') : (isDark ? '#71717A' : '#1E78FF'), 9.8, 3.55, 0.65, 0.65, false);
-        dot(isDark ? '#F4F4F5' : '#E2E8F0', 10.9, 1.6, 1.2, 0.35, false);
-        dot(isDark ? '#A1A1AA' : '#E2E8F0', 10.9, 3.7, 1.2, 0.35, false);
+        dot(isMono ? mCase : '#0F172A', 9.0, 0.6, 3.8, 4.6, false);
+        dot(isMono ? mDim : '#3F4A5C', 9.35, 1.0, 3.1, 1.5, false);
+        dot(isMono ? mDim : '#3F4A5C', 9.35, 3.1, 3.1, 1.5, false);
+        dot(beat ? (isMono ? mWhite : '#4EC446') : (isMono ? mDim : '#1FA8D8'), 9.8, 1.45, 0.65, 0.65, false);
+        dot(!beat ? (isMono ? mWhite : '#38BDF8') : (isMono ? mDim : '#1E78FF'), 9.8, 3.55, 0.65, 0.65, false);
+        dot(isMono ? mWhite : '#E2E8F0', 10.9, 1.6, 1.2, 0.35, false);
+        dot(isMono ? mSilver : '#E2E8F0', 10.9, 3.7, 1.2, 0.35, false);
         break;
       }
       case 'Alert':
         if (!faceBlocked) {
           const ax = Math.sin(tick * 0.65);
           const ay = Math.cos(tick * 0.45) * 0.65;
-          dot('#F8FAFC', 3.6, 2.9, 1.25, 1.25); drawPupilDot(3.6, 2.9, 1.25, 1.25, ax, ay, 0.55, 0.08, 0.08, '#0B1220');
-          dot('#F8FAFC', 6.1, 2.9, 1.25, 1.25); drawPupilDot(6.1, 2.9, 1.25, 1.25, ax, ay, 0.55, 0.08, 0.08, '#0B1220');
+          const eyeShell = isLight ? '#0B1220' : '#F8FAFC';
+          const eyeCore = isLight ? '#F8FAFC' : '#0B1220';
+          dot(eyeShell, 3.6, 2.9, 1.25, 1.25); drawPupilDot(3.6, 2.9, 1.25, 1.25, ax, ay, 0.55, 0.08, 0.08, eyeCore);
+          dot(eyeShell, 6.1, 2.9, 1.25, 1.25); drawPupilDot(6.1, 2.9, 1.25, 1.25, ax, ay, 0.55, 0.08, 0.08, eyeCore);
         }
         dot(armRaisedL, 1.1, 3.7, 0.5, 1.0); dot(armRaisedR, 9.4, 3.7, 0.5, 1.0);
         if (tick % 10 >= 2) {
-          dot(isDark ? '#F4F4F5' : '#F59E0B', 5.0, -2.3, 1, 2.2, false);
-          dot(isDark ? '#F4F4F5' : '#F59E0B', 5.0, 0.3, 1, 0.8, false);
+          dot(isMono ? mWhite : '#F59E0B', 5.0, -2.3, 1, 2.2, false);
+          dot(isMono ? mWhite : '#F59E0B', 5.0, 0.3, 1, 0.8, false);
         }
         break;
       case 'Question':
         if (!faceBlocked) {
           const qx = Math.sin(tick * 0.12) * 0.7;
           const qy = -0.45 + Math.cos(tick * 0.12) * 0.35;
+          const eyeShell = isLight ? '#0B1220' : '#F8FAFC';
+          const eyeCore = isLight ? '#F8FAFC' : '#0B1220';
           dot(eyeMain, 3.7, 3.2, 0.88, 0.88);
           drawPupilDot(3.7, 3.2, 0.88, 0.88, qx, qy, 0.34, 0.06, 0.06, isDark ? '#0B1220' : '#F8FAFC');
-          dot('#F8FAFC', 6.0, 2.8, 1.4, 1.4);
-          drawPupilDot(6.0, 2.8, 1.4, 1.4, qx, qy, 0.55, 0.10, 0.10, '#0B1220');
+          dot(eyeShell, 6.0, 2.8, 1.4, 1.4);
+          drawPupilDot(6.0, 2.8, 1.4, 1.4, qx, qy, 0.55, 0.10, 0.10, eyeCore);
         }
         if (tick % 16 >= 2) {
-          shape(isDark ? '#F4F4F5' : '#38BDF8', 4.0, -2.3, [".##.", "...#", "..#."]);
-          dot(isDark ? '#F4F4F5' : '#38BDF8', 6.0, 0.5, 0.9, 0.9, false);
+          shape(isMono ? mWhite : '#38BDF8', 4.0, -2.3, [".##.", "...#", "..#."]);
+          dot(isMono ? mWhite : '#38BDF8', 6.0, 0.5, 0.9, 0.9, false);
         }
         break;
       case 'Delegating': {
         if (!faceBlocked) drawEyes(3.9, 3.1, 6.3, 3.1, false, 0.75 + Math.sin(tick * 0.2) * 0.25, Math.sin(tick * 0.15) * 0.25);
         dot(armLU, 1.5, 4.8, 0.5, 1.0); dot(armLL, 1.1, 5.4, 0.5, 0.5);
-        dot(bodyColorAt(skin, 9.0, 4.2), 8.7, 4.2, 1.1, 0.65, false);
-        const frame = isDark ? '#27272A' : '#0F172A';
-        const slot = isDark ? '#A1A1AA' : '#3F4A5C';
+        dot(bodyColorAt(safeSkin, 9.0, 4.2), 8.7, 4.2, 1.1, 0.65, false);
+        const frame = isMono ? mCase : '#0F172A';
+        const slot = isMono ? mSilver : '#3F4A5C';
         for (let row = 0; row < 2; row++) {
           const ny = row === 0 ? 0.1 : 3.4;
           dot(slot, 9.5, ny, 4.1, 2.6, false);
           dot(frame, 9.85, ny + 0.35, 3.4, 1.9, false);
           const active = (Math.floor(tick / 4) % 2) === row;
-          const badge = row === 0 ? (isDark ? '#F4F4F5' : '#F8C618') : (isDark ? '#A1A1AA' : '#7B61EC');
+          const badge = row === 0 ? (isMono ? mWhite : '#F8C618') : (isMono ? mSilver : '#7B61EC');
           dot(badge, 10.2, ny + 0.7, 0.65, 0.65, false);
-          dot(active ? (isDark ? '#F4F4F5' : '#38BDF8') : (isDark ? '#52525B' : '#64748B'), 11.1, ny + 0.8, 1.5, 0.45, false);
-          dot(isDark ? '#52525B' : '#4EC446', 10.2, ny + 1.55, 2.1, 0.38, false);
+          dot(active ? (isMono ? mWhite : '#38BDF8') : (isMono ? mDim : '#64748B'), 11.1, ny + 0.8, 1.5, 0.45, false);
+          dot(isMono ? mDim : '#4EC446', 10.2, ny + 1.55, 2.1, 0.38, false);
         }
         const frac = (tick % 6) / 5.0;
         const upper = Math.floor(tick / 6) % 2 === 0;
-        dot(isDark ? '#F4F4F5' : '#F8C618', 8.9 + frac * 0.8, 4.2 + (upper ? -2.6 : -0.1) * frac, 0.65, 0.65, false);
+        dot(isMono ? mWhite : '#F8C618', 8.9 + frac * 0.8, 4.2 + (upper ? -2.6 : -0.1) * frac, 0.65, 0.65, false);
         break;
       }
       case 'Error': {
         if (!faceBlocked) {
-          dot('#F8FAFC', 3.55, 2.95, 0.45, 0.35); dot('#F8FAFC', 4.0, 3.3, 0.45, 0.35); dot('#F8FAFC', 3.55, 3.65, 0.45, 0.35);
-          dot('#F8FAFC', 6.85, 2.95, 0.45, 0.35); dot('#F8FAFC', 6.4, 3.3, 0.45, 0.35); dot('#F8FAFC', 6.85, 3.65, 0.45, 0.35);
+          const xEye = isMono ? mWhite : '#F8FAFC';
+          dot(xEye, 3.55, 2.95, 0.45, 0.35); dot(xEye, 4.0, 3.3, 0.45, 0.35); dot(xEye, 3.55, 3.65, 0.45, 0.35);
+          dot(xEye, 6.85, 2.95, 0.45, 0.35); dot(xEye, 6.4, 3.3, 0.45, 0.35); dot(xEye, 6.85, 3.65, 0.45, 0.35);
         }
         dot(armRaisedL, 1.1, 3.7, 0.5, 1.0); dot(armRaisedR, 9.4, 3.7, 0.5, 1.0);
         if (tick % 8 >= 2) {
-          shape(isDark ? '#F4F4F5' : '#EF4444', 4.3, -2.7, ["..##", ".##.", "###.", ".##.", ".#.."]);
-          dot(isDark ? '#A1A1AA' : '#FFD24A', 5.2, -1.1, 0.45, 0.45, false);
+          shape(isMono ? mWhite : '#EF4444', 4.3, -2.7, ["..##", ".##.", "###.", ".##.", ".#.."]);
+          dot(isMono ? mSilver : '#FFD24A', 5.2, -1.1, 0.45, 0.45, false);
         }
         break;
       }
       case 'Done': {
         if (!faceBlocked) drawHappyEyes();
         dot(armRaisedL, 1.1, 3.7, 0.5, 1.0); dot(armRaisedR, 9.4, 3.7, 0.5, 1.0);
-        dot('rgba(7, 7, 9, 0.53)', 2.5, 8.7, 6.0, 0.4, false);
+        dot(isLight ? 'rgba(244, 244, 245, 0.4)' : 'rgba(7, 7, 9, 0.53)', 2.5, 8.7, 6.0, 0.4, false);
         const liftA = tick % 8 < 4 ? -0.25 : 0.15;
         const liftB = tick % 8 < 4 ? 0.15 : -0.25;
-        const c1 = isDark ? '#F4F4F5' : '#EF443A';
-        const c2 = isDark ? '#A1A1AA' : '#4EC446';
-        const c3 = isDark ? '#F4F4F5' : '#F8C618';
-        const c4 = isDark ? '#A1A1AA' : '#38BDF8';
-        const c5 = isDark ? '#52525B' : '#1E78FF';
+        const c1 = isMono ? mWhite : '#EF443A';
+        const c2 = isMono ? mSilver : '#4EC446';
+        const c3 = isMono ? mWhite : '#F8C618';
+        const c4 = isMono ? mSilver : '#38BDF8';
+        const c5 = isMono ? mDim : '#1E78FF';
         dot(c1, 0.2, 1.2 + liftA, 0.45, 0.85, false); dot(c1, 0.65, 1.6 + liftA, 0.45, 0.45, false);
         dot(c2, 1.3, -0.7 + liftB, 1.0, 0.36, false); dot(c2, 1.6, -1.0 + liftB, 0.36, 1.0, false);
         dot(c3, 3.1, -1.4 + liftA, 0.45, 0.45, false); dot(c3, 3.55, -1.0 + liftA, 0.45, 0.45, false);
@@ -621,13 +666,109 @@
         dot(c1, 9.9, 0.8 + liftB, 0.45, 0.8, false); dot(c1, 10.3, 1.2 + liftB, 0.45, 0.45, false);
         break;
       }
+      case 'LowUsage':
+      case 'QuotaExhausted': {
+        const miniGlyphs = {
+          '5': ['###', '#..', '###', '..#', '###'],
+          'H': ['#.#', '#.#', '###', '#.#', '#.#'],
+          'W': ['#...#', '#...#', '#.#.#', '##.##', '#...#'],
+          'K': ['#.#', '#.#', '##.', '#.#', '#.#'],
+          '+': ['...', '.#.', '###', '.#.', '...']
+        };
+        const drawScope = (oxScope, oyScope) => {
+          const eff = (Math.floor(tick / 16) % 3);
+          const chars = eff === 0 ? ['5', 'H'] : (eff === 1 ? ['W', 'K'] : ['5', '+', 'W']);
+          const col = isMono ? mWhite : (eff === 0 ? '#38BDF8' : (eff === 1 ? '#F8C618' : '#EF443A'));
+          const s = 0.32;
+          let curX = oxScope;
+          for (const ch of chars) {
+            const rows = miniGlyphs[ch] || ['###'];
+            for (let r = 0; r < rows.length; r++)
+              for (let c = 0; c < rows[r].length; c++)
+                if (rows[r][c] === '#') dot(col, curX + c * s, oyScope + r * s, s, s, false);
+            curX += (rows[0].length + 1) * s;
+          }
+        };
+        if (mood === 'LowUsage') {
+          dot(armLU, 1.5, 5.0, 0.5, 1.0); dot(armLL, 1.1, 5.6, 0.5, 0.5);
+          dot(armRU, 9.0, 5.0, 0.5, 1.0); dot(armRL, 9.4, 5.6, 0.5, 0.5);
+          if (!faceBlocked) {
+            const pupil = isDark ? '#0B1220' : '#F8FAFC';
+            dot(eyeMain, 3.85, 3.45, 0.92, 0.58); dot(eyeMain, 6.25, 3.45, 0.92, 0.58);
+            dot(pupil, 4.25, 3.55, 0.30, 0.28); dot(pupil, 6.65, 3.55, 0.30, 0.28);
+            dot(eyeMain, 5.15, 4.45, 0.72, 0.25);
+          }
+          const drop = tick % 12;
+          if (drop < 9) {
+            const dy = drop * 0.14;
+            dot(isMono ? mWhite : '#38BDF8', 7.65, 2.0 + dy, 0.38, 0.58, false);
+            dot(isMono ? mSilver : '#E2E8F0', 7.65, 1.82 + dy, 0.38, 0.25, false);
+          }
+          const bx = 8.9, by = -1.1;
+          dot(isMono ? mSilver : '#94A3B8', bx, by, 4.0, 2.1, false);
+          dot(isMono ? mSilver : '#94A3B8', bx + 4.0, by + 0.5, 0.42, 1.1, false);
+          dot(isMono ? mScreen : '#0F172A', bx + 0.36, by + 0.36, 3.28, 1.38, false);
+          if (tick % 8 < 5) dot(isMono ? mWhite : '#F59E0B', bx + 0.58, by + 0.56, 0.84, 0.98, false);
+          dot(isMono ? mDim : '#3F4A5C', bx + 1.62, by + 0.56, 0.76, 0.98, false);
+          dot(isMono ? mDim : '#3F4A5C', bx + 2.58, by + 0.56, 0.76, 0.98, false);
+          drawScope(bx + 0.25, by - 2.15);
+        } else {
+          dot(armLU, 1.6, 5.4, 0.5, 0.9); dot(armLL, 1.2, 6.0, 0.5, 0.45);
+          dot(armRU, 8.9, 5.4, 0.5, 0.9); dot(armRL, 9.3, 6.0, 0.5, 0.45);
+          if (!faceBlocked) {
+            if (tick % 14 < 12) { dot(eyeMain, 3.85, 3.7, 0.92, 0.30); dot(eyeMain, 6.25, 3.7, 0.92, 0.30); }
+            dot(eyeMain, 5.2, 4.55, 0.62, 0.24);
+          }
+          dot(isLight ? 'rgba(244, 244, 245, 0.4)' : 'rgba(7, 7, 9, 0.53)', 2.4, 8.75, 6.2, 0.4, false);
+          const bx = 8.4, by = -1.6;
+          const pulseOn = tick % 8 < 5;
+          const rimCol = pulseOn ? (isMono ? mWhite : '#EF4444') : (isMono ? mDim : '#3F4A5C');
+          dot(rimCol, bx, by, 4.0, 2.1, false);
+          dot(rimCol, bx + 4.0, by + 0.5, 0.42, 1.1, false);
+          dot(isMono ? mScreen : '#0F172A', bx + 0.36, by + 0.36, 3.28, 1.38, false);
+          if (pulseOn) {
+            dot(rimCol, bx + 1.50, by + 0.66, 0.36, 0.36, false); dot(rimCol, bx + 2.10, by + 0.66, 0.36, 0.36, false);
+            dot(rimCol, bx + 1.80, by + 0.92, 0.36, 0.36, false);
+            dot(rimCol, bx + 1.50, by + 1.16, 0.36, 0.36, false); dot(rimCol, bx + 2.10, by + 1.16, 0.36, 0.36, false);
+          }
+          drawScope(bx + 0.2, by - 2.15);
+          const hx = -1.6, hy = 0.3;
+          const hCol = isMono ? mSilver : '#94A3B8';
+          const sandCol = isMono ? mWhite : '#F8C618';
+          dot(hCol, hx, hy, 2.0, 0.34, false); dot(hCol, hx + 0.32, hy + 0.34, 1.36, 0.55, false);
+          dot(hCol, hx + 0.68, hy + 0.89, 0.64, 0.38, false); dot(hCol, hx + 0.32, hy + 1.27, 1.36, 0.55, false);
+          dot(hCol, hx, hy + 1.82, 2.0, 0.34, false);
+          if (tick % 6 < 3) dot(sandCol, hx + 0.65, hy + 0.42, 0.7, 0.38, false);
+          else dot(sandCol, hx + 0.65, hy + 1.40, 0.7, 0.38, false);
+        }
+        break;
+      }
+    }
+
+    if (lowUsageFace) {
+      const shiftedLeft = mood === 'Working' || mood === 'Terminal';
+      const eyeShiftX = shiftedLeft ? -0.25 : 0;
+      const eyeY = compact ? 4.15 : 3.45;
+      const mouthY = compact ? 5.05 : 4.45;
+      const pupil = isDark ? '#0B1220' : '#F8FAFC';
+      dot(eyeMain, 3.85 + eyeShiftX, eyeY, 0.92, 0.58);
+      dot(eyeMain, 6.25 + eyeShiftX, eyeY, 0.92, 0.58);
+      dot(pupil, (shiftedLeft ? 3.98 : 4.25) + eyeShiftX, eyeY + 0.10, 0.30, 0.28);
+      dot(pupil, (shiftedLeft ? 6.38 : 6.65) + eyeShiftX, eyeY + 0.10, 0.30, 0.28);
+      if (mood !== 'Speaking') dot(eyeMain, 5.15 + eyeShiftX, mouthY, 0.72, 0.25);
+      const drop = tick % 12;
+      if (drop < 9) {
+        const sy = (compact ? 2.95 : 2.0) + drop * 0.14;
+        dot(isMono ? mWhite : '#38BDF8', 7.65, sy, 0.38, 0.58, false);
+        dot(isMono ? mSilver : '#E2E8F0', 7.65, sy - 0.18, 0.38, 0.25, false);
+      }
     }
 
     if (state && state.headphones) {
       const yBase = compact ? 1.4 : -0.45;
-      const frameCol = isDark ? '#A1A1AA' : '#94A3B8';
-      const cushionCol = isDark ? '#18181B' : '#0F172A';
-      const accentCol = isDark ? '#F4F4F5' : '#38BDF8';
+      const frameCol = isMono ? mSilver : '#94A3B8';
+      const cushionCol = isMono ? mScreen : '#0F172A';
+      const accentCol = isMono ? mWhite : '#38BDF8';
       for (let r = 0; r < HEADPHONES_MASK.length; r++) {
         const row = HEADPHONES_MASK[r];
         for (let c = 0; c < row.length; c++) {
@@ -639,14 +780,16 @@
           dot(fill, c * 0.5, yBase + r * 0.5, 0.5 + bleedR, 0.5 + bleedB);
         }
       }
-      if (!(isIdle && dancing)) {
+      if ((isIdle && !dancing) || compact) {
         const t1 = Math.floor(tick / 3) % 6;
         const t2 = (Math.floor(tick / 3) + 3) % 6;
-        const lift1 = (t1 <= 3 ? t1 : 6 - t1) * 0.28;
-        const lift2 = (t2 <= 3 ? t2 : 6 - t2) * 0.28;
-        const c1 = isDark ? '#F4F4F5' : '#38BDF8';
-        const c2 = isDark ? '#A1A1AA' : '#F8C618';
-        const lx = 0.2, ly = -0.3 - lift1;
+        const liftScale = compact ? 0.20 : 0.28;
+        const lift1 = (t1 <= 3 ? t1 : 6 - t1) * liftScale;
+        const lift2 = (t2 <= 3 ? t2 : 6 - t2) * liftScale;
+        const c1 = isMono ? mWhite : '#38BDF8';
+        const c2 = isMono ? mSilver : '#F8C618';
+        const lx = compact ? 0.4 : 0.2;
+        const ly = (compact ? 1.15 : -0.3) - lift1;
         dot(c1, lx, ly, 1.75, 0.38, false);
         dot(c1, lx, ly + 0.38, 0.38, 0.95, false);
         dot(c1, lx + 1.37, ly + 0.38, 0.38, 0.95, false);
@@ -657,7 +800,7 @@
           dot(fill, x + 0.38, y, 0.55, 0.4, false);
           dot(fill, x - 0.32, y + 1.0, 0.72, 0.46, false);
         };
-        drawEighthNote(c2, 9.5, -0.5 - lift2);
+        drawEighthNote(c2, compact ? 9.4 : 9.5, (compact ? 0.95 : -0.5) - lift2);
       }
     }
 
@@ -667,8 +810,8 @@
       dot(eyeMain, 6.75, ey, 0.4, 0.35); dot(eyeMain, 6.3, ey + 0.32, 0.45, 0.35); dot(eyeMain, 6.75, ey + 0.64, 0.4, 0.35);
     } else if (pressed) {
       const dy = (4 - Math.min(4, pressT)) * 0.22;
-      const heartCol = isDark ? '#F4F4F5' : '#FFF6D6';
-      const sparkCol = isDark ? '#A1A1AA' : '#F8C618';
+      const heartCol = isDark ? '#F4F4F5' : (isLight ? '#FC413D' : '#FFF6D6');
+      const sparkCol = isDark ? '#A1A1AA' : (isLight ? '#202124' : '#F8C618');
       dot(heartCol, 1.15, -1.05 - dy, 0.5, 0.45, false);
       dot(heartCol, 1.95, -1.05 - dy, 0.5, 0.45, false);
       dot(heartCol, 1.15, -0.60 - dy, 1.3, 0.45, false);
@@ -681,21 +824,21 @@
     ctx.restore();
   }
 
-  // ---- 2. Antigravity App Simulation State ----
+  // ---- 2. OS-Screen Desktop Simulation (Windows / macOS / Linux + Centered 3-App Taskbar) ----
   const CHATS = {
     overlay: {
       heading: 'AgyPet Overlay',
-      status: 'Agent typing a reply (press mascot above chatbox)',
-      userMsg: 'Add live chat detection, multitasking, and a subtle press wince.',
-      agentMsg: 'Updating WindowTracker.cs, ActivityMonitor.cs, and all 18 reactions in Mascot.cs…',
+      status: 'Auto-reacting to active Antigravity session',
+      userMsg: 'Add skin-themed blurred glass menus and SVG color matching.',
+      agentMsg: 'Matching OfficialArchPixel to the Antigravity SVG gradient field and theming all menus…',
       mood: 'Typing',
       voice: false,
       settings: false,
     },
     server: {
       heading: 'Live Dev Server',
-      status: 'Chat done, background server running on :4173',
-      userMsg: 'Start the local preview server so I can record the landing page.',
+      status: 'Done · Background server active on :4173',
+      userMsg: 'Start the local preview server for the showcase.',
       agentMsg: 'Server is live at http://127.0.0.1:4173/site/ and humming in the background.',
       mood: 'Background',
       voice: false,
@@ -703,9 +846,9 @@
     },
     sandbox: {
       heading: 'Idle Sandbox',
-      status: 'Agent idle: start typing below to trigger Typing mood',
-      userMsg: 'Let me draft the Reddit release post here.',
-      agentMsg: 'Ready whenever you are. Start typing in the box below!',
+      status: 'Agent idle — start typing below to trigger Typing mood',
+      userMsg: 'Let me write my prompt here.',
+      agentMsg: 'Ready whenever you are. Start typing in the composer below!',
       mood: 'Idle',
       voice: false,
       settings: false,
@@ -714,24 +857,14 @@
       heading: 'Voice Mode',
       status: 'Syncs live to who is speaking vs listening',
       userMsg: 'Live voice session active.',
-      agentMsg: 'Toggle who is talking below to watch AgyPet flip between Listening and Speaking.',
+      agentMsg: 'Toggle who is speaking below to watch AgyPet flip between Listening and Speaking.',
       mood: 'Listening',
       voice: true,
       settings: false,
     },
-    cli: {
-      heading: 'Windows Terminal · agy',
-      status: 'Detects agy CLI terminals & perches cleanly on any edge',
-      userMsg: '',
-      agentMsg: '',
-      mood: 'Terminal',
-      voice: false,
-      settings: false,
-      cli: true,
-    },
     settings: {
       heading: 'Settings',
-      status: 'No chatbox on screen: mascot calmly parks in the corner',
+      status: 'No chatbox on screen — mascot parks calmly in the corner',
       userMsg: '',
       agentMsg: '',
       mood: 'Idle',
@@ -742,17 +875,40 @@
 
   const MOCK_SESSIONS = [
     { name: 'AgyPet Overlay', act: 'Editing PetWindow.cs', pct: 75, steps: '3/4 steps' },
-    { name: 'Antigravity IDE', act: 'Running unit tests', pct: 50, steps: '2/4 steps' },
-    { name: 'Antigravity CLI', act: 'Searching documentation', pct: 25, steps: '1/4 steps' },
+    { name: 'Antigravity IDE', act: 'Updating MascotCore ratios', pct: 64, steps: '' },
+    { name: 'agy CLI', act: 'Running test suite', pct: 50, steps: '2/4 steps' },
   ];
 
+  const APP_ROTATIONS = {
+    app: [
+      { mood: 'Thinking', msg: 'Planning OS-screen simulator & skin-themed blurred glass menus…', status: 'Planning steps' },
+      { mood: 'Reading', msg: 'Inspecting MascotCore.cs & Google-Antigravity-Icon-Full-Color.svg…', status: 'Scanning files' },
+      { mood: 'Working', msg: 'Syncing Light Frost and SVG gradient weights across Windows, macOS & Linux…', status: 'Editing code' },
+      { mood: 'Done', msg: 'All checks passed cleanly — ready to ship!', status: 'Task complete!' },
+    ],
+    ide: [
+      { mood: 'Reading', msg: 'Scanning MascotCore.OfficialArchPixel and Theme.cs palette tokens…', status: 'Reading MascotCore.cs' },
+      { mood: 'Working', msg: 'Editing OfficialArchPixel Gaussian weights & Light skin contrast rules…', status: 'Editing MascotCore.cs' },
+      { mood: 'Terminal', msg: 'Running .\\build.ps1 -Test && dotnet run CrossTests…', status: 'Running tests in IDE' },
+      { mood: 'Done', msg: 'Build & all tests passed!', status: 'Task complete!' },
+    ],
+    cli: [
+      { mood: 'Reading', msg: 'Reading WindowTracker.cs and PlatformWindowTracker.cs…', status: 'agy · read_file' },
+      { mood: 'Terminal', msg: 'Running .\\build.ps1 -Test', status: 'agy · run_command' },
+      { mood: 'Done', msg: 'Tests passed!', status: 'agy · complete' },
+    ],
+  };
+
   let currentSkin = 'classic';
+  let activeOsScreen = 'win'; // 'win' | 'mac' | 'linux'
+  let activeDesktopApp = 'app'; // 'app' | 'ide' | 'cli'
   let activeChat = 'overlay';
-  let heroMood = 'Typing';
+  let isMinimized = false;
+  let heroMood = 'Working';
   let heroPx = 4.2;
-  let awayMode = 'none'; // 'none' | 'multi' | 'one'
   let dictationOn = false;
   let headphonesOn = false;
+  let manualHoldUntil = 0;
   let userTypingTimer = 0;
   let motionPaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let globalTick = 0;
@@ -763,12 +919,67 @@
   let lastClickMs = 0;
   let simLookX = 0;
   let simLookY = 0;
+  let autoStep = 0;
+  let celebrateUntilMs = 0;
+  let bentoVisMode = 'perched';
+  let lastTickAt = 0;
 
   const navCanvas = document.getElementById('nav-mascot');
+  const tbAppCanvas = document.getElementById('tb-app-logo');
+  const macTrayCanvas = document.getElementById('mac-tray-mascot');
   const heroCanvas = document.getElementById('hero-mascot');
+  const bentoVisCanvas = document.getElementById('bento-vis-canvas');
+  const bentoAudioCanvas = document.getElementById('bento-audio-canvas');
+  const bentoCliCanvas = document.getElementById('bento-cli-canvas');
+  const navMeta = setupHiDpiCanvas(navCanvas);
+  const tbAppMeta = tbAppCanvas ? setupHiDpiCanvas(tbAppCanvas) : null;
+  const macTrayMeta = macTrayCanvas ? setupHiDpiCanvas(macTrayCanvas) : null;
+  const heroMeta = setupHiDpiCanvas(heroCanvas);
+  const bentoVisMeta = bentoVisCanvas ? setupHiDpiCanvas(bentoVisCanvas) : null;
+  const bentoAudioMeta = bentoAudioCanvas ? setupHiDpiCanvas(bentoAudioCanvas) : null;
+  const bentoCliMeta = bentoCliCanvas ? setupHiDpiCanvas(bentoCliCanvas) : null;
   const simFrame = document.getElementById('sim-frame');
   const stagePet = document.getElementById('stage-pet');
   const stageViewport = document.getElementById('stage-viewport');
+  const mockApp = document.getElementById('mock-app');
+  const simContextPill = document.getElementById('sim-context-pill');
+  const winTitleLabel = document.getElementById('win-title-label');
+  const macMenuApp = document.getElementById('mac-menu-app');
+  const btnMinimize = document.getElementById('btn-toggle-minimize');
+  const awayBanner = document.getElementById('away-banner');
+  const awayCopy = document.getElementById('away-copy');
+  const hoverCard = document.getElementById('stage-hover-card');
+  const hoverScroll = document.getElementById('hover-scroll');
+  const hoverCount = document.getElementById('hover-count');
+  const hoverNowPlaying = document.getElementById('hover-nowplaying');
+
+  const paneApp = document.getElementById('pane-app');
+  const paneIde = document.getElementById('pane-ide');
+  const paneCli = document.getElementById('pane-cli');
+  const composerCard = document.getElementById('composer-card');
+  const ideComposer = document.getElementById('ide-composer');
+  const ideComposerInput = document.getElementById('ide-composer-input');
+  const ideAgentMsg = document.getElementById('ide-agent-msg');
+  const chatHeading = document.getElementById('chat-heading');
+  const chatStatus = document.getElementById('chat-status');
+  const msgUser = document.getElementById('msg-user');
+  const msgAgent = document.getElementById('msg-agent');
+  const agyTopbar = document.getElementById('agy-topbar');
+  const agyThread = document.getElementById('agy-thread');
+  const voiceBar = document.getElementById('voice-bar');
+  const settingsPane = document.getElementById('settings-pane');
+
+  const cliBadge = document.getElementById('cli-badge');
+  const cliPromptPrefix = document.getElementById('cli-prompt-prefix');
+  const cliLog = document.getElementById('cli-log');
+  const cliForm = document.getElementById('cli-form');
+  const cliInput = document.getElementById('cli-input');
+  const cliPrompt = cliForm;
+  const cliFootStatus = document.querySelector('.cli-welcome-info');
+  const dictationBtn = document.getElementById('dictation-btn');
+  const stageLive = document.getElementById('stage-live');
+  const osTaskbar = document.getElementById('os-taskbar');
+
   const simToastEl = (() => {
     if (!stageViewport) return null;
     const t = document.createElement('div');
@@ -778,92 +989,116 @@
     return t;
   })();
   let simToastTimer = 0;
-  function showSimToast(text, durationMs = 2600) {
+  function showSimToast(text, durationMs = 2400) {
     if (!simToastEl) return;
     simToastEl.textContent = text;
     simToastEl.classList.add('is-shown');
     clearTimeout(simToastTimer);
     simToastTimer = setTimeout(() => simToastEl.classList.remove('is-shown'), durationMs);
   }
-  const btnLiveStory = document.getElementById('btn-live-story');
-  let autoStoryEnabled = !motionPaused;
-  let autoStoryStep = 0;
-  let autoStoryTimer = 0;
-  let celebrateUntilMs = 0;
-  const STORY_FRAMES = [
-    { mood: 'Thinking', msg: 'Planning fullscreen auto-hide & per-monitor perch bounds…', status: 'Auto demo: Planning steps' },
-    { mood: 'Reading', msg: 'Inspecting WindowTracker.cs and PlatformWindowTracker.cs…', status: 'Auto demo: Reading codebase' },
-    { mood: 'Working', msg: 'Writing monitor-aware fullscreen logic across Windows, macOS & Linux…', status: 'Auto demo: Editing files' },
-    { mood: 'Terminal', msg: 'Running .\\build.ps1 -Test && dotnet run CrossTests…', status: 'Auto demo: Executing test suite' },
-    { mood: 'Done', msg: 'All Windows & Cross tests passing cleanly — ready to ship!', status: 'Auto demo: Task complete (click anywhere to take over)' },
-  ];
-  function stopAutoStory() {
-    if (!autoStoryEnabled) return;
-    autoStoryEnabled = false;
-    clearTimeout(autoStoryTimer);
-    if (btnLiveStory) btnLiveStory.setAttribute('aria-pressed', 'false');
-  }
-  function scheduleNextStoryBeat() {
-    clearTimeout(autoStoryTimer);
-    if (!autoStoryEnabled || motionPaused) return;
-    autoStoryTimer = setTimeout(() => {
-      if (!autoStoryEnabled || motionPaused || awayMode !== 'none' || activeChat !== 'overlay') return;
-      const beat = STORY_FRAMES[autoStoryStep % STORY_FRAMES.length];
-      autoStoryStep++;
-      msgAgent.textContent = beat.msg;
-      chatStatus.textContent = beat.status;
-      setHeroMood(beat.mood);
-      scheduleNextStoryBeat();
-    }, 3100);
-  }
-  if (btnLiveStory) {
-    btnLiveStory.setAttribute('aria-pressed', String(autoStoryEnabled));
-    btnLiveStory.addEventListener('click', () => {
-      autoStoryEnabled = !autoStoryEnabled;
-      btnLiveStory.setAttribute('aria-pressed', String(autoStoryEnabled));
-      if (autoStoryEnabled) {
-        if (awayMode !== 'none') setAwayMode('none');
-        if (activeChat !== 'overlay') selectChat('overlay', true);
-        const beat = STORY_FRAMES[autoStoryStep % STORY_FRAMES.length];
-        autoStoryStep++;
-        msgAgent.textContent = beat.msg;
-        chatStatus.textContent = beat.status;
-        setHeroMood(beat.mood);
-        scheduleNextStoryBeat();
-      } else {
-        clearTimeout(autoStoryTimer);
-      }
-    });
-  }
-  const composerCard = document.getElementById('composer-card');
-  const mockApp = document.getElementById('mock-app');
-  const awayBanner = document.getElementById('away-banner');
-  const awayCopy = document.getElementById('away-copy');
-  const hoverCard = document.getElementById('stage-hover-card');
-  const hoverScroll = document.getElementById('hover-scroll');
-  const hoverCount = document.getElementById('hover-count');
-  const hoverScrollHint = document.getElementById('hover-scroll-hint');
-  const agyTopbar = document.getElementById('agy-topbar');
-  const chatHeading = document.getElementById('chat-heading');
-  const chatStatus = document.getElementById('chat-status');
-  const msgUser = document.getElementById('msg-user');
-  const msgAgent = document.getElementById('msg-agent');
-  const agyThread = document.getElementById('agy-thread');
-  const voiceBar = document.getElementById('voice-bar');
-  const settingsPane = document.getElementById('settings-pane');
-  const cliShell = document.getElementById('cli-shell');
-  const cliScreen = document.getElementById('cli-screen');
-  const cliLog = document.getElementById('cli-log');
-  const cliForm = document.getElementById('cli-form');
-  const cliInput = document.getElementById('cli-input');
-  const cliPrompt = cliForm;
-  const cliFootStatus = document.querySelector('.cli-welcome-info');
-  const cycleMoodBtn = document.getElementById('cycle-mood');
-  const dictationBtn = document.getElementById('dictation-btn');
-  const stageLive = document.getElementById('stage-live');
 
   let cliEdge = 'bottom-right';
   let cliRunTimer = 0;
+
+  function syncDesktopLabels() {
+    const osName = activeOsScreen === 'mac' ? 'macOS' : (activeOsScreen === 'linux' ? 'Linux' : 'Windows 11');
+    const appName = activeDesktopApp === 'ide' ? 'Antigravity IDE' : (activeDesktopApp === 'cli' ? 'agy CLI' : 'Antigravity App');
+    if (simFrame) simFrame.dataset.osScreen = activeOsScreen;
+    if (simContextPill) simContextPill.textContent = `${osName} · ${appName}${isMinimized ? ' (Minimized)' : ''}`;
+    if (winTitleLabel) winTitleLabel.textContent = appName === 'agy CLI' ? (activeOsScreen === 'win' ? 'Windows Terminal · agy' : (activeOsScreen === 'mac' ? 'iTerm2 · agy' : 'Terminal · agy')) : appName;
+    if (macMenuApp) macMenuApp.textContent = appName;
+    if (cliBadge) cliBadge.textContent = activeOsScreen === 'win' ? '>_ agy · pwsh' : (activeOsScreen === 'mac' ? '>_ agy · zsh' : '>_ agy · bash');
+    if (cliPromptPrefix) cliPromptPrefix.textContent = activeOsScreen === 'win' ? 'PS C:\\Projects\\AgyPet> agy' : (activeOsScreen === 'mac' ? 'yassin@MacBook ~/AgyPet % agy' : 'yassin@linux:~/AgyPet$ agy');
+    if (btnMinimize) {
+      btnMinimize.setAttribute('aria-pressed', String(isMinimized));
+      btnMinimize.textContent = isMinimized ? 'Restore window' : 'Minimize window';
+    }
+    const dockTerm = activeOsScreen === 'win' ? 'taskbar' : 'dock';
+    if (awayCopy) awayCopy.textContent = `Minimized to ${dockTerm}: AgyPet glides above the ${dockTerm} and juggles all 3 active sessions.`;
+  }
+
+  function renderHoverSessions(count) {
+    const list = MOCK_SESSIONS.slice(0, count);
+    if (hoverCount) hoverCount.textContent = count > 1 ? `${count} active sessions` : '1 active session';
+    if (hoverNowPlaying) {
+      hoverNowPlaying.hidden = !headphonesOn;
+      hoverNowPlaying.textContent = '♪ Midnight Lo-Fi';
+    }
+    if (!hoverScroll) return;
+    hoverScroll.innerHTML = list.map((s) => `
+      <div class="session-item">
+        <div class="session-name">${s.name}</div>
+        <div class="session-act">${s.act}</div>
+        <div class="bar-track"><div class="bar-fill" style="transform: scaleX(${s.pct / 100});"></div></div>
+        <div class="session-pct">${s.pct}% done · ${100 - s.pct}% left${s.steps ? ` · ${s.steps}` : ''}</div>
+      </div>
+    `).join('');
+  }
+
+  function selectDesktopApp(appId, keepMinimize = false) {
+    activeDesktopApp = appId;
+    if (!keepMinimize && isMinimized) setMinimized(false);
+    document.querySelectorAll('.os-tb-app').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.desktopApp === appId)));
+    if (paneApp) paneApp.classList.toggle('is-active', appId === 'app');
+    if (paneIde) paneIde.classList.toggle('is-active', appId === 'ide');
+    if (paneCli) paneCli.classList.toggle('is-active', appId === 'cli');
+    syncDesktopLabels();
+    if (!isMinimized) {
+      if (appId === 'app') setHeroMood(CHATS[activeChat].mood);
+      else if (appId === 'ide') setHeroMood('Working');
+      else setHeroMood('Terminal');
+    }
+    computeStageTarget();
+    renderAllOnce();
+  }
+
+  function setMinimized(next) {
+    isMinimized = Boolean(next);
+    if (mockApp) mockApp.classList.toggle('is-minimized', isMinimized);
+    if (awayBanner) awayBanner.classList.toggle('is-shown', isMinimized);
+    if (isMinimized) {
+      renderHoverSessions(3);
+      setHeroMood('Multitasking');
+      if (hoverCard) hoverCard.classList.add('is-open');
+    } else {
+      if (hoverCard) hoverCard.classList.remove('is-open');
+      if (activeDesktopApp === 'app') setHeroMood(CHATS[activeChat].mood);
+      else if (activeDesktopApp === 'ide') setHeroMood('Working');
+      else setHeroMood('Terminal');
+    }
+    syncDesktopLabels();
+    computeStageTarget();
+  }
+
+  document.querySelectorAll('.os-tb-app').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (isMinimized && activeDesktopApp === btn.dataset.desktopApp) setMinimized(false);
+      else selectDesktopApp(btn.dataset.desktopApp);
+    });
+  });
+  if (btnMinimize) btnMinimize.addEventListener('click', () => setMinimized(!isMinimized));
+  const winMinWin = document.getElementById('win-min-win');
+  const winMinMac = document.getElementById('win-min-mac');
+  if (winMinWin) winMinWin.addEventListener('click', () => setMinimized(true));
+  if (winMinMac) winMinMac.addEventListener('click', () => setMinimized(true));
+  const btnRestoreApp = document.getElementById('btn-restore-app');
+  if (btnRestoreApp) btnRestoreApp.addEventListener('click', () => setMinimized(false));
+
+  function tickAutoRotation() {
+    if (motionPaused || isMinimized || performance.now() < manualHoldUntil || performance.now() < celebrateUntilMs) return;
+    if (activeDesktopApp === 'app' && activeChat !== 'overlay') return;
+    const seq = APP_ROTATIONS[activeDesktopApp] || APP_ROTATIONS.app;
+    const beat = seq[autoStep % seq.length];
+    autoStep++;
+    if (activeDesktopApp === 'app' && msgAgent && chatStatus) {
+      msgAgent.textContent = beat.msg;
+      chatStatus.textContent = beat.status;
+    } else if (activeDesktopApp === 'ide' && ideAgentMsg) {
+      ideAgentMsg.textContent = beat.msg;
+    }
+    setHeroMood(beat.mood);
+  }
+  setInterval(tickAutoRotation, 2900);
 
   // Build 18-reaction carousel + mouse drag-to-scroll & prev/next controls
   const stripEl = document.getElementById('mood-strip');
@@ -894,9 +1129,9 @@
     btn.append(c, name, sub, trig);
     btn.addEventListener('click', () => {
       if (performance.now() < suppressTileClickUntil) return;
-      stopAutoStory();
-      if (awayMode !== 'none') setAwayMode('none');
-      if (activeChat === 'settings') selectChat('overlay');
+      manualHoldUntil = performance.now() + 9000;
+      if (isMinimized) setMinimized(false);
+      if (activeDesktopApp === 'app' && activeChat === 'settings') selectChat('overlay');
       setHeroMood(m.id);
       document.getElementById('demo').scrollIntoView({ behavior: motionPaused ? 'auto' : 'smooth' });
     });
@@ -974,8 +1209,6 @@
       clickStreak = 0;
       hurtTicks = 0;
     }
-    if (simFrame) simFrame.dataset.moodTone = MOOD_TONES[m] || 'coding';
-    cycleMoodBtn.textContent = `Mood: ${heroMood}`;
     const info = MOODS.find((item) => item.id === m);
     const sub = info ? info.sub : '';
     const wakeHint = m === 'Sleeping' ? ' — press to wake' : ' — press to poke';
@@ -986,46 +1219,31 @@
     renderAllOnce();
   }
 
-  function renderHoverSessions(count) {
-    const list = MOCK_SESSIONS.slice(0, count);
-    hoverCount.textContent = count > 1 ? `${count} active sessions` : '1 active session';
-    hoverScrollHint.textContent = count > 2 ? 'Scroll' : '';
-    hoverScroll.innerHTML = list.map((s) => `
-      <div class="session-item">
-        <div class="session-name">${s.name}</div>
-        <div class="session-act">${s.act}</div>
-        <div class="bar-track"><div class="bar-fill" style="transform: scaleX(${s.pct / 100});"></div></div>
-        <div class="session-pct">${s.pct}% done, ${100 - s.pct}% left (${s.steps})</div>
-      </div>
-    `).join('');
-  }
   renderHoverSessions(3);
 
-  function selectChat(id, keepAuto = false) {
-    if (!keepAuto) stopAutoStory();
+  function selectChat(id, holdAuto = false) {
+    if (holdAuto) manualHoldUntil = performance.now() + 6000;
     activeChat = id;
     dictationOn = false;
     clearTimeout(cliRunTimer);
-    dictationBtn.setAttribute('aria-pressed', 'false');
-    const c = CHATS[id];
-    const isCli = Boolean(c.cli);
+    if (dictationBtn) dictationBtn.setAttribute('aria-pressed', 'false');
+    const c = CHATS[id] || CHATS.overlay;
     document.querySelectorAll('.chat-tab').forEach((tab) => {
       tab.setAttribute('aria-selected', String(tab.dataset.chat === id));
     });
-    chatHeading.textContent = c.heading;
-    chatStatus.textContent = isCli ? `CLI perch: ${cliEdge}` : c.status;
-    agyTopbar.hidden = isCli;
-    agyThread.hidden = isCli;
-    cliShell.classList.toggle('is-active', isCli);
-    msgUser.hidden = c.settings || isCli;
-    msgAgent.hidden = c.settings || isCli;
-    if (!c.settings && !isCli) {
-      msgUser.textContent = c.userMsg;
-      msgAgent.textContent = c.agentMsg;
+    if (chatHeading) chatHeading.textContent = c.heading;
+    if (chatStatus) chatStatus.textContent = c.status;
+    if (agyTopbar) agyTopbar.hidden = false;
+    if (agyThread) agyThread.hidden = false;
+    if (msgUser) msgUser.hidden = c.settings;
+    if (msgAgent) msgAgent.hidden = c.settings;
+    if (!c.settings) {
+      if (msgUser) msgUser.textContent = c.userMsg;
+      if (msgAgent) msgAgent.textContent = c.agentMsg;
     }
-    voiceBar.classList.toggle('is-active', c.voice);
-    settingsPane.classList.toggle('is-active', c.settings);
-    composerCard.hidden = c.settings || isCli;
+    if (voiceBar) voiceBar.classList.toggle('is-active', c.voice);
+    if (settingsPane) settingsPane.classList.toggle('is-active', c.settings);
+    if (composerCard) composerCard.hidden = c.settings;
     setHeroMood(c.mood);
     computeStageTarget();
   }
@@ -1033,8 +1251,9 @@
   const chatTabs = Array.from(document.querySelectorAll('.chat-tab'));
   chatTabs.forEach((tab, idx) => {
     tab.addEventListener('click', () => {
-      if (awayMode !== 'none') setAwayMode('none');
-      selectChat(tab.dataset.chat);
+      if (isMinimized) setMinimized(false);
+      if (activeDesktopApp !== 'app') selectDesktopApp('app');
+      selectChat(tab.dataset.chat, tab.dataset.chat !== 'overlay');
     });
     tab.addEventListener('keydown', (e) => {
       let next = -1;
@@ -1044,9 +1263,9 @@
       else if (e.key === 'End') next = chatTabs.length - 1;
       if (next >= 0) {
         e.preventDefault();
-        if (awayMode !== 'none') setAwayMode('none');
+        if (isMinimized) setMinimized(false);
         chatTabs[next].focus();
-        selectChat(chatTabs[next].dataset.chat);
+        selectChat(chatTabs[next].dataset.chat, true);
       }
     });
   });
@@ -1054,32 +1273,36 @@
   // Voice Mode speaker switcher
   const voiceUserBtn = document.getElementById('voice-user-btn');
   const voiceAgentBtn = document.getElementById('voice-agent-btn');
-  voiceUserBtn.addEventListener('click', () => {
-    voiceUserBtn.setAttribute('aria-pressed', 'true');
-    voiceAgentBtn.setAttribute('aria-pressed', 'false');
-    setHeroMood('Listening');
-  });
-  voiceAgentBtn.addEventListener('click', () => {
-    voiceUserBtn.setAttribute('aria-pressed', 'false');
-    voiceAgentBtn.setAttribute('aria-pressed', 'true');
-    setHeroMood('Speaking');
-  });
-
-  // Dictation mic button
-  dictationBtn.addEventListener('click', () => {
-    dictationOn = !dictationOn;
-    dictationBtn.setAttribute('aria-pressed', String(dictationOn));
-    setHeroMood(dictationOn ? 'Listening' : CHATS[activeChat].mood);
-  });
-
-  // Smooth compositor positioning of mascot above chatbox or in corner
-  let petX = 0, petY = 0, targetX = 0, targetY = 0, posReady = false;
-
-  function isPerchedOnChatBox() {
-    return awayMode === 'none' && activeChat !== 'settings' && !composerCard.hidden;
+  if (voiceUserBtn && voiceAgentBtn) {
+    voiceUserBtn.addEventListener('click', () => {
+      voiceUserBtn.setAttribute('aria-pressed', 'true');
+      voiceAgentBtn.setAttribute('aria-pressed', 'false');
+      manualHoldUntil = performance.now() + 8000;
+      setHeroMood('Listening');
+    });
+    voiceAgentBtn.addEventListener('click', () => {
+      voiceUserBtn.setAttribute('aria-pressed', 'false');
+      voiceAgentBtn.setAttribute('aria-pressed', 'true');
+      manualHoldUntil = performance.now() + 8000;
+      setHeroMood('Speaking');
+    });
   }
 
+  // Dictation mic button
+  if (dictationBtn) {
+    dictationBtn.addEventListener('click', () => {
+      dictationOn = !dictationOn;
+      dictationBtn.setAttribute('aria-pressed', String(dictationOn));
+      manualHoldUntil = dictationOn ? performance.now() + 12000 : 0;
+      setHeroMood(dictationOn ? 'Listening' : CHATS[activeChat].mood);
+    });
+  }
+
+  // Smooth compositor positioning of mascot above chatbox, IDE agent box, CLI terminal, or taskbar/dock
+  let petX = 0, petY = 0, targetX = 0, targetY = 0, posReady = false;
+
   function computeStageTarget() {
+    if (!stageViewport || !heroMeta) return;
     const vp = stageViewport.getBoundingClientRect();
     const spriteW = 11 * heroPx;
     const spriteH = 9 * heroPx;
@@ -1087,9 +1310,14 @@
     const canvasOffsetX = (heroMeta.w - spriteW) * 0.5 + shiftLeftProp;
     const canvasOffsetY = (heroMeta.h - spriteH) * 0.5 + 1.3 * heroPx;
 
-    if (awayMode === 'none' && activeChat === 'cli' && cliShell.classList.contains('is-active')) {
-      const shellRect = cliShell.getBoundingClientRect();
-      const promptRect = cliPrompt.getBoundingClientRect();
+    if (isMinimized) {
+      const tbRect = osTaskbar ? osTaskbar.getBoundingClientRect() : null;
+      const tbTop = tbRect ? (tbRect.top - vp.top) : (vp.height - 48);
+      targetX = (vp.width * 0.5) - (spriteW * 0.5) - canvasOffsetX - 8;
+      targetY = (tbTop - 2) - spriteH - canvasOffsetY - 8;
+    } else if (activeDesktopApp === 'cli' && paneCli && paneCli.classList.contains('is-active')) {
+      const shellRect = paneCli.getBoundingClientRect();
+      const promptRect = cliPrompt ? cliPrompt.getBoundingClientRect() : shellRect;
       const relLeft = shellRect.left - vp.left;
       const relRight = shellRect.right - vp.left;
       const relTop = shellRect.top - vp.top;
@@ -1112,15 +1340,17 @@
         targetY = (relPromptTop + 1) - spriteH - canvasOffsetY - 8;
       }
       targetX = Math.max(4, Math.min(vp.width - heroMeta.w - 4, targetX));
-    } else if (isPerchedOnChatBox()) {
+    } else if (activeDesktopApp === 'ide' && ideComposer) {
+      const box = ideComposer.getBoundingClientRect();
+      targetX = (box.right - vp.left - 18) - spriteW - canvasOffsetX - 8;
+      targetY = (box.top - vp.top + 1) - spriteH - canvasOffsetY - 8;
+    } else if (activeDesktopApp === 'app' && activeChat !== 'settings' && composerCard && !composerCard.hidden) {
       const box = composerCard.getBoundingClientRect();
-      const relRight = box.right - vp.left;
-      const relTop = box.top - vp.top;
-      targetX = (relRight - 24) - spriteW - canvasOffsetX - 8;
-      targetY = (relTop + 1) - spriteH - canvasOffsetY - 8;
+      targetX = (box.right - vp.left - 24) - spriteW - canvasOffsetX - 8;
+      targetY = (box.top - vp.top + 1) - spriteH - canvasOffsetY - 8;
     } else {
-      targetX = vp.width - heroMeta.w - 14;
-      targetY = 10;
+      targetX = vp.width - heroMeta.w - 22;
+      targetY = 38;
     }
     if (!posReady) {
       petX = targetX;
@@ -1129,17 +1359,15 @@
     }
   }
 
-  // Normal single press -> crisp tactile squish; 3 continuous rapid presses -> Dance in Idle or Annoyed (><) while busy;
-  // Waking from Sleeping -> brief Annoyed wake poke into Idle. Multi-press resets streak immediately so next click is normal.
   stagePet.addEventListener('click', () => {
-    stopAutoStory();
+    manualHoldUntil = performance.now() + 5000;
     if (heroMood === 'Sleeping') {
       setHeroMood('Idle');
       clickStreak = 0;
       pressTicks = 0;
       danceTicks = 0;
       hurtTicks = 6;
-      chatStatus.textContent = 'Woke up (annoyed poke)';
+      if (chatStatus) chatStatus.textContent = 'Woke up (annoyed poke)';
       showSimToast('Woke up from nap!');
       renderAllOnce();
       return;
@@ -1176,11 +1404,11 @@
     simLookY = Math.tanh((e.clientY - cy) / 140);
   }, { passive: true });
 
-  // Hover card ONLY when away / minimized
+  // Hover card when minimized / away
   let hoverLeave = 0;
   const openHover = () => {
     clearTimeout(hoverLeave);
-    if (awayMode !== 'none') hoverCard.classList.add('is-open');
+    if (isMinimized) hoverCard.classList.add('is-open');
   };
   const closeHover = () => {
     clearTimeout(hoverLeave);
@@ -1191,48 +1419,13 @@
   hoverCard.addEventListener('mouseenter', openHover);
   hoverCard.addEventListener('mouseleave', closeHover);
 
-  const btnInApp = document.getElementById('btn-in-app');
-  const btnAwayMulti = document.getElementById('btn-away-multi');
-  const btnAwayOne = document.getElementById('btn-away-one');
-
-  function setAwayMode(mode) {
-    stopAutoStory();
-    awayMode = mode;
-    btnInApp.setAttribute('aria-pressed', String(mode === 'none'));
-    btnAwayMulti.setAttribute('aria-pressed', String(mode === 'multi'));
-    btnAwayOne.setAttribute('aria-pressed', String(mode === 'one'));
-    const away = mode !== 'none';
-    mockApp.classList.toggle('is-minimized', away);
-    awayBanner.classList.toggle('is-shown', away);
-
-    if (mode === 'none') {
-      hoverCard.classList.remove('is-open');
-      setHeroMood(CHATS[activeChat].mood);
-    } else if (mode === 'multi') {
-      renderHoverSessions(3);
-      awayCopy.textContent = '3 active sessions running while minimized: AgyPet switches to Multitasking and the hover card scrolls all active chats.';
-      setHeroMood('Multitasking');
-      hoverCard.classList.add('is-open');
-    } else {
-      renderHoverSessions(1);
-      awayCopy.textContent = '1 active session running while minimized: AgyPet shows that session’s exact live reaction.';
-      setHeroMood('Working');
-      hoverCard.classList.add('is-open');
-    }
-    computeStageTarget();
-  }
-
-  btnInApp.addEventListener('click', () => setAwayMode('none'));
-  btnAwayMulti.addEventListener('click', () => setAwayMode('multi'));
-  btnAwayOne.addEventListener('click', () => setAwayMode('one'));
-  document.getElementById('btn-restore-app').addEventListener('click', () => setAwayMode('none'));
-
   // Precise continuous size slider & headphones preview toggle
   const btnHeadphones = document.getElementById('btn-headphones');
   if (btnHeadphones) {
     btnHeadphones.addEventListener('click', () => {
       headphonesOn = !headphonesOn;
       btnHeadphones.setAttribute('aria-pressed', String(headphonesOn));
+      renderHoverSessions(3);
       renderAllOnce();
     });
   }
@@ -1270,14 +1463,23 @@
   composerInput.addEventListener('input', () => {
     composerInput.rows = Math.min(4, Math.max(1, composerInput.value.split('\n').length + (composerInput.value.length > 52 ? 1 : 0)));
     computeStageTarget();
-    if (activeChat === 'sandbox' && !dictationOn && awayMode === 'none') {
+    if (activeDesktopApp === 'app' && !dictationOn && !isMinimized) {
+      manualHoldUntil = performance.now() + 2600;
       setHeroMood('Typing');
       clearTimeout(userTypingTimer);
       userTypingTimer = setTimeout(() => {
-        if (activeChat === 'sandbox' && !dictationOn && awayMode === 'none') setHeroMood('Idle');
+        if (activeDesktopApp === 'app' && activeChat === 'sandbox' && !dictationOn && !isMinimized) setHeroMood('Idle');
       }, 1500);
     }
   });
+  if (ideComposerInput) {
+    ideComposerInput.addEventListener('input', () => {
+      if (activeDesktopApp === 'ide' && !isMinimized) {
+        manualHoldUntil = performance.now() + 2400;
+        setHeroMood('Typing');
+      }
+    });
+  }
 
   // Antigravity CLI (agy) interactive terminal simulator + 5-edge perch switcher
   function appendCliLine(cls, html) {
@@ -1298,8 +1500,9 @@
     if (!cmd) return;
     clearTimeout(userTypingTimer);
     clearTimeout(cliRunTimer);
-    if (awayMode !== 'none') setAwayMode('none');
-    if (activeChat !== 'cli') selectChat('cli');
+    manualHoldUntil = performance.now() + 5500;
+    if (isMinimized) setMinimized(false);
+    if (activeDesktopApp !== 'cli') selectDesktopApp('cli');
 
     appendCliLine('cli-user', `<span class="cli-sigil">&gt;</span> <span>${escHtml(cmd)}</span>`);
     const lower = cmd.toLowerCase();
@@ -1307,7 +1510,7 @@
     if (lower === 'clear' || lower === 'cls') {
       cliLog.innerHTML = '';
       setHeroMood('Idle');
-      cliFootStatus.textContent = 'v1.5.18 · gemini-3-pro [accept-edits]';
+      if (cliFootStatus) cliFootStatus.textContent = 'gemini-3-pro [accept-edits]';
       return;
     }
 
@@ -1315,17 +1518,17 @@
       setHeroMood('Reading');
       appendCliLine('cli-tool', `<span class="cli-ok">&#10003;</span> <span class="cli-tool-name">agy commands</span> <span class="cli-dim">/model · /approval · tests · clear</span>`);
       appendCliLine('cli-out', '  --model  --mode (accept-edits|auto|plan)  --continue');
-      setTimeout(() => { if (activeChat === 'cli') setHeroMood('Terminal'); }, 800);
+      setTimeout(() => { if (activeDesktopApp === 'cli') setHeroMood('Terminal'); }, 800);
       return;
     }
 
     if (lower === '/model' || lower === 'agy models') {
       setHeroMood('Reading');
-      cliFootStatus.textContent = '~/AgyPet (inspecting models)';
+      if (cliFootStatus) cliFootStatus.textContent = '~/AgyPet (inspecting models)';
       cliRunTimer = setTimeout(() => {
-        if (activeChat !== 'cli') return;
+        if (activeDesktopApp !== 'cli') return;
         appendCliLine('cli-tool', `<span class="cli-ok">&#10003;</span> <span class="cli-tool-name">/model</span> <span class="cli-dim">gemini-3-pro [high]</span>`);
-        cliFootStatus.textContent = '~/AgyPet (accept-edits)';
+        if (cliFootStatus) cliFootStatus.textContent = '~/AgyPet (accept-edits)';
         setHeroMood('Terminal');
       }, 900);
       return;
@@ -1334,52 +1537,57 @@
     if (lower === '/approval' || lower === 'approval') {
       setHeroMood('Alert');
       appendCliLine('cli-warn', `<span class="cli-warn">!</span> <span>allow run_command "dotnet test"? [y/N]</span>`);
-      cliFootStatus.textContent = '~/AgyPet (awaiting approval [y/N])';
+      if (cliFootStatus) cliFootStatus.textContent = '~/AgyPet (awaiting approval [y/N])';
       return;
     }
 
     if (lower === 'y' || lower === 'yes') {
       setHeroMood('Terminal');
-      cliFootStatus.textContent = '~/AgyPet (running tool)';
+      if (cliFootStatus) cliFootStatus.textContent = '~/AgyPet (running tool)';
       appendCliLine('cli-tool', `<span class="cli-dot">&#9679;</span> <span class="cli-tool-name">run_command</span> <span class="cli-dim">dotnet test</span>`);
       cliRunTimer = setTimeout(() => {
-        if (activeChat !== 'cli') return;
-        appendCliLine('cli-done', `<span class="cli-ok">&#10003;</span> <span>Approved (6/6 cross passed)</span>`);
-        cliFootStatus.textContent = '~/AgyPet (accept-edits)';
+        if (activeDesktopApp !== 'cli') return;
+        appendCliLine('cli-done', `<span class="cli-ok">&#10003;</span> <span>Approved (8/8 cross passed)</span>`);
+        if (cliFootStatus) cliFootStatus.textContent = '~/AgyPet (accept-edits)';
         setHeroMood('Done');
-        cliRunTimer = setTimeout(() => { if (activeChat === 'cli') setHeroMood('Terminal'); }, 1800);
+        cliRunTimer = setTimeout(() => { if (activeDesktopApp === 'cli') setHeroMood('Terminal'); }, 1800);
       }, 1100);
       return;
     }
 
     setHeroMood('Terminal');
-    cliFootStatus.textContent = '~/AgyPet (running agy)';
+    if (cliFootStatus) cliFootStatus.textContent = '~/AgyPet (running agy)';
     appendCliLine('cli-tool', `<span class="cli-dot">&#9679;</span> <span class="cli-tool-name">run_command</span> <span class="cli-dim">${escHtml(cmd)}</span>`);
     cliRunTimer = setTimeout(() => {
-      if (activeChat !== 'cli') return;
-      appendCliLine('cli-done', `<span class="cli-ok">&#10003;</span> <span>19 Windows &amp; 6 Cross passed</span>`);
-      cliFootStatus.textContent = '~/AgyPet (accept-edits)';
+      if (activeDesktopApp !== 'cli') return;
+      appendCliLine('cli-done', `<span class="cli-ok">&#10003;</span> <span>22 Windows &amp; 8 Cross passed</span>`);
+      if (cliFootStatus) cliFootStatus.textContent = '~/AgyPet (accept-edits)';
       setHeroMood('Done');
-      cliRunTimer = setTimeout(() => { if (activeChat === 'cli') setHeroMood('Terminal'); }, 1800);
+      cliRunTimer = setTimeout(() => { if (activeDesktopApp === 'cli') setHeroMood('Terminal'); }, 1800);
     }, 1200);
   }
 
-  cliInput.addEventListener('input', () => {
-    if (activeChat === 'cli' && awayMode === 'none') {
-      setHeroMood('Typing');
-      clearTimeout(userTypingTimer);
-      userTypingTimer = setTimeout(() => {
-        if (activeChat === 'cli' && awayMode === 'none') setHeroMood('Terminal');
-      }, 1500);
-    }
-  });
+  if (cliInput) {
+    cliInput.addEventListener('input', () => {
+      if (activeDesktopApp === 'cli' && !isMinimized) {
+        manualHoldUntil = performance.now() + 2600;
+        setHeroMood('Typing');
+        clearTimeout(userTypingTimer);
+        userTypingTimer = setTimeout(() => {
+          if (activeDesktopApp === 'cli' && !isMinimized) setHeroMood('Terminal');
+        }, 1500);
+      }
+    });
+  }
 
-  cliForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const val = cliInput.value;
-    cliInput.value = '';
-    runCliCommand(val);
-  });
+  if (cliForm) {
+    cliForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = cliInput.value;
+      cliInput.value = '';
+      runCliCommand(val);
+    });
+  }
 
   document.querySelectorAll('.cli-mini-btn').forEach((btn) => {
     btn.addEventListener('click', () => runCliCommand(btn.dataset.cliCmd));
@@ -1389,30 +1597,24 @@
     btn.addEventListener('click', () => {
       cliEdge = btn.dataset.edge;
       document.querySelectorAll('.cli-edge-btn').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      if (activeChat === 'cli') {
-        chatStatus.textContent = `CLI perch: ${cliEdge}`;
+      if (activeDesktopApp === 'cli') {
         computeStageTarget();
       }
     });
   });
 
-  cycleMoodBtn.addEventListener('click', () => {
-    stopAutoStory();
-    const idx = (MOODS.findIndex((m) => m.id === heroMood) + 1) % MOODS.length;
-    setHeroMood(MOODS[idx].id);
-  });
-
   function applySkin(skin) {
-    currentSkin = skin;
-    try { localStorage.setItem('agypet-skin', skin); } catch {}
-    document.querySelectorAll('.skin-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.skin === skin)));
-    if (hoverCard) hoverCard.dataset.skin = skin;
+    currentSkin = (skin === 'dark' || skin === 'light') ? skin : 'classic';
+    try { localStorage.setItem('agypet-skin', currentSkin); } catch {}
+    document.querySelectorAll('.skin-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.skin === currentSkin)));
+    if (hoverCard) hoverCard.dataset.skin = currentSkin;
     renderAllOnce();
   }
   try {
     const savedSkin = localStorage.getItem('agypet-skin');
-    if (savedSkin === 'classic' || savedSkin === 'dark') applySkin(savedSkin);
-  } catch {}
+    if (savedSkin === 'classic' || savedSkin === 'dark' || savedSkin === 'light') applySkin(savedSkin);
+    else applySkin('classic');
+  } catch { applySkin('classic'); }
   document.querySelectorAll('.skin-btn').forEach((b) => b.addEventListener('click', () => applySkin(b.dataset.skin)));
   document.querySelectorAll('.try-skin-btn').forEach((b) => b.addEventListener('click', () => {
     applySkin(b.dataset.trySkin);
@@ -1437,17 +1639,8 @@
     syncMotionUi();
   });
 
-  const navMeta = setupHiDpiCanvas(navCanvas);
-  const heroMeta = setupHiDpiCanvas(heroCanvas);
-  const bentoVisCanvas = document.getElementById('bento-vis-canvas');
-  const bentoAudioCanvas = document.getElementById('bento-audio-canvas');
-  const bentoCliCanvas = document.getElementById('bento-cli-canvas');
-  const bentoVisMeta = bentoVisCanvas ? setupHiDpiCanvas(bentoVisCanvas) : null;
-  const bentoAudioMeta = bentoAudioCanvas ? setupHiDpiCanvas(bentoAudioCanvas) : null;
-  const bentoCliMeta = bentoCliCanvas ? setupHiDpiCanvas(bentoCliCanvas) : null;
   const bentoVisStage = document.getElementById('bento-vis-stage');
   const bentoVisLabel = document.getElementById('bento-vis-label');
-  let bentoVisMode = 'perched';
   document.querySelectorAll('.vis-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       bentoVisMode = btn.dataset.vis;
@@ -1462,11 +1655,11 @@
     });
   });
 
-  let lastTickAt = 0;
-
   function renderAllOnce() {
     const navMood = performance.now() < celebrateUntilMs ? 'Done' : 'Idle';
     drawMascot(navMeta.ctx, navMeta.w, navMeta.h, 2.1, currentSkin, navMood, globalTick, 0, navMeta.dpr, 3, simLookX, simLookY);
+    if (tbAppMeta) drawMascot(tbAppMeta.ctx, tbAppMeta.w, tbAppMeta.h, 1.35, currentSkin, 'Idle', globalTick, 0, tbAppMeta.dpr);
+    if (macTrayMeta) drawMascot(macTrayMeta.ctx, macTrayMeta.w, macTrayMeta.h, 1.15, 'light', 'Idle', 0, 0, macTrayMeta.dpr);
     drawMascot(heroMeta.ctx, heroMeta.w, heroMeta.h, heroPx, currentSkin, heroMood, globalTick, { hurt: hurtTicks, press: pressTicks, dance: danceTicks, headphones: headphonesOn }, heroMeta.dpr, 3, simLookX, simLookY);
     moodTiles.forEach((t, i) => {
       if (!t.btn.hidden) drawMascot(t.ctx, t.w, t.h, 3.6, currentSkin, t.mood, globalTick + i * 3, 0, t.dpr, 3, t.mood === 'Idle' ? simLookX : 0, t.mood === 'Idle' ? simLookY : 0);
@@ -1509,7 +1702,6 @@
   window.addEventListener('resize', computeStageTarget);
   renderAllOnce();
   requestAnimationFrame(frame);
-  if (autoStoryEnabled && !motionPaused) scheduleNextStoryBeat();
 
   const brandHome = document.getElementById('brand-home');
   if (brandHome) {
@@ -1634,11 +1826,10 @@
   const mobileDlBtn = document.querySelector('.mobile-dl-btn');
 
   function triggerDownloadCelebration(fileName) {
-    stopAutoStory();
     celebrateUntilMs = performance.now() + 3600;
     const prevMood = heroMood;
-    if (awayMode !== 'none') setAwayMode('none');
-    if (activeChat === 'settings') selectChat('overlay');
+    if (isMinimized) setMinimized(false);
+    if (activeDesktopApp === 'app' && activeChat === 'settings') selectChat('overlay');
     setHeroMood('Done');
     showSimToast(`Downloading ${fileName || 'AgyPet'} — see you above your prompt box!`, 3600);
     setTimeout(() => {
@@ -1656,14 +1847,6 @@
     mobileDlBtn.addEventListener('click', () => triggerDownloadCelebration('AgyPet'));
   }
 
-  const relVerEl = document.getElementById('release-version');
-  if (relVerEl && window.fetch) {
-    fetch('https://api.github.com/repos/yvs1n/agypet/releases/latest')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => { if (data && data.tag_name) relVerEl.textContent = data.tag_name; })
-      .catch(() => {});
-  }
-
   function selectOsBuild(osKey) {
     const info = OS_BUILDS[osKey] || OS_BUILDS.win;
     if (heroDlBtn) heroDlBtn.href = info.url;
@@ -1672,6 +1855,11 @@
     if (installCmdEl) installCmdEl.textContent = info.cmd;
     activeOsCmd = info.cmd;
     osBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.os === osKey)));
+
+    activeOsScreen = osKey === 'mac' ? 'mac' : (osKey.startsWith('linux') ? 'linux' : 'win');
+    syncDesktopLabels();
+    computeStageTarget();
+    renderAllOnce();
   }
 
   osBtns.forEach((b) => b.addEventListener('click', () => selectOsBuild(b.dataset.os)));

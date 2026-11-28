@@ -10,6 +10,9 @@ namespace AgyPet
         readonly PetWindow window;
         readonly PetSettings settings;
         readonly Updater updater;
+        ToolStripMenuItem skinClassicItem;
+        ToolStripMenuItem skinDarkItem;
+        ToolStripMenuItem skinLightItem;
         ToolStripMenuItem updateItem;
         ToolStripMenuItem headphonesItem;
         ToolStripMenuItem locationMenu;
@@ -21,6 +24,8 @@ namespace AgyPet
         ToolStripMenuItem hideFullscreenItem;
         TrackBar traySizeTrack;
         Label traySizeLabel;
+        Panel traySizePanel;
+        readonly ContextMenuStrip menu;
 
         public TrayMenu(PetWindow window, PetSettings settings, Updater updater)
         {
@@ -28,7 +33,8 @@ namespace AgyPet
             this.settings = settings;
             this.updater = updater;
 
-            var menu = BuildMenu();
+            menu = BuildMenu();
+            ApplyTrayTheme();
             menu.Opening += (s, e) => window.Dispatcher.BeginInvoke(new Action(() =>
             {
                 window.SetExternalMenuOpen(true);
@@ -89,6 +95,10 @@ namespace AgyPet
                 lockPositionItem.Checked = settings.LockPosition;
             if (headphonesItem != null)
                 headphonesItem.Checked = settings.Headphones;
+            if (skinClassicItem != null) skinClassicItem.Checked = settings.Skin == Mascot.ClassicSkin;
+            if (skinDarkItem != null) skinDarkItem.Checked = settings.Skin == Mascot.DarkSkin;
+            if (skinLightItem != null) skinLightItem.Checked = settings.Skin == Mascot.LightSkin;
+            ApplyTrayTheme();
             if (traySizeTrack != null)
             {
                 int val = Math.Max(traySizeTrack.Minimum, Math.Min(traySizeTrack.Maximum, (int)Math.Round(settings.PixelSize * 10.0)));
@@ -98,11 +108,86 @@ namespace AgyPet
                 traySizeLabel.Text = "Size: " + PetSettings.FormatSizeLabel(settings.PixelSize);
         }
 
+        void ApplyTrayTheme()
+        {
+            if (menu == null) return;
+            string skin = Mascot.NormalizeSkin(settings.Skin);
+            var ct = new SkinnedColorTable(skin);
+            menu.Renderer = new ToolStripProfessionalRenderer(ct) { RoundedEdges = true };
+            menu.ForeColor = ct.TextColor;
+            menu.BackColor = ct.MenuBg;
+            ApplyForeColors(menu.Items, ct.TextColor, ct.MenuBg);
+            if (traySizePanel != null) { traySizePanel.BackColor = ct.MenuBg; traySizePanel.ForeColor = ct.TextColor; }
+            if (traySizeLabel != null) { traySizeLabel.BackColor = ct.MenuBg; traySizeLabel.ForeColor = ct.TextColor; }
+            if (traySizeTrack != null) { traySizeTrack.BackColor = ct.MenuBg; }
+        }
+
+        static void ApplyForeColors(ToolStripItemCollection items, Color fg, Color bg)
+        {
+            foreach (ToolStripItem it in items)
+            {
+                it.ForeColor = fg;
+                var mi = it as ToolStripMenuItem;
+                if (mi != null && mi.HasDropDownItems)
+                {
+                    mi.DropDown.BackColor = bg;
+                    mi.DropDown.ForeColor = fg;
+                    ApplyForeColors(mi.DropDownItems, fg, bg);
+                }
+            }
+        }
+
+        sealed class SkinnedColorTable : ProfessionalColorTable
+        {
+            public readonly Color MenuBg, HoverBg, BorderCol, TextColor;
+            public SkinnedColorTable(string skin)
+            {
+                if (skin == Mascot.DarkSkin)
+                {
+                    MenuBg = Color.FromArgb(0x20, 0x24, 0x2E);
+                    HoverBg = Color.FromArgb(0x30, 0x36, 0x45);
+                    BorderCol = Color.FromArgb(0x45, 0x4D, 0x5E);
+                    TextColor = Color.FromArgb(0xF1, 0xF3, 0xF7);
+                }
+                else if (skin == Mascot.LightSkin)
+                {
+                    MenuBg = Color.FromArgb(0xF6, 0xF8, 0xFB);
+                    HoverBg = Color.FromArgb(0xE6, 0xEC, 0xF5);
+                    BorderCol = Color.FromArgb(0xD0, 0xD7, 0xE2);
+                    TextColor = Color.FromArgb(0x20, 0x21, 0x24);
+                }
+                else
+                {
+                    MenuBg = Color.FromArgb(0x16, 0x20, 0x38);
+                    HoverBg = Color.FromArgb(0x24, 0x35, 0x58);
+                    BorderCol = Color.FromArgb(0x3A, 0x55, 0x86);
+                    TextColor = Color.FromArgb(0xF8, 0xFA, 0xFC);
+                }
+            }
+            public override Color ToolStripDropDownBackground { get { return MenuBg; } }
+            public override Color MenuBorder { get { return BorderCol; } }
+            public override Color MenuItemBorder { get { return HoverBg; } }
+            public override Color MenuItemSelected { get { return HoverBg; } }
+            public override Color MenuItemSelectedGradientBegin { get { return HoverBg; } }
+            public override Color MenuItemSelectedGradientEnd { get { return HoverBg; } }
+            public override Color ImageMarginGradientBegin { get { return MenuBg; } }
+            public override Color ImageMarginGradientMiddle { get { return MenuBg; } }
+            public override Color ImageMarginGradientEnd { get { return MenuBg; } }
+            public override Color SeparatorDark { get { return BorderCol; } }
+            public override Color SeparatorLight { get { return MenuBg; } }
+            public override Color CheckBackground { get { return HoverBg; } }
+            public override Color CheckSelectedBackground { get { return HoverBg; } }
+        }
+
         ContextMenuStrip BuildMenu()
         {
             var menu = new ContextMenuStrip();
-            menu.Items.Add("Skin: Classic (Official Colors)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.ClassicSkin))));
-            menu.Items.Add("Skin: Dark Remake (Monochrome)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.DarkSkin))));
+            skinClassicItem = new ToolStripMenuItem("Skin: Classic (Official Colors)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.ClassicSkin))));
+            skinDarkItem = new ToolStripMenuItem("Skin: Dark Remake (Monochrome)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.DarkSkin))));
+            skinLightItem = new ToolStripMenuItem("Skin: Light (Frost & Charcoal)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.LightSkin))));
+            menu.Items.Add(skinClassicItem);
+            menu.Items.Add(skinDarkItem);
+            menu.Items.Add(skinLightItem);
             headphonesItem = new ToolStripMenuItem("Headphones (Music Notes)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHeadphones(!settings.Headphones))));
             menu.Items.Add(headphonesItem);
             locationMenu = new ToolStripMenuItem("Location When Away / Minimized");
@@ -148,7 +233,7 @@ namespace AgyPet
             menu.Items.Add(autoHideMenu);
 
             var sizeMenu = new ToolStripMenuItem("Size");
-            var sizePanel = new Panel { Width = 185, Height = 56, Padding = new Padding(8, 6, 8, 4) };
+            traySizePanel = new Panel { Width = 185, Height = 56, Padding = new Padding(8, 6, 8, 4) };
             traySizeLabel = new Label
             {
                 Text = "Size: " + PetSettings.FormatSizeLabel(settings.PixelSize),
@@ -179,9 +264,9 @@ namespace AgyPet
                 double next = traySizeTrack.Value / 10.0;
                 window.Dispatcher.BeginInvoke(new Action(() => window.ApplyPixelSize(next, true)));
             };
-            sizePanel.Controls.Add(traySizeTrack);
-            sizePanel.Controls.Add(traySizeLabel);
-            sizeMenu.DropDownItems.Add(new ToolStripControlHost(sizePanel));
+            traySizePanel.Controls.Add(traySizeTrack);
+            traySizePanel.Controls.Add(traySizeLabel);
+            sizeMenu.DropDownItems.Add(new ToolStripControlHost(traySizePanel));
             sizeMenu.DropDownItems.Add("Reset Default (100% · 4.2 px)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplyPixelSize(PetSettings.DefaultPixelSize, true))));
             menu.Items.Add(sizeMenu);
             menu.Items.Add(new ToolStripSeparator());

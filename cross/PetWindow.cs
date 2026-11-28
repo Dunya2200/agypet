@@ -62,6 +62,7 @@ namespace AgyPet
         MascotMood previewMood = MascotMood.Idle;
         MascotMood lastAppliedMood = MascotMood.Idle;
         string lastFocusedSessionId = "";
+        string lastHoverSignature = "";
         DateTime lastBusySwitchAt = DateTime.MinValue;
         double targetLeftDip = double.NaN, targetTopDip = double.NaN;
         DateTime lastAnimTime = DateTime.UtcNow;
@@ -70,7 +71,7 @@ namespace AgyPet
         const double StagePadX = 36;
         const double StagePadY = 24;
         const double StagePadBottom = 4;
-        const double CardWidth = 268;
+        const double CardWidth = 288;
         const double DragThresholdPx = 5.0;
 
         public event Action StateChanged;
@@ -143,11 +144,12 @@ namespace AgyPet
             cardTransform.Children.Add(cardScale);
             cardTransform.Children.Add(cardSlide);
 
+            var initPalette = PetTheme.ForSkin(settings.Skin);
             hoverCard = new Border
             {
                 Width = CardWidth,
-                Background = PetTheme.BgPopover,
-                BorderBrush = PetTheme.BorderStrong,
+                Background = initPalette.PopoverBg,
+                BorderBrush = initPalette.BorderStrong,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(14),
                 Padding = new Thickness(12),
@@ -425,12 +427,15 @@ namespace AgyPet
             {
                 previewMode = true;
                 previewMood = mood.Value;
+                lastHoverSignature = "";
                 ApplyResolvedMascotState();
                 RenderHoverContent();
             }
             else
             {
                 previewMode = false;
+                lastBusySwitchAt = DateTime.MinValue;
+                lastHoverSignature = "";
                 SyncActivity();
             }
             SyncVisibility();
@@ -631,7 +636,14 @@ namespace AgyPet
                 lastBusySwitchAt = DateTime.UtcNow;
             }
             var actives = monitor.ActiveSessions;
+            var activeSnap = (tracker.IsInFront && focused != null) ? focused : monitor.Latest;
             mascot.ActiveSessionCount = previewMode ? 3 : (actives != null && actives.Count > 0 ? actives.Count : 3);
+            mascot.LimitScope = previewMode
+                ? (nextMood == MascotMood.LowUsage || nextMood == MascotMood.QuotaExhausted ? QuotaLimitScope.Both : QuotaLimitScope.None)
+                : (activeSnap != null ? activeSnap.LimitScope : QuotaLimitScope.None);
+            mascot.IsLowUsage = previewMode
+                ? (nextMood == MascotMood.LowUsage)
+                : (activeSnap != null && activeSnap.IsLowQuota && !activeSnap.IsQuotaExhausted);
             mascot.ShowHeadphones = settings.Headphones;
             mascot.IsPlayingMusic = settings.Headphones && (tracker.IsMusicPlaying || (previewMode && previewMood == MascotMood.Listening));
             mascot.Mood = nextMood;
@@ -644,11 +656,54 @@ namespace AgyPet
                 RenderHoverContent();
         }
 
+        static string BuildHoverSignature(string skin, string nowPlaying, bool preview, MascotMood previewMood, ActivitySnapshot single, IList<ActivitySnapshot> actives)
+        {
+            var sb = new System.Text.StringBuilder(256);
+            sb.Append(skin).Append('|').Append(nowPlaying).Append('|').Append(preview ? (int)previewMood : -1);
+            if (!preview && actives != null && actives.Count > 1)
+            {
+                for (int i = 0; i < actives.Count; i++) AppendSnapSig(sb, actives[i]);
+            }
+            else if (!preview && single != null)
+            {
+                AppendSnapSig(sb, single);
+            }
+            return sb.ToString();
+        }
+
+        static void AppendSnapSig(System.Text.StringBuilder sb, ActivitySnapshot s)
+        {
+            sb.Append(';').Append((int)s.Mood).Append('|').Append(s.SessionTitle).Append('|')
+              .Append(s.ActionLabel).Append('|').Append(s.FocusDetail).Append('|')
+              .Append(s.LastModelName).Append('|').Append((int)s.LimitScope).Append('|')
+              .Append(s.QuotaResetText).Append('|').Append(s.HasProgress ? 1 : 0).Append('|')
+              .Append(s.PercentDone).Append('|').Append(s.StepsDone).Append('/').Append(s.StepsTotal)
+              .Append('|').Append(s.StepsInProgress).Append('|').Append(s.IsBusy ? 1 : 0);
+        }
+
         void RenderHoverContent()
         {
+            var pal = PetTheme.ForSkin(settings.Skin);
+            hoverCard.Background = pal.PopoverBg;
+            hoverCard.BorderBrush = pal.BorderStrong;
+
+            string nowPlaying = (settings.Headphones && (tracker.IsMusicPlaying || (previewMode && previewMood == MascotMood.Listening)))
+                ? (!string.IsNullOrWhiteSpace(tracker.NowPlayingTrack) ? tracker.NowPlayingTrack : "Audio Playing")
+                : "";
+
+            var actives = monitor.ActiveSessions;
+            ActivitySnapshot single = (!previewMode && (actives == null || actives.Count <= 1))
+                ? ((actives != null && actives.Count == 1) ? actives[0] : monitor.Latest)
+                : null;
+
+            string sig = BuildHoverSignature(settings.Skin, nowPlaying, previewMode, previewMood, single, actives);
+            if (string.Equals(sig, lastHoverSignature, StringComparison.Ordinal))
+                return;
+            lastHoverSignature = sig;
+
+            double savedY = sessionScroll.Offset.Y;
             cardHeaderWrap.Children.Clear();
             sessionList.Children.Clear();
-            bool darkSkin = settings.Skin == MascotCore.DarkSkin;
 
             if (previewMode)
             {
@@ -658,52 +713,87 @@ namespace AgyPet
                     Mood = previewMood,
                     SessionTitle = "Preview Mode",
                     ActionLabel = ActivityMonitor.MoodDefaultLabel(previewMood),
-                    FocusDetail = OperatingSystem.IsMacOS()
-                        ? "Right-click or Menu bar → Preview Mood → Live Mode to resume tracking"
-                        : "Right-click → Live Mode to resume tracking",
-                }, darkSkin, false));
+                    FocusDetail = previewMood == MascotMood.LowUsage
+                        ? "Gemini (High) · 5-hour & weekly usage limits low"
+                        : (previewMood == MascotMood.QuotaExhausted
+                            ? "Resets in 2h 15m · Live Mode to resume"
+                            : (OperatingSystem.IsMacOS()
+                                ? "Right-click or Menu bar → Preview Mood → Live Mode to resume tracking"
+                                : "Right-click → Live Mode to resume tracking")),
+                    LastModelName = (previewMood == MascotMood.LowUsage || previewMood == MascotMood.QuotaExhausted) ? "Gemini (High)" : "",
+                    LimitScope = (previewMood == MascotMood.LowUsage || previewMood == MascotMood.QuotaExhausted) ? QuotaLimitScope.Both : QuotaLimitScope.None,
+                }, pal, false, nowPlaying));
                 return;
             }
 
-            var actives = monitor.ActiveSessions;
             if (actives != null && actives.Count > 1)
             {
                 var hdr = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-                hdr.Children.Add(new TextBlock
+                if (!string.IsNullOrEmpty(nowPlaying))
                 {
-                    Text = actives.Count + " active sessions",
-                    Foreground = PetTheme.InkPrimary,
-                    FontSize = 11.5,
-                    FontWeight = FontWeight.SemiBold,
-                    FontFamily = PetTheme.UiFont,
-                });
-                if (actives.Count > 2)
+                    var npBadge = BuildNowPlayingBadge(nowPlaying, pal);
+                    DockPanel.SetDock(npBadge, Dock.Right);
+                    hdr.Children.Add(npBadge);
+                }
+                else if (actives.Count > 2)
                 {
                     var scrollHint = new TextBlock
                     {
                         Text = "Scroll ↕",
-                        Foreground = PetTheme.InkMuted,
+                        Foreground = pal.InkMuted,
                         FontSize = 10.5,
                         HorizontalAlignment = HorizontalAlignment.Right,
                         FontFamily = PetTheme.UiFont,
                     };
                     DockPanel.SetDock(scrollHint, Dock.Right);
-                    hdr.Children.Insert(0, scrollHint);
+                    hdr.Children.Add(scrollHint);
                 }
+                hdr.Children.Add(new TextBlock
+                {
+                    Text = actives.Count + " active sessions",
+                    Foreground = pal.InkPrimary,
+                    FontSize = 11.5,
+                    FontWeight = FontWeight.SemiBold,
+                    FontFamily = PetTheme.UiFont,
+                });
                 cardHeaderWrap.Children.Add(hdr);
                 sessionScroll.VerticalScrollBarVisibility = actives.Count > 2 ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
                 for (int i = 0; i < actives.Count; i++)
-                    sessionList.Children.Add(BuildSessionItem(actives[i], darkSkin, i > 0));
+                    sessionList.Children.Add(BuildSessionItem(actives[i], pal, i > 0, ""));
+                if (actives.Count > 2 && savedY > 0)
+                    sessionScroll.Offset = new Vector(sessionScroll.Offset.X, savedY);
             }
             else
             {
                 sessionScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
-                var single = (actives != null && actives.Count == 1) ? actives[0] : monitor.Latest;
-                sessionList.Children.Add(BuildSessionItem(single, darkSkin, false));
+                sessionList.Children.Add(BuildSessionItem(single, pal, false, nowPlaying));
             }
         }
 
-        Control BuildSessionItem(ActivitySnapshot snap, bool darkSkin, bool withTopDivider)
+        Border BuildNowPlayingBadge(string track, PetTheme.SkinPalette pal)
+        {
+            return new Border
+            {
+                Background = pal.PillHover,
+                BorderBrush = pal.BorderSubtle,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(7),
+                Padding = new Thickness(7, 2, 7, 2),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = "♪ " + track,
+                    Foreground = pal.Accent,
+                    FontSize = 10,
+                    FontWeight = FontWeight.SemiBold,
+                    FontFamily = PetTheme.UiFont,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    MaxWidth = CardWidth - 48,
+                },
+            };
+        }
+
+        Control BuildSessionItem(ActivitySnapshot snap, PetTheme.SkinPalette pal, bool withTopDivider, string nowPlayingBadge)
         {
             var stack = new StackPanel();
             if (withTopDivider)
@@ -711,41 +801,59 @@ namespace AgyPet
                 stack.Children.Add(new Border
                 {
                     Height = 1,
-                    Background = PetTheme.BorderSubtle,
+                    Background = pal.BorderSubtle,
                     Margin = new Thickness(0, 8, 0, 8),
                 });
             }
 
-            double innerW = CardWidth - 36;
-            var headerRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            headerRow.Children.Add(new Ellipse
+            double innerW = CardWidth - 34;
+            if (!string.IsNullOrEmpty(nowPlayingBadge))
+            {
+                var topRow = new DockPanel { Margin = new Thickness(0, 0, 0, 5) };
+                var np = BuildNowPlayingBadge(nowPlayingBadge, pal);
+                DockPanel.SetDock(np, Dock.Right);
+                np.HorizontalAlignment = HorizontalAlignment.Right;
+                topRow.Children.Add(np);
+                stack.Children.Add(topRow);
+            }
+
+            var titleGrid = new Grid();
+            titleGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            titleGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Star });
+
+            var dot = new Ellipse
             {
                 Width = 7,
                 Height = 7,
-                Fill = PetTheme.DotBrushForMood(snap.Mood, darkSkin),
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 7, 0),
-            });
-            headerRow.Children.Add(new TextBlock
+                Fill = PetTheme.DotBrushForMood(snap.Mood, settings.Skin),
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 4, 7, 0),
+            };
+            Grid.SetColumn(dot, 0);
+            titleGrid.Children.Add(dot);
+
+            var titleTb = new TextBlock
             {
                 Text = string.IsNullOrWhiteSpace(snap.SessionTitle) ? snap.Source : snap.SessionTitle,
-                Foreground = PetTheme.InkSecondary,
-                FontSize = 11,
+                Foreground = pal.InkSecondary,
+                FontSize = 11.2,
                 FontWeight = FontWeight.SemiBold,
                 FontFamily = PetTheme.UiFont,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                MaxWidth = innerW - 18,
-            });
-            stack.Children.Add(headerRow);
+                TextWrapping = TextWrapping.Wrap,
+                TextTrimming = TextTrimming.None,
+            };
+            Grid.SetColumn(titleTb, 1);
+            titleGrid.Children.Add(titleTb);
+            stack.Children.Add(titleGrid);
 
             stack.Children.Add(new TextBlock
             {
                 Text = snap.ActionLabel,
-                Foreground = PetTheme.InkPrimary,
+                Foreground = pal.InkPrimary,
                 FontSize = 12.5,
                 FontWeight = FontWeight.SemiBold,
                 FontFamily = PetTheme.UiFont,
-                TextTrimming = TextTrimming.CharacterEllipsis,
+                TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 4, 0, 0),
             });
 
@@ -756,12 +864,45 @@ namespace AgyPet
                 stack.Children.Add(new TextBlock
                 {
                     Text = snap.FocusDetail,
-                    Foreground = PetTheme.InkMuted,
+                    Foreground = pal.InkMuted,
                     FontSize = 11,
                     FontFamily = PetTheme.UiFont,
-                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, 2, 0, 0),
                 });
+            }
+
+            if ((snap.IsLowQuota || snap.IsQuotaExhausted || snap.Mood == MascotMood.LowUsage || snap.Mood == MascotMood.QuotaExhausted) &&
+                (!string.IsNullOrEmpty(snap.LastModelName) || snap.LimitScope != QuotaLimitScope.None))
+            {
+                string badgeText = "";
+                if (!string.IsNullOrEmpty(snap.LastModelName))
+                    badgeText = snap.LastModelName;
+                if (snap.LimitScope != QuotaLimitScope.None)
+                    badgeText = !string.IsNullOrEmpty(badgeText)
+                        ? (badgeText + " · " + MascotCore.FormatQuotaScopeBadge(snap.LimitScope))
+                        : MascotCore.FormatQuotaScopeBadge(snap.LimitScope);
+                if (!string.IsNullOrEmpty(badgeText))
+                {
+                    stack.Children.Add(new Border
+                    {
+                        Background = pal.PillHover,
+                        BorderBrush = pal.BorderSubtle,
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(6),
+                        Padding = new Thickness(6, 2, 6, 2),
+                        Margin = new Thickness(0, 5, 0, 0),
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                        Child = new TextBlock
+                        {
+                            Text = badgeText,
+                            Foreground = pal.Accent,
+                            FontSize = 10,
+                            FontWeight = FontWeight.SemiBold,
+                            FontFamily = PetTheme.UiFont,
+                        },
+                    });
+                }
             }
 
             if (snap.HasProgress)
@@ -779,18 +920,7 @@ namespace AgyPet
                         Height = 4,
                         Width = Math.Max(3, doneW),
                         CornerRadius = activeSliceW > 0 ? new CornerRadius(2, 0, 0, 2) : new CornerRadius(2),
-                        Background = darkSkin
-                            ? PetTheme.InkPrimary
-                            : (IBrush)new LinearGradientBrush
-                            {
-                                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                                EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-                                GradientStops = new GradientStops
-                                {
-                                    new GradientStop(Color.FromRgb(0x47, 0xB8, 0x66), 0),
-                                    new GradientStop(Color.FromRgb(0x2E, 0x69, 0xE8), 1),
-                                },
-                            },
+                        Background = pal.ProgressFill,
                     });
                 }
                 if (activeSliceW > 1)
@@ -800,7 +930,7 @@ namespace AgyPet
                         Height = 4,
                         Width = activeSliceW,
                         CornerRadius = doneW > 0 ? new CornerRadius(0, 2, 2, 0) : new CornerRadius(2),
-                        Background = PetTheme.FrozenArgb(darkSkin ? (byte)0x66 : (byte)0x77, darkSkin ? (byte)0xE4 : (byte)0x42, darkSkin ? (byte)0xE4 : (byte)0x7A, darkSkin ? (byte)0xE7 : (byte)0xF2),
+                        Background = pal.ActiveSliceFill,
                     });
                 }
                 stack.Children.Add(new Border
@@ -809,7 +939,7 @@ namespace AgyPet
                     Width = innerW,
                     HorizontalAlignment = HorizontalAlignment.Left,
                     CornerRadius = new CornerRadius(2),
-                    Background = PetTheme.BgPillHover,
+                    Background = pal.PillHover,
                     Child = barRow,
                     Margin = new Thickness(0, 8, 0, 4),
                 });
@@ -818,7 +948,7 @@ namespace AgyPet
                 stack.Children.Add(new TextBlock
                 {
                     Text = snap.PercentDone + "% done  ·  " + snap.PercentLeft + "% left" + stepInfo,
-                    Foreground = PetTheme.InkSecondary,
+                    Foreground = pal.InkSecondary,
                     FontSize = 10.8,
                     FontFamily = PetTheme.UiFont,
                 });
@@ -831,23 +961,16 @@ namespace AgyPet
                     Width = innerW,
                     HorizontalAlignment = HorizontalAlignment.Left,
                     CornerRadius = new CornerRadius(2),
-                    Background = PetTheme.BgPillHover,
+                    Background = pal.PillHover,
                     Child = new Border
                     {
                         Height = 4,
                         Width = innerW * 0.28,
                         HorizontalAlignment = HorizontalAlignment.Left,
                         CornerRadius = new CornerRadius(2),
-                        Background = PetTheme.FrozenArgb(darkSkin ? (byte)0x88 : (byte)0xAA, darkSkin ? (byte)0xF1 : (byte)0x2E, darkSkin ? (byte)0xF3 : (byte)0x69, darkSkin ? (byte)0xF7 : (byte)0xE8),
+                        Background = pal.ActiveSliceFill,
                     },
                     Margin = new Thickness(0, 8, 0, 4),
-                });
-                stack.Children.Add(new TextBlock
-                {
-                    Text = "Running · No step checklist yet",
-                    Foreground = PetTheme.InkMuted,
-                    FontSize = 10.5,
-                    FontFamily = PetTheme.UiFont,
                 });
             }
 
@@ -1288,6 +1411,7 @@ namespace AgyPet
             {
                 CheckRow("Classic (Official Antigravity Colors)", settings.Skin == MascotCore.ClassicSkin, () => ApplySkin(MascotCore.ClassicSkin)),
                 CheckRow("Dark Remake (Monochrome)", settings.Skin == MascotCore.DarkSkin, () => ApplySkin(MascotCore.DarkSkin)),
+                CheckRow("Light (Frost & Charcoal)", settings.Skin == MascotCore.LightSkin, () => ApplySkin(MascotCore.LightSkin)),
             }));
             rows.Children.Add(CheckRow("Headphones (Music Notes)", settings.Headphones, () => SetHeadphones(!settings.Headphones)));
 
@@ -1406,6 +1530,7 @@ namespace AgyPet
 
         Window CreateDarkMenuWindow(Control body)
         {
+            var pal = PetTheme.ForSkin(settings.Skin);
             var scroll = new ScrollViewer
             {
                 MaxHeight = 460,
@@ -1415,8 +1540,8 @@ namespace AgyPet
             };
             var card = new Border
             {
-                Background = PetTheme.BgPopover,
-                BorderBrush = PetTheme.BorderStrong,
+                Background = pal.PopoverBg,
+                BorderBrush = pal.BorderStrong,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(14),
                 Padding = new Thickness(5),
@@ -1439,20 +1564,22 @@ namespace AgyPet
 
         Control MenuSeparator()
         {
+            var pal = PetTheme.ForSkin(settings.Skin);
             return new Border
             {
                 Height = 1,
-                Background = PetTheme.BorderSubtle,
+                Background = pal.BorderSubtle,
                 Margin = new Thickness(8, 4, 8, 4),
             };
         }
 
         Control BuildSizeSliderPanel()
         {
+            var pal = PetTheme.ForSkin(settings.Skin);
             var valueText = new TextBlock
             {
                 Text = PetSettings.FormatSizeLabel(settings.PixelSize),
-                Foreground = PetTheme.AccentBlueHi,
+                Foreground = pal.Accent,
                 FontSize = 11.5,
                 FontWeight = FontWeight.SemiBold,
                 FontFamily = PetTheme.UiFont,
@@ -1461,7 +1588,7 @@ namespace AgyPet
             var labelText = new TextBlock
             {
                 Text = "Size",
-                Foreground = PetTheme.InkSecondary,
+                Foreground = pal.InkSecondary,
                 FontSize = 11.5,
                 FontWeight = FontWeight.SemiBold,
                 FontFamily = PetTheme.UiFont,
@@ -1567,6 +1694,7 @@ namespace AgyPet
 
         Border BuildMenuRow(string label, bool isChecked, bool hasSubmenu, Action onClick)
         {
+            var pal = PetTheme.ForSkin(settings.Skin);
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(18)));
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
@@ -1579,7 +1707,7 @@ namespace AgyPet
                     Text = "✓",
                     FontSize = 11,
                     FontWeight = FontWeight.Bold,
-                    Foreground = PetTheme.AccentBlueHi,
+                    Foreground = pal.Accent,
                     VerticalAlignment = VerticalAlignment.Center,
                     HorizontalAlignment = HorizontalAlignment.Center,
                 };
@@ -1590,7 +1718,7 @@ namespace AgyPet
             var txt = new TextBlock
             {
                 Text = label,
-                Foreground = PetTheme.InkPrimary,
+                Foreground = pal.InkPrimary,
                 FontSize = 12.5,
                 FontWeight = FontWeight.Medium,
                 FontFamily = PetTheme.UiFont,
@@ -1605,7 +1733,7 @@ namespace AgyPet
                 {
                     Text = "›",
                     FontSize = 14,
-                    Foreground = PetTheme.InkMuted,
+                    Foreground = pal.InkMuted,
                     Margin = new Thickness(12, -1, 0, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                 };
@@ -1625,8 +1753,8 @@ namespace AgyPet
             };
             row.PointerEntered += (s, e) =>
             {
-                row.Background = PetTheme.BgPillHover;
-                row.BorderBrush = PetTheme.BorderSubtle;
+                row.Background = pal.PillHover;
+                row.BorderBrush = pal.BorderSubtle;
                 if (!hasSubmenu && submenuWindow != null)
                 {
                     CloseMenuWindowSafely(submenuWindow);

@@ -21,7 +21,17 @@ namespace AgyPet
         Alert,
         Question,
         Done,
+        LowUsage,
+        QuotaExhausted,
         Error
+    }
+
+    public enum QuotaLimitScope
+    {
+        None,
+        FiveHour,
+        Weekly,
+        Both
     }
 
     public struct RgbColor
@@ -36,6 +46,7 @@ namespace AgyPet
     {
         public const string ClassicSkin = "classic";
         public const string DarkSkin = "dark";
+        public const string LightSkin = "light";
 
         public static readonly RgbColor AgyBlueCore = new RgbColor(0x1E, 0x78, 0xFF);
         public static readonly RgbColor AgyBlueLeg = new RgbColor(0x2C, 0x86, 0xFF);
@@ -165,7 +176,52 @@ namespace AgyPet
                 string.Equals(skin, "monochrome", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(skin, "antigravity-dark", StringComparison.OrdinalIgnoreCase))
                 return DarkSkin;
+            if (string.Equals(skin, LightSkin, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(skin, "white", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(skin, "day", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(skin, "antigravity-light", StringComparison.OrdinalIgnoreCase))
+                return LightSkin;
             return ClassicSkin;
+        }
+
+        public static bool ShouldShowMusicNotes(MascotMood mood, bool isDancing)
+        {
+            return (mood == MascotMood.Idle && !isDancing) || mood == MascotMood.Sleeping;
+        }
+
+        public static string CleanNowPlayingTitle(string rawTitle)
+        {
+            if (string.IsNullOrWhiteSpace(rawTitle)) return "";
+            string s = rawTitle.Trim();
+            string[] suffixes =
+            {
+                " - Google Chrome", " - Microsoft Edge", " — Mozilla Firefox", " - Mozilla Firefox",
+                " - Brave", " - Arc", " - Opera", " - YouTube", " - YouTube Music",
+                " | YouTube", " - SoundCloud", " - VLC media player"
+            };
+            bool changed = true;
+            while (changed)
+            {
+                changed = false;
+                for (int i = 0; i < suffixes.Length; i++)
+                {
+                    if (s.EndsWith(suffixes[i], StringComparison.OrdinalIgnoreCase) && s.Length > suffixes[i].Length + 2)
+                    {
+                        s = s.Substring(0, s.Length - suffixes[i].Length).Trim();
+                        changed = true;
+                    }
+                }
+            }
+            if (s.Equals("New Tab", StringComparison.OrdinalIgnoreCase) ||
+                s.Equals("Google Chrome", StringComparison.OrdinalIgnoreCase) ||
+                s.Equals("Microsoft Edge", StringComparison.OrdinalIgnoreCase) ||
+                s.Equals("Mozilla Firefox", StringComparison.OrdinalIgnoreCase) ||
+                s.Equals("Spotify", StringComparison.OrdinalIgnoreCase) ||
+                s.Equals("Spotify Free", StringComparison.OrdinalIgnoreCase) ||
+                s.Equals("Spotify Premium", StringComparison.OrdinalIgnoreCase) ||
+                s.Equals("Windows Media Player", StringComparison.OrdinalIgnoreCase))
+                return "";
+            return s;
         }
 
         public static void NormalizeLookOffset(double dx, double dy, out double nx, out double ny)
@@ -228,15 +284,165 @@ namespace AgyPet
             return false;
         }
 
-        public static RgbColor BodyRgbAt(bool isDark, double x, double y)
+        // Prevents the hover-card song badge from twitching between the track title and empty/"Audio Playing"
+        // across soft musical beats or transient per-session peak drops while playback remains active.
+        public static string ResolveStableNowPlayingTrack(
+            bool isPlayingMusic,
+            string probedTrack,
+            DateTime nowUtc,
+            ref string cachedTrack,
+            ref DateTime lastTrackSeenUtc)
         {
-            double u = Math.Max(0.0, Math.Min(1.0, (x - 0.5) / 9.5));
-            double v = Math.Max(0.0, Math.Min(1.0, y / 8.5));
-            return isDark
-                ? DarkArchPixel(u, v, false, false, true, false)
-                : OfficialArchPixel(u, v, false, false, false);
+            if (!isPlayingMusic)
+            {
+                cachedTrack = "";
+                lastTrackSeenUtc = DateTime.MinValue;
+                return "";
+            }
+            if (!string.IsNullOrWhiteSpace(probedTrack))
+            {
+                cachedTrack = probedTrack.Trim();
+                lastTrackSeenUtc = nowUtc;
+                return cachedTrack;
+            }
+            if (!string.IsNullOrEmpty(cachedTrack))
+                return cachedTrack;
+            return "";
         }
 
+        public static string FormatQuotaScopeBadge(QuotaLimitScope scope)
+        {
+            switch (scope)
+            {
+                case QuotaLimitScope.FiveHour: return "5H";
+                case QuotaLimitScope.Weekly: return "WK";
+                case QuotaLimitScope.Both: return "5+W";
+                default: return "5H";
+            }
+        }
+
+        public static string FormatQuotaScopeLabel(QuotaLimitScope scope)
+        {
+            switch (scope)
+            {
+                case QuotaLimitScope.FiveHour: return "5-hour limit low";
+                case QuotaLimitScope.Weekly: return "Weekly limit low";
+                case QuotaLimitScope.Both: return "5-hour & weekly limits low";
+                default: return "Model quota low";
+            }
+        }
+
+        public static string FormatModelDisplayName(string rawModelId)
+        {
+            if (string.IsNullOrWhiteSpace(rawModelId)) return "";
+            string s = rawModelId.Trim();
+            string lower = s.ToLowerInvariant();
+            if (lower.Contains("hydrogen")) return "Gemini (High)";
+            if (lower.StartsWith("gemini-", StringComparison.Ordinal) || lower.StartsWith("claude-", StringComparison.Ordinal) || lower.StartsWith("gpt-", StringComparison.Ordinal))
+            {
+                string[] parts = s.Split('-');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    if (parts[i].Length > 0)
+                        parts[i] = char.ToUpperInvariant(parts[i][0]) + parts[i].Substring(1);
+                }
+                return string.Join(" ", parts);
+            }
+            return s;
+        }
+
+        public static bool ParseQuotaSignal(
+            string text,
+            out bool isExhausted,
+            out bool isLowQuota,
+            out QuotaLimitScope scope,
+            out string resetText)
+        {
+            isExhausted = false;
+            isLowQuota = false;
+            scope = QuotaLimitScope.None;
+            resetText = "";
+            if (string.IsNullOrWhiteSpace(text)) return false;
+
+            string low = text.ToLowerInvariant();
+            bool hasQuotaWord =
+                low.Contains("quota") || low.Contains("rate limit") || low.Contains("rate-limit") ||
+                low.Contains("usage limit") || low.Contains("resource_exhausted") || low.Contains("code 429") ||
+                low.Contains("credits") || low.Contains("approaching limit");
+            if (!hasQuotaWord) return false;
+
+            bool mentionsFiveHour =
+                low.Contains("5 hour") || low.Contains("5-hour") || low.Contains("5hr") || low.Contains("5h ");
+            bool mentionsWeekly =
+                low.Contains("weekly") || low.Contains("7-day") || low.Contains("7 day") || low.Contains("this week");
+            if (mentionsFiveHour && mentionsWeekly) scope = QuotaLimitScope.Both;
+            else if (mentionsWeekly) scope = QuotaLimitScope.Weekly;
+            else if (mentionsFiveHour) scope = QuotaLimitScope.FiveHour;
+
+            if (low.Contains("resource_exhausted") || low.Contains("code 429") ||
+                low.Contains("quota reached") || low.Contains("quota exceeded") ||
+                low.Contains("limit reached") || low.Contains("limit exceeded") ||
+                low.Contains("out of credits") || low.Contains("exhausted"))
+            {
+                isExhausted = true;
+            }
+            else if (low.Contains("low") || low.Contains("approaching") || low.Contains("remaining") || low.Contains("running out"))
+            {
+                isLowQuota = true;
+            }
+
+            resetText = ExtractResetWindowText(text);
+            return isExhausted || isLowQuota;
+        }
+
+        public static string ExtractResetWindowText(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return "";
+            string[] markers = { "resets in ", "reset in ", "try again in ", "resets at ", "reset at ", "available at ", "resets on " };
+            string low = text.ToLowerInvariant();
+            for (int i = 0; i < markers.Length; i++)
+            {
+                int idx = low.IndexOf(markers[i], StringComparison.Ordinal);
+                if (idx < 0) continue;
+                int end = idx;
+                while (end < text.Length && end - idx < 42 && text[end] != '.' && text[end] != '\n' && text[end] != '\r' && text[end] != ';' && text[end] != ')')
+                    end++;
+                string raw = text.Substring(idx, end - idx).Trim();
+                if (raw.Length > 0)
+                    return char.ToUpperInvariant(raw[0]) + raw.Substring(1);
+            }
+            return "";
+        }
+
+        public static RgbColor BodyRgbAt(bool isDark, double x, double y)
+        {
+            return BodyRgbAt(isDark ? DarkSkin : ClassicSkin, x, y);
+        }
+
+        public static RgbColor BodyRgbAt(string skin, double x, double y)
+        {
+            string norm = NormalizeSkin(skin);
+            double u = Math.Max(0.0, Math.Min(1.0, (x - 0.5) / 9.5));
+            double v = Math.Max(0.0, Math.Min(1.0, y / 8.5));
+            if (norm == DarkSkin) return DarkArchPixel(u, v, false, false, true, false);
+            if (norm == LightSkin) return LightArchPixel(u, v, false, false, true, false);
+            return OfficialArchPixel(u, v, false, false, false);
+        }
+
+        static double GaussRot(double x, double y, double cx, double cy, double rx, double ry, double deg, double sigma)
+        {
+            double rad = deg * (Math.PI / 180.0);
+            double dx = x - cx, dy = y - cy;
+            double ca = Math.Cos(rad), sa = Math.Sin(rad);
+            double lx = dx * ca + dy * sa;
+            double ly = -dx * sa + dy * ca;
+            double ex = Math.Sqrt(rx * rx * 0.5184 + sigma * sigma * 1.3225);
+            double ey = Math.Sqrt(ry * ry * 0.5184 + sigma * sigma * 1.3225);
+            double d2 = (lx * lx) / (ex * ex) + (ly * ly) / (ey * ey);
+            return Math.Exp(-0.5 * d2);
+        }
+
+        // Restore exact vivid Classic Antigravity gradient field
         public static RgbColor OfficialArchPixel(double u, double v, bool compact, bool topEdge, bool innerArch)
         {
             if (compact) v = Math.Max(0.04, Math.Min(0.96, (v - 0.16) / 0.68));
@@ -263,6 +469,13 @@ namespace AgyPet
             if (topEdge && u < 0.60) c = ShiftLight(c, 0.08);
             else if (innerArch) c = ShiftLight(c, -0.14);
             return c;
+        }
+
+        // Exact luminance-inverted Light Remake mirroring DarkArchPixel
+        public static RgbColor LightArchPixel(double u, double v, bool compact, bool topEdge, bool sideEdge, bool bottomEdge)
+        {
+            RgbColor d = DarkArchPixel(u, v, compact, topEdge, sideEdge, bottomEdge);
+            return new RgbColor((byte)(255 - d.R), (byte)(255 - d.G), (byte)(255 - d.B));
         }
 
         public static RgbColor DarkArchPixel(double u, double v, bool compact, bool topEdge, bool sideEdge, bool bottomEdge)

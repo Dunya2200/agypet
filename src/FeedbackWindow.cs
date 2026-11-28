@@ -36,7 +36,23 @@ namespace AgyPet
 
         FeedbackWindow(string skin, string size)
         {
+            string norm = Mascot.NormalizeSkin(skin);
+            bool isLight = norm == Mascot.LightSkin;
+            bool isClassic = norm == Mascot.ClassicSkin;
             diagnosticSummary = string.Format("Skin: {0} | Size: {1} | OS: {2}", skin, size, Environment.OSVersion.VersionString);
+
+            Brush cardBg = isLight
+                ? BrushHex(0xF8, 0xFA, 0xFC)
+                : (isClassic
+                    ? (Brush)new LinearGradientBrush(Color.FromRgb(0x16, 0x20, 0x35), Color.FromRgb(0x1B, 0x16, 0x26), 45)
+                    : BrushHex(0x1B, 0x1E, 0x26));
+            Brush borderBrush = new SolidColorBrush(isLight ? Color.FromArgb(0x28, 0x20, 0x21, 0x24) : Color.FromArgb(0x34, 0xF5, 0xF7, 0xFC));
+            Brush inkPrimary = isLight ? BrushHex(0x20, 0x21, 0x24) : BrushHex(0xF8, 0xFA, 0xFC);
+            Brush inkSecondary = isLight ? BrushHex(0x4B, 0x55, 0x63) : BrushHex(0xCB, 0xD5, 0xE1);
+            Brush inkMuted = isLight ? BrushHex(0x64, 0x74, 0x8B) : BrushHex(0x94, 0xA3, 0xB8);
+            Brush inputBg = isLight ? BrushHex(0xEE, 0xF2, 0xF7) : BrushHex(0x12, 0x14, 0x1A);
+            Brush btnSecBg = isLight ? BrushHex(0xE4, 0xEA, 0xF2) : BrushHex(0x25, 0x29, 0x34);
+            Brush accentBtnBg = norm == Mascot.DarkSkin ? BrushHex(0x3F, 0x3F, 0x46) : BrushHex(0x2E, 0x69, 0xE8);
 
             Title = "AgyPet Feedback";
             Width = 420;
@@ -50,8 +66,8 @@ namespace AgyPet
 
             var outer = new Border
             {
-                Background = BrushHex(0x1B, 0x1E, 0x26),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 0xF5, 0xF7, 0xFC)),
+                Background = cardBg,
+                BorderBrush = borderBrush,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(18),
                 Padding = new Thickness(20, 18, 20, 18),
@@ -68,7 +84,7 @@ namespace AgyPet
                 Content = "×",
                 Width = 26,
                 Height = 26,
-                Foreground = BrushHex(0x94, 0xA3, 0xB8),
+                Foreground = inkMuted,
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 FontSize = 16,
@@ -84,7 +100,7 @@ namespace AgyPet
             titleStack.Children.Add(new TextBlock
             {
                 Text = "Send Feedback",
-                Foreground = BrushHex(0xF8, 0xFA, 0xFC),
+                Foreground = inkPrimary,
                 FontSize = 16,
                 FontWeight = FontWeights.Bold,
                 FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
@@ -92,7 +108,7 @@ namespace AgyPet
             titleStack.Children.Add(new TextBlock
             {
                 Text = "Ideas, reaction requests, or bugs for AgyPet",
-                Foreground = BrushHex(0x94, 0xA3, 0xB8),
+                Foreground = inkMuted,
                 FontSize = 12,
                 Margin = new Thickness(0, 2, 0, 0),
                 FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
@@ -104,7 +120,7 @@ namespace AgyPet
             stack.Children.Add(new TextBlock
             {
                 Text = "Category",
-                Foreground = BrushHex(0xCB, 0xD5, 0xE1),
+                Foreground = inkSecondary,
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 5),
@@ -130,7 +146,7 @@ namespace AgyPet
             stack.Children.Add(new TextBlock
             {
                 Text = "Message",
-                Foreground = BrushHex(0xCB, 0xD5, 0xE1),
+                Foreground = inkSecondary,
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 5),
@@ -143,10 +159,10 @@ namespace AgyPet
                 AcceptsReturn = true,
                 TextWrapping = TextWrapping.Wrap,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Background = BrushHex(0x12, 0x14, 0x1A),
-                Foreground = BrushHex(0xF1, 0xF3, 0xF7),
-                CaretBrush = BrushHex(0xF1, 0xF3, 0xF7),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0x1C, 0xF5, 0xF7, 0xFC)),
+                Background = inputBg,
+                Foreground = inkPrimary,
+                CaretBrush = inkPrimary,
+                BorderBrush = borderBrush,
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(10, 8, 10, 8),
                 FontSize = 13,
@@ -158,7 +174,7 @@ namespace AgyPet
             stack.Children.Add(new TextBlock
             {
                 Text = diagnosticSummary,
-                Foreground = BrushHex(0x64, 0x74, 0x8B),
+                Foreground = inkMuted,
                 FontSize = 11,
                 Margin = new Thickness(0, 7, 0, 12),
                 FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
@@ -172,9 +188,9 @@ namespace AgyPet
                 Content = "Copy & Visit yassinr.me",
                 Padding = new Thickness(12, 7, 12, 7),
                 Margin = new Thickness(0, 0, 8, 0),
-                Background = BrushHex(0x25, 0x29, 0x34),
-                Foreground = BrushHex(0xAD, 0xB4, 0xC2),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0x1C, 0xF5, 0xF7, 0xFC)),
+                Background = btnSecBg,
+                Foreground = inkSecondary,
+                BorderBrush = borderBrush,
                 BorderThickness = new Thickness(1),
                 FontSize = 12.5,
                 FontWeight = FontWeights.SemiBold,
@@ -187,8 +203,8 @@ namespace AgyPet
             {
                 Content = "Submit via GitHub",
                 Padding = new Thickness(14, 7, 14, 7),
-                Background = BrushHex(0x2E, 0x69, 0xE8),
-                Foreground = BrushHex(0xF1, 0xF3, 0xF7),
+                Background = accentBtnBg,
+                Foreground = BrushHex(0xF8, 0xFA, 0xFC),
                 BorderThickness = new Thickness(0),
                 FontSize = 12.5,
                 FontWeight = FontWeights.SemiBold,

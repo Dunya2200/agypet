@@ -170,7 +170,7 @@ namespace AgyPet.CrossTests
                 AssertTrue(!MascotCore.UpdateMusicPlaybackState(1.0f, false, t0, ref first, ref last, ref playing), "Needs sustained playback");
                 AssertTrue(MascotCore.UpdateMusicPlaybackState(1.0f, false, t0.AddMilliseconds(400), ref first, ref last, ref playing), "Sustained playback turns headphones on");
 
-                foreach (string skin in new[] { MascotView.ClassicSkin, MascotView.DarkSkin })
+                foreach (string skin in new[] { MascotView.ClassicSkin, MascotView.DarkSkin, MascotView.LightSkin })
                 {
                     var mv = new MascotView(4.2, skin) { Mood = MascotMood.Idle, ShowHeadphones = true, IsPlayingMusic = false };
                     mv.Snap(1);
@@ -181,7 +181,16 @@ namespace AgyPet.CrossTests
                     mv.Snap(2);
                     AssertTrue(mv.GearLayer.Children.Count > baseGear, skin + ": headphones should render on gear layer");
                     AssertTrue(mv.AirLayer.Children.Count > baseAir, skin + ": music notes should render on air layer");
+
+                    mv.Mood = MascotMood.Working;
+                    mv.Snap(3);
+                    AssertTrue(mv.GearLayer.Children.Count > baseGear, skin + ": headphones stay on Working");
+                    AssertTrue(!MascotCore.ShouldShowMusicNotes(MascotMood.Working, false), skin + ": notes hidden when Working");
                 }
+
+                AssertEq("Chill Mix", PlatformWindowTracker.ExtractPactlMediaName("Sink Input #4\n\tCorked: no\n\tMute: no\n\tProperties:\n\t\tmedia.name = \"Chill Mix - YouTube\""));
+                AssertEq("light", MascotCore.NormalizeSkin("white"));
+                AssertTrue(PetTheme.ForSkin(MascotCore.LightSkin) != PetTheme.ForSkin(MascotCore.DarkSkin), "Distinct Light palette");
             });
 
             Run("Clicking/petting squishes MascotView around bottom-center feet without moving legs", () =>
@@ -232,6 +241,40 @@ namespace AgyPet.CrossTests
 
                 AssertTrue(PlatformWindowTracker.IsMacShellWindow("Finder", ""), "macOS Finder desktop background ignored");
                 AssertTrue(!PlatformWindowTracker.IsMacShellWindow("Finder", "Downloads"), "macOS Finder window allowed");
+            });
+
+            Run("Audio track stabilization and LowUsage / QuotaExhausted render cleanly across all skins", () =>
+            {
+                string cached = "";
+                DateTime seen = DateTime.MinValue;
+                DateTime t0 = DateTime.UtcNow;
+                AssertEq("Track A", MascotCore.ResolveStableNowPlayingTrack(true, "Track A", t0, ref cached, ref seen));
+                AssertEq("Track A", MascotCore.ResolveStableNowPlayingTrack(true, "", t0.AddMilliseconds(250), ref cached, ref seen));
+                AssertEq("", MascotCore.ResolveStableNowPlayingTrack(false, "", t0.AddSeconds(3), ref cached, ref seen));
+
+                bool ex, low;
+                QuotaLimitScope sc;
+                string reset;
+                AssertTrue(MascotCore.ParseQuotaSignal("Weekly limit reached (code 429). Resets at 5:00 PM.", out ex, out low, out sc, out reset), "Cross quota parse");
+                AssertTrue(ex && sc == QuotaLimitScope.Weekly && reset == "Resets at 5:00 PM", "Cross quota fields match");
+
+                foreach (string skin in new[] { MascotView.ClassicSkin, MascotView.DarkSkin, MascotView.LightSkin })
+                {
+                    var lv = new MascotView(4.2, skin) { Mood = MascotMood.LowUsage, LimitScope = QuotaLimitScope.FiveHour };
+                    lv.Snap(2);
+                    AssertTrue(lv.AirLayer.Children.Count > 10, skin + ": Cross LowUsage draws visuals");
+
+                    var qv = new MascotView(4.2, skin) { Mood = MascotMood.QuotaExhausted, LimitScope = QuotaLimitScope.Both };
+                    qv.Snap(2);
+                    AssertTrue(qv.AirLayer.Children.Count > 10 && qv.RecoilTransform.ScaleY < 1.0, skin + ": Cross QuotaExhausted draws visuals & slump");
+                    AssertTrue(PetTheme.DotBrushForMood(MascotMood.QuotaExhausted, skin) != null, skin + ": Cross DotBrushForMood supports QuotaExhausted");
+
+                    var wLow = new MascotView(4.2, skin) { Mood = MascotMood.Working, IsLowUsage = true };
+                    wLow.Snap(2);
+                    var wNorm = new MascotView(4.2, skin) { Mood = MascotMood.Working, IsLowUsage = false };
+                    wNorm.Snap(2);
+                    AssertTrue(wLow.AirLayer.Children.Count == wNorm.AirLayer.Children.Count + 2, skin + ": Cross IsLowUsage adds temple sweat drop on Working");
+                }
             });
 
             Console.WriteLine("Cross tests complete: " + passed + " passed, " + failed + " failed.");
