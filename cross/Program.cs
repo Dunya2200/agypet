@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
@@ -16,8 +17,14 @@ namespace AgyPet
         PetWindow mainWin;
         TrayMenu trayMenu;
 
+        public CrossApp()
+        {
+            Name = "AgyPet";
+        }
+
         public override void Initialize()
         {
+            Name = "AgyPet";
             Styles.Add(new FluentTheme());
             RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
         }
@@ -84,7 +91,25 @@ namespace AgyPet
 
         public static void ReleaseSingleInstance()
         {
-            try { if (singleInstance != null) singleInstance.ReleaseMutex(); } catch { }
+            if (singleInstance != null)
+            {
+                try { singleInstance.ReleaseMutex(); } catch { }
+                try { singleInstance.Dispose(); } catch { }
+                singleInstance = null;
+            }
+        }
+
+        public static void RestartApplication()
+        {
+            try
+            {
+                string exe = Environment.ProcessPath ?? (Process.GetCurrentProcess().MainModule != null ? Process.GetCurrentProcess().MainModule.FileName : "");
+                ReleaseSingleInstance();
+                if (!string.IsNullOrEmpty(exe))
+                    Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+            }
+            catch { }
+            ShutdownApplication();
         }
 
         public static void ShutdownApplication()

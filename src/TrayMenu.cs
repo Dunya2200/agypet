@@ -22,6 +22,7 @@ namespace AgyPet
         ToolStripMenuItem hideInactiveItem;
         ToolStripMenuItem hideMinimizedItem;
         ToolStripMenuItem hideFullscreenItem;
+        ToolStripMenuItem progressBubbleItem;
         TrackBar traySizeTrack;
         Label traySizeLabel;
         Panel traySizePanel;
@@ -93,6 +94,8 @@ namespace AgyPet
                 pinAboveTaskbarItem.Checked = settings.PinAboveTaskbar;
             if (lockPositionItem != null)
                 lockPositionItem.Checked = settings.LockPosition;
+            if (progressBubbleItem != null)
+                progressBubbleItem.Checked = settings.ShowProgressBubble;
             if (headphonesItem != null)
                 headphonesItem.Checked = settings.Headphones;
             if (skinClassicItem != null) skinClassicItem.Checked = settings.Skin == Mascot.ClassicSkin;
@@ -269,6 +272,8 @@ namespace AgyPet
             sizeMenu.DropDownItems.Add(new ToolStripControlHost(traySizePanel));
             sizeMenu.DropDownItems.Add("Reset Default (100% · 4.2 px)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplyPixelSize(PetSettings.DefaultPixelSize, true))));
             menu.Items.Add(sizeMenu);
+            progressBubbleItem = new ToolStripMenuItem("Show Progress Chat Bubble", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetShowProgressBubble(!settings.ShowProgressBubble))));
+            menu.Items.Add(progressBubbleItem);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Reset Position", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(window.ResetPosition)));
             updateItem = new ToolStripMenuItem("Check for Updates", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => { if (updater != null) updater.CheckNow(); })));
@@ -280,6 +285,7 @@ namespace AgyPet
             menu.Items.Add("GitHub: yvs1n/agypet", null, (s, e) => PetWindow.OpenUrl("https://github.com/yvs1n/agypet"));
             menu.Items.Add("For Antigravity, built with Antigravity", null, (s, e) => PetWindow.OpenUrl("https://antigravity.google"));
             menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Restart AgyPet", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(Program.RestartApplication)));
             menu.Items.Add("Quit AgyPet", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => System.Windows.Application.Current.Shutdown())));
             return menu;
         }

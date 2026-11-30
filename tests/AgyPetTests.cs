@@ -831,6 +831,42 @@ namespace AgyPet.Tests
                 double lx0 = System.Windows.Controls.Canvas.GetLeft(eyeLeft.GearLayer.Children[6]);
                 double rx0 = System.Windows.Controls.Canvas.GetLeft(eyeRight.GearLayer.Children[6]);
                 AssertTrue(rx0 > lx0 + 0.1, "LowUsage eyes should track cursor LookAt horizontally");
+
+                // Sleeping + music only renders left note (Zzz + 5 left-note rects; no right note overlap)
+                var sleepNoMusic = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.Sleeping, ShowHeadphones = true, IsPlayingMusic = false };
+                sleepNoMusic.Snap(25);
+                var sleepMusic = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.Sleeping, ShowHeadphones = true, IsPlayingMusic = true };
+                sleepMusic.Snap(25);
+                AssertEq(sleepNoMusic.AirLayer.Children.Count + 5, sleepMusic.AirLayer.Children.Count);
+
+                // Progress bubble estimation & significant milestone gating + settings default
+                AssertTrue(new PetSettings().ShowProgressBubble, "ShowProgressBubble should default to true");
+                AssertTrue(ActivityMonitor.IsSignificantChecklistStep(1, 3, "Inspect setup"), "1/3 step is significant (>= 25%)");
+                AssertTrue(!ActivityMonitor.IsSignificantChecklistStep(1, 10, "Open file"), "Minor 1/10 read step should stay quiet");
+                AssertTrue(ActivityMonitor.IsSignificantChecklistStep(1, 10, "Implement auth middleware"), "Major keyword step in 10-step list should trigger bubble");
+
+                var estSmall = new ActivityMonitor.TranscriptInfo { HasTurnActivity = true, TurnToolCount = 1, Mood = MascotMood.Reading };
+                ActivityMonitor.ApplyEstimatedTurnProgress(estSmall);
+                AssertTrue(estSmall.IsEstimatedProgress && !estSmall.IsSignificantMilestone, "Small estimated read must not pop bubble");
+
+                var estBig = new ActivityMonitor.TranscriptInfo { HasTurnActivity = true, TurnToolCount = 4, TurnHasEdits = true, Mood = MascotMood.Working };
+                ActivityMonitor.ApplyEstimatedTurnProgress(estBig);
+                AssertTrue(estBig.IsEstimatedProgress && estBig.IsSignificantMilestone, "Major edit milestone estimation triggers bubble");
+
+                string bh, bb, bk;
+                AssertTrue(PetWindow.BuildProgressBubbleContent(new ActivitySnapshot
+                {
+                    SessionId = "s1",
+                    HasProgress = true,
+                    IsSignificantMilestone = true,
+                    StepsDone = 1,
+                    StepsTotal = 3,
+                    PercentDone = 33,
+                    PercentLeft = 67,
+                    LastCompletedStepTitle = "Build API",
+                    CurrentStepTitle = "Write tests",
+                }, out bh, out bb, out bk), "1/3 checklist builds progress bubble copy");
+                AssertTrue(bh.Contains("1/3") && bb.Contains("Done: Build API") && bb.Contains("Next: Write tests"), "Bubble includes done & remaining info");
             });
 
             Console.WriteLine("Tests complete: " + passed + " passed, " + failed + " failed.");

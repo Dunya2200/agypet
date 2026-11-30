@@ -37,11 +37,38 @@ namespace AgyPet
             app.Exit += (s, e) =>
             {
                 tray.Dispose();
-                try { singleInstance.ReleaseMutex(); } catch { }
+                ReleaseSingleInstance();
             };
 
             window.Show();
             app.Run();
+        }
+
+        public static void ReleaseSingleInstance()
+        {
+            if (singleInstance != null)
+            {
+                try { singleInstance.ReleaseMutex(); } catch { }
+                try { singleInstance.Dispose(); } catch { }
+                singleInstance = null;
+            }
+        }
+
+        public static void RestartApplication()
+        {
+            try
+            {
+                string exe = Process.GetCurrentProcess().MainModule != null ? Process.GetCurrentProcess().MainModule.FileName : "";
+                ReleaseSingleInstance();
+                if (!string.IsNullOrEmpty(exe))
+                    Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+            }
+            catch { }
+            try
+            {
+                if (Application.Current != null) Application.Current.Shutdown();
+            }
+            catch { }
         }
     }
 }

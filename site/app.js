@@ -275,7 +275,7 @@
     const wiggles = mood === 'Alert' || mood === 'Question' || mood === 'Error';
     const bobY = baseBob;
     const danceShift = dancing ? (hopStep === 0 ? -0.18 * px : (hopStep === 2 ? 0.18 * px : 0)) : 0;
-    const wigX = hurt && hurtT >= 4 ? ((hurtT % 2 === 0 ? -0.28 : 0.28) * px)
+    const wigX = hurt && hurtT >= 5 ? ((hurtT % 2 === 0 ? -0.26 : 0.26) * px)
       : (mood === 'Error' && tick % 6 < 2) ? ((tick % 2 === 0 ? -0.4 : 0.4) * px)
       : (wiggles && tick % 12 < 4 ? (tick % 2 === 0 ? -px * 0.4 : px * 0.4) : danceShift);
 
@@ -314,16 +314,24 @@
     const armRaisedR = bodyColorAt(safeSkin, 9.0, 3.7);
 
     ctx.save();
-    if (hurt && hurtT >= 4) {
-      const cx = (ox + 5.5 * px) * dpr, cy = (oy + 9.0 * px) * dpr;
-      ctx.translate(cx, cy);
-      ctx.scale(1.05, 0.93);
-      ctx.translate(-cx, -cy);
-    } else if (pressed && pressT >= 2) {
-      const cx = (ox + 5.5 * px) * dpr, cy = (oy + 9.0 * px) * dpr;
-      ctx.translate(cx, cy);
-      ctx.scale(1.06, 0.90);
-      ctx.translate(-cx, -cy);
+    if (hurt) {
+      const sx = hurtT >= 6 ? 1.07 : (hurtT >= 4 ? 0.98 : (hurtT >= 2 ? 1.02 : 1.0));
+      const sy = hurtT >= 6 ? 0.90 : (hurtT >= 4 ? 1.03 : (hurtT >= 2 ? 0.98 : 1.0));
+      if (sx !== 1 || sy !== 1) {
+        const cx = (ox + 5.5 * px) * dpr, cy = (oy + 9.0 * px) * dpr;
+        ctx.translate(cx, cy);
+        ctx.scale(sx, sy);
+        ctx.translate(-cx, -cy);
+      }
+    } else if (pressed) {
+      const sx = pressT >= 5 ? 1.07 : (pressT === 4 ? 0.97 : (pressT >= 2 ? 1.02 : 1.0));
+      const sy = pressT >= 5 ? 0.89 : (pressT === 4 ? 1.05 : (pressT >= 2 ? 0.98 : 1.0));
+      if (sx !== 1 || sy !== 1) {
+        const cx = (ox + 5.5 * px) * dpr, cy = (oy + 9.0 * px) * dpr;
+        ctx.translate(cx, cy);
+        ctx.scale(sx, sy);
+        ctx.translate(-cx, -cy);
+      }
     } else if (mood === 'QuotaExhausted') {
       const cx = (ox + 5.5 * px) * dpr, cy = (oy + 9.0 * px) * dpr;
       ctx.translate(cx, cy);
@@ -706,9 +714,9 @@
           if (drawMouth && !compact) dot(eyeMain, 5.15 + eyeShiftX, mouthY, 0.72, 0.25);
           const drop = tick % 12;
           if (drop < 9) {
-            const sy = (compact ? 2.95 : 2.0) + drop * 0.14;
-            dot(isMono ? mWhite : '#38BDF8', 7.65, sy, 0.38, 0.58, false);
-            dot(isMono ? mSilver : '#E2E8F0', 7.65, sy - 0.18, 0.38, 0.25, false);
+            const sy = (compact ? 3.25 : 2.15) + drop * 0.14;
+            dot(isMono ? mWhite : '#38BDF8', 7.45, sy, 0.36, 0.52, false);
+            dot(isMono ? mSilver : '#E2E8F0', 7.45, sy - 0.16, 0.36, 0.22, false);
           }
         };
         if (mood === 'LowUsage') {
@@ -787,9 +795,9 @@
       if (mood !== 'Speaking' && !compact) dot(eyeMain, 5.15 + eyeShiftX, mouthY, 0.72, 0.25);
       const drop = tick % 12;
       if (drop < 9) {
-        const sy = (compact ? 2.95 : 2.0) + drop * 0.14;
-        dot(isMono ? mWhite : '#38BDF8', 7.65, sy, 0.38, 0.58, false);
-        dot(isMono ? mSilver : '#E2E8F0', 7.65, sy - 0.18, 0.38, 0.25, false);
+        const sy = (compact ? 3.25 : 2.15) + drop * 0.14;
+        dot(isMono ? mWhite : '#38BDF8', 7.45, sy, 0.36, 0.52, false);
+        dot(isMono ? mSilver : '#E2E8F0', 7.45, sy - 0.16, 0.36, 0.22, false);
       }
     }
 
@@ -817,19 +825,18 @@
         const lift2 = (t2 <= 3 ? t2 : 6 - t2) * liftScale;
         const c1 = isMono ? mWhite : '#38BDF8';
         const c2 = isMono ? mSilver : '#F8C618';
-        const lx = compact ? 0.4 : 0.2;
-        const ly = (compact ? 1.15 : -0.3) - lift1;
+        const lx = compact ? -0.95 : -0.45;
+        const ly = (compact ? 0.70 : -0.50) - lift1;
         dot(c1, lx, ly, 1.75, 0.38, false);
         dot(c1, lx, ly + 0.38, 0.38, 0.95, false);
         dot(c1, lx + 1.37, ly + 0.38, 0.38, 0.95, false);
         dot(c1, lx - 0.32, ly + 1.1, 0.72, 0.46, false);
         dot(c1, lx + 1.05, ly + 1.1, 0.72, 0.46, false);
-        const drawEighthNote = (fill, x, y) => {
-          dot(fill, x, y, 0.38, 1.25, false);
-          dot(fill, x + 0.38, y, 0.55, 0.4, false);
-          dot(fill, x - 0.32, y + 1.0, 0.72, 0.46, false);
-        };
-        drawEighthNote(c2, compact ? 9.4 : 9.5, (compact ? 0.95 : -0.5) - lift2);
+        if (!compact) {
+          dot(c2, 9.9, -0.70 - lift2, 0.38, 1.25, false);
+          dot(c2, 9.9 + 0.38, -0.70 - lift2, 0.55, 0.4, false);
+          dot(c2, 9.9 - 0.32, -0.70 - lift2 + 1.0, 0.72, 0.46, false);
+        }
       }
     }
 
@@ -837,17 +844,24 @@
       const ey = compact ? 3.85 : 3.05;
       dot(eyeMain, 3.65, ey, 0.4, 0.35); dot(eyeMain, 4.05, ey + 0.32, 0.45, 0.35); dot(eyeMain, 3.65, ey + 0.64, 0.4, 0.35);
       dot(eyeMain, 6.75, ey, 0.4, 0.35); dot(eyeMain, 6.3, ey + 0.32, 0.45, 0.35); dot(eyeMain, 6.75, ey + 0.64, 0.4, 0.35);
+      if (hurtT >= 4) {
+        const markCol = isDark ? '#F4F4F5' : (isLight ? '#202124' : '#F59E0B');
+        const ay = compact ? 0.0 : -1.9;
+        dot(markCol, 5.2, ay, 0.6, 1.15, false);
+        dot(markCol, 5.2, ay + 1.35, 0.6, 0.48, false);
+      }
     } else if (pressed) {
-      const dy = (4 - Math.min(4, pressT)) * 0.22;
-      const heartCol = isDark ? '#F4F4F5' : (isLight ? '#FC413D' : '#FFF6D6');
-      const sparkCol = isDark ? '#A1A1AA' : (isLight ? '#202124' : '#F8C618');
-      dot(heartCol, 1.15, -1.05 - dy, 0.5, 0.45, false);
-      dot(heartCol, 1.95, -1.05 - dy, 0.5, 0.45, false);
-      dot(heartCol, 1.15, -0.60 - dy, 1.3, 0.45, false);
-      dot(heartCol, 1.55, -0.15 - dy, 0.5, 0.4, false);
-
-      dot(sparkCol, 8.95, -1.15 - dy, 0.4, 1.1, false);
-      dot(sparkCol, 8.60, -0.80 - dy, 1.1, 0.4, false);
+      const dy = (6 - Math.min(6, pressT)) * 0.16;
+      const leftStar = isDark ? '#F4F4F5' : (isLight ? '#202124' : '#FFF6D6');
+      const rightStar = isDark ? '#A1A1AA' : (isLight ? '#5E5E55' : '#38BDF8');
+      dot(leftStar, 0.75, -1.55 - dy, 0.38, 1.08, false);
+      dot(leftStar, 0.40, -1.20 - dy, 1.08, 0.38, false);
+      dot(rightStar, 9.75, -1.65 - dy, 0.38, 1.08, false);
+      dot(rightStar, 9.40, -1.30 - dy, 1.08, 0.38, false);
+      if (pressT >= 4) {
+        dot(isMono ? mSilver : '#F8C618', 1.65, -0.45 - dy * 0.5, 0.35, 0.35, false);
+        dot(isMono ? mWhite : '#FFF6D6', 8.85, -0.55 - dy * 0.5, 0.35, 0.35, false);
+      }
     }
 
     ctx.restore();
@@ -1395,7 +1409,7 @@
       clickStreak = 0;
       pressTicks = 0;
       danceTicks = 0;
-      hurtTicks = 6;
+      hurtTicks = 8;
       if (chatStatus) chatStatus.textContent = 'Woke up (annoyed poke)';
       showSimToast('Woke up from nap!');
       renderAllOnce();
@@ -1414,12 +1428,12 @@
         showSimToast('Dancing!');
       } else {
         danceTicks = 0;
-        hurtTicks = 6;
+        hurtTicks = 8;
       }
     } else {
       hurtTicks = 0;
-      pressTicks = 4;
-      if (heroMood === 'Idle' && clickStreak === 1) showSimToast('Petting Agy (click 3× to dance)', 1800);
+      pressTicks = 6;
+      if (heroMood === 'Idle' && clickStreak === 1) showSimToast('Tapping Agy (click 3× to dance)', 1800);
     }
     renderAllOnce();
   });
@@ -1729,7 +1743,10 @@
     requestAnimationFrame(frame);
   }
 
-  window.addEventListener('resize', computeStageTarget);
+  window.addEventListener('resize', () => {
+    posReady = false;
+    computeStageTarget();
+  });
   renderAllOnce();
   requestAnimationFrame(frame);
 

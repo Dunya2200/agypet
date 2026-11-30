@@ -113,8 +113,9 @@ namespace AgyPet.CrossTests
                 AssertTrue(PlatformWindowTracker.IsCliProcessName("antigravity-cli"), "antigravity-cli process");
                 AssertTrue(!PlatformWindowTracker.IsCliProcessName("Antigravity"), "Antigravity GUI is not CLI process");
 
-                AssertTrue(PetWindow.ShouldAllowRightClickContextMenu(true), "macOS keeps right-click context menu alongside menu bar icon");
+                AssertTrue(!PetWindow.ShouldAllowRightClickContextMenu(true), "macOS disables right-click context menu while keeping menu bar menu intact");
                 AssertTrue(PetWindow.ShouldAllowRightClickContextMenu(false), "Non-macOS keeps right-click context menu");
+                AssertEq("AgyPet", new CrossApp().Name);
 
                 AssertEq("bottom-center", PetSettings.DefaultMinimizedCornerFor(true));
                 AssertEq("top-right", PetSettings.DefaultMinimizedCornerFor(false));
@@ -187,6 +188,12 @@ namespace AgyPet.CrossTests
                     AssertTrue(mv.GearLayer.Children.Count > baseGear, skin + ": headphones stay on Working");
                     AssertTrue(!MascotCore.ShouldShowMusicNotes(MascotMood.Working, false), skin + ": notes hidden when Working");
                 }
+
+                var sleepNoMusic = new MascotView(4.2, MascotView.ClassicSkin) { Mood = MascotMood.Sleeping, ShowHeadphones = true, IsPlayingMusic = false };
+                sleepNoMusic.Snap(25);
+                var sleepMusic = new MascotView(4.2, MascotView.ClassicSkin) { Mood = MascotMood.Sleeping, ShowHeadphones = true, IsPlayingMusic = true };
+                sleepMusic.Snap(25);
+                AssertEq(sleepNoMusic.AirLayer.Children.Count + 5, sleepMusic.AirLayer.Children.Count);
 
                 AssertEq("Chill Mix", PlatformWindowTracker.ExtractPactlMediaName("Sink Input #4\n\tCorked: no\n\tMute: no\n\tProperties:\n\t\tmedia.name = \"Chill Mix - YouTube\""));
                 AssertEq("light", MascotCore.NormalizeSkin("white"));

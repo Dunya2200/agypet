@@ -146,7 +146,7 @@ namespace AgyPet
             if (Mood == MascotMood.Sleeping) return;
             pressTicks = 0;
             danceTicks = 0;
-            hurtTicks = 6;
+            hurtTicks = 8;
             Step(false);
         }
 
@@ -154,7 +154,7 @@ namespace AgyPet
         {
             if (Mood == MascotMood.Sleeping) return;
             hurtTicks = 0;
-            pressTicks = 4;
+            pressTicks = 6;
             Step(false);
         }
 
@@ -354,20 +354,24 @@ namespace AgyPet
             bool typing = mood == MascotMood.Working && tick % 90 < 72;
             double danceShift = dancing ? (hopStep == 0 ? -0.18 * px : hopStep == 2 ? 0.18 * px : 0) : 0;
             double errorShake = mood == MascotMood.Error && tick % 6 < 2 ? (tick % 2 == 0 ? -0.4 : 0.4) * px : 0;
-            double x = hurt && hurtTicks >= 4 ? ((hurtTicks % 2 == 0 ? -0.28 : 0.28) * px)
+            double x = hurt && hurtTicks >= 5 ? ((hurtTicks % 2 == 0 ? -0.26 : 0.26) * px)
                 : mood == MascotMood.Error ? errorShake
                 : (wiggles && tick % 12 < 4 ? (tick % 2 == 0 ? -px * 0.4 : px * 0.4) : danceShift);
             SetLeft(sprite, x);
 
-            if (hurt && hurtTicks >= 4)
+            if (hurt)
             {
-                recoilTransform.ScaleX = 1.05;
-                recoilTransform.ScaleY = 0.93;
+                if (hurtTicks >= 6) { recoilTransform.ScaleX = 1.07; recoilTransform.ScaleY = 0.90; }
+                else if (hurtTicks >= 4) { recoilTransform.ScaleX = 0.98; recoilTransform.ScaleY = 1.03; }
+                else if (hurtTicks >= 2) { recoilTransform.ScaleX = 1.02; recoilTransform.ScaleY = 0.98; }
+                else { recoilTransform.ScaleX = 1.0; recoilTransform.ScaleY = 1.0; }
             }
-            else if (pressed && pressTicks >= 2)
+            else if (pressed)
             {
-                recoilTransform.ScaleX = 1.06;
-                recoilTransform.ScaleY = 0.90;
+                if (pressTicks >= 5) { recoilTransform.ScaleX = 1.07; recoilTransform.ScaleY = 0.89; }
+                else if (pressTicks == 4) { recoilTransform.ScaleX = 0.97; recoilTransform.ScaleY = 1.05; }
+                else if (pressTicks >= 2) { recoilTransform.ScaleX = 1.02; recoilTransform.ScaleY = 0.98; }
+                else { recoilTransform.ScaleX = 1.0; recoilTransform.ScaleY = 1.0; }
             }
             else if (mood == MascotMood.QuotaExhausted)
             {
@@ -602,6 +606,14 @@ namespace AgyPet
             Dot(gear, EyePrimary, 6.75, ey, 0.4, 0.35);
             Dot(gear, EyePrimary, 6.3, ey + 0.32, 0.45, 0.35);
             Dot(gear, EyePrimary, 6.75, ey + 0.64, 0.4, 0.35);
+
+            if (hurtTicks >= 4)
+            {
+                IBrush mark = IsMono ? InkBright : Amber;
+                double ay = compact ? 0.0 : -1.9;
+                Dot(air, mark, 5.2, ay, 0.6, 1.15);
+                Dot(air, mark, 5.2, ay + 1.35, 0.6, 0.48);
+            }
         }
 
         void DrawShutEyes(double lx, double ly, double rx, double ry)
@@ -996,9 +1008,9 @@ namespace AgyPet
             if (drop < 9)
             {
                 double dy = drop * 0.14;
-                double sy = (compact ? 2.95 : 2.0) + dy;
-                Dot(air, IsMono ? InkBright : GlassLit, 7.65, sy, 0.38, 0.58);
-                Dot(air, IsMono ? InkMid : LightPaper, 7.65, sy - 0.18, 0.38, 0.25);
+                double sy = (compact ? 3.25 : 2.15) + dy;
+                Dot(air, IsMono ? InkBright : GlassLit, 7.45, sy, 0.36, 0.52);
+                Dot(air, IsMono ? InkMid : LightPaper, 7.45, sy - 0.16, 0.36, 0.22);
             }
         }
 
@@ -1131,16 +1143,18 @@ namespace AgyPet
 
         void DrawPressSparkle()
         {
-            double dy = (4 - Math.Min(4, pressTicks)) * 0.22;
-            IBrush heartCol = IsMono ? InkBright : Spark;
-            IBrush sparkCol = IsMono ? InkMid : AgyGoldBrush;
-            Dot(air, heartCol, 1.15, -1.05 - dy, 0.5, 0.45);
-            Dot(air, heartCol, 1.95, -1.05 - dy, 0.5, 0.45);
-            Dot(air, heartCol, 1.15, -0.60 - dy, 1.3, 0.45);
-            Dot(air, heartCol, 1.55, -0.15 - dy, 0.5, 0.4);
-
-            Dot(air, sparkCol, 8.95, -1.15 - dy, 0.4, 1.1);
-            Dot(air, sparkCol, 8.60, -0.80 - dy, 1.1, 0.4);
+            double dy = (6 - Math.Min(6, pressTicks)) * 0.16;
+            IBrush leftStar = IsMono ? InkBright : Spark;
+            IBrush rightStar = IsMono ? InkMid : GlassLit;
+            Dot(air, leftStar, 0.75, -1.55 - dy, 0.38, 1.08);
+            Dot(air, leftStar, 0.40, -1.20 - dy, 1.08, 0.38);
+            Dot(air, rightStar, 9.75, -1.65 - dy, 0.38, 1.08);
+            Dot(air, rightStar, 9.40, -1.30 - dy, 1.08, 0.38);
+            if (pressTicks >= 4)
+            {
+                Dot(air, IsMono ? InkMid : AgyGoldBrush, 1.65, -0.45 - dy * 0.5, 0.35, 0.35);
+                Dot(air, IsMono ? InkBright : SparkHot, 8.85, -0.55 - dy * 0.5, 0.35, 0.35);
+            }
         }
 
         void DrawEighthNote(Canvas layer, IBrush fill, double x, double y)
@@ -1192,15 +1206,16 @@ namespace AgyPet
             IBrush c1 = IsMono ? InkBright : GlassLit;
             IBrush c2 = IsMono ? InkMid : AgyGoldBrush;
 
-            double lx = compact ? -0.35 : 0.2;
-            double ly = (compact ? 0.95 : -0.3) - lift1;
+            double lx = compact ? -0.95 : -0.45;
+            double ly = (compact ? 0.70 : -0.50) - lift1;
             Dot(air, c1, lx, ly, 1.75, 0.38);
             Dot(air, c1, lx, ly + 0.38, 0.38, 0.95);
             Dot(air, c1, lx + 1.37, ly + 0.38, 0.38, 0.95);
             Dot(air, c1, lx - 0.32, ly + 1.1, 0.72, 0.46);
             Dot(air, c1, lx + 1.05, ly + 1.1, 0.72, 0.46);
 
-            DrawEighthNote(air, c2, compact ? 9.0 : 9.5, (compact ? 1.1 : -0.5) - lift2);
+            if (!compact)
+                DrawEighthNote(air, c2, 9.9, -0.70 - lift2);
         }
     }
 }

@@ -19,7 +19,7 @@ namespace AgyPet
         static readonly double[] TraySizeSteps = { 2.5, 3.2, 3.7, 4.2, 4.7, 5.2, 6.0, 7.0 };
         readonly List<NativeMenuItem> sizeStepItems = new List<NativeMenuItem>();
         readonly List<KeyValuePair<MascotMood, NativeMenuItem>> previewMoodItems = new List<KeyValuePair<MascotMood, NativeMenuItem>>();
-        NativeMenuItem pinAboveTaskbarItem, lockPosItem, hoverCardItem, startupItem, autoUpdateItem;
+        NativeMenuItem pinAboveTaskbarItem, lockPosItem, hoverCardItem, progressBubbleItem, startupItem, autoUpdateItem;
         NativeMenuItem hideInactiveItem, hideMinimizedItem, hideFullscreenItem, liveModeItem, resetItem, updateItem;
         NativeMenu cornerMenu, cliMenu, previewMenu;
         bool disposed;
@@ -139,6 +139,7 @@ namespace AgyPet
                 if (!settings.ShowHoverCard) window.HideHoverCard();
                 SyncChecks();
             });
+            progressBubbleItem = Check("Show Progress Chat Bubble", () => { window.SetShowProgressBubble(!settings.ShowProgressBubble); SyncChecks(); });
             startupItem = Check("Launch on Login", () =>
             {
                 settings.StartWithWindows = !settings.StartWithWindows;
@@ -151,6 +152,7 @@ namespace AgyPet
             autoUpdateItem = Check("Auto-Update from GitHub", () => { settings.AutoUpdate = !settings.AutoUpdate; settings.Save(); SyncChecks(); });
 
             menu.Add(hoverCardItem);
+            menu.Add(progressBubbleItem);
             menu.Add(startupItem);
             menu.Add(resetItem);
             menu.Add(autoUpdateItem);
@@ -176,6 +178,9 @@ namespace AgyPet
             menu.Add(new NativeMenuItem("Credits") { Menu = creditsMenu });
 
             menu.Add(new NativeMenuItemSeparator());
+            var restartItem = new NativeMenuItem("Restart AgyPet");
+            restartItem.Click += (s, e) => Program.RestartApplication();
+            menu.Add(restartItem);
             var quitItem = new NativeMenuItem("Quit AgyPet");
             quitItem.Click += (s, e) => Program.ShutdownApplication();
             menu.Add(quitItem);
@@ -233,6 +238,7 @@ namespace AgyPet
             hideMinimizedItem.IsChecked = settings.HideWhenMinimized;
             if (hideFullscreenItem != null) hideFullscreenItem.IsChecked = settings.HideInFullscreen;
             hoverCardItem.IsChecked = settings.ShowHoverCard;
+            if (progressBubbleItem != null) progressBubbleItem.IsChecked = settings.ShowProgressBubble;
             startupItem.IsChecked = settings.StartWithWindows;
             autoUpdateItem.IsChecked = settings.AutoUpdate;
             liveModeItem.IsChecked = !window.IsPreviewMode;

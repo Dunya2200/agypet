@@ -37,6 +37,18 @@ namespace AgyPet
         readonly TranslateTransform cardSlide = new TranslateTransform(0, 4);
         bool isHoverOpen;
 
+        readonly Window bubbleWindow;
+        readonly Border bubbleCard;
+        readonly TextBlock bubbleHeaderText = new TextBlock();
+        readonly TextBlock bubbleBodyText = new TextBlock();
+        readonly Border bubbleProgressFill = new Border();
+        readonly Border bubbleProgressTrack = new Border();
+        readonly DispatcherTimer bubbleHideTimer;
+        bool isBubbleOpen;
+        bool milestoneBaselineReady;
+        string lastMilestoneSignature = "";
+        int lastAccountSwitchedEpoch;
+
         // Skin-aware UI theme tokens (Classic = Antigravity mesh-glass, Dark = obsidian glass, Light = frosted alabaster)
         static readonly FontFamily UiFont = new FontFamily("Plus Jakarta Sans, Segoe UI Variable, Segoe UI");
         sealed class UiTheme
@@ -259,6 +271,67 @@ namespace AgyPet
             };
             hoverWindow.SizeChanged += (s, e) => { if (isHoverOpen) UpdateHoverPopupPosition(); };
 
+            bubbleHeaderText.FontSize = 10.5;
+            bubbleHeaderText.FontWeight = FontWeights.SemiBold;
+            bubbleHeaderText.FontFamily = UiFont;
+            bubbleHeaderText.TextWrapping = TextWrapping.Wrap;
+
+            bubbleBodyText.FontSize = 11.3;
+            bubbleBodyText.FontFamily = UiFont;
+            bubbleBodyText.TextWrapping = TextWrapping.Wrap;
+            bubbleBodyText.Margin = new Thickness(0, 4, 0, 0);
+
+            bubbleProgressFill.Height = 3.5;
+            bubbleProgressFill.CornerRadius = new CornerRadius(2);
+            bubbleProgressFill.HorizontalAlignment = HorizontalAlignment.Left;
+            bubbleProgressTrack.Height = 3.5;
+            bubbleProgressTrack.CornerRadius = new CornerRadius(2);
+            bubbleProgressTrack.Margin = new Thickness(0, 5, 0, 0);
+            bubbleProgressTrack.Child = bubbleProgressFill;
+
+            var bubbleStack = new StackPanel();
+            bubbleStack.Children.Add(bubbleHeaderText);
+            bubbleStack.Children.Add(bubbleProgressTrack);
+            bubbleStack.Children.Add(bubbleBodyText);
+
+            bubbleCard = new Border
+            {
+                MaxWidth = 248,
+                Background = initTheme.CardBg,
+                BorderBrush = initTheme.BorderStrong,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(10, 8, 10, 8),
+                Margin = new Thickness(4),
+                Child = bubbleStack,
+                Opacity = 0,
+                IsHitTestVisible = false,
+            };
+
+            bubbleWindow = new Window
+            {
+                Title = "AgyPet Progress Bubble",
+                WindowStyle = WindowStyle.None,
+                AllowsTransparency = true,
+                Background = Brushes.Transparent,
+                Topmost = true,
+                ShowInTaskbar = false,
+                ShowActivated = false,
+                IsHitTestVisible = false,
+                ResizeMode = ResizeMode.NoResize,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                Content = bubbleCard,
+            };
+            bubbleWindow.SourceInitialized += (s, e) =>
+            {
+                IntPtr bh = new WindowInteropHelper(bubbleWindow).Handle;
+                int ex = GetWindowLong(bh, GWL_EXSTYLE);
+                SetWindowLong(bh, GWL_EXSTYLE, ex | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT);
+            };
+            bubbleWindow.SizeChanged += (s, e) => { if (isBubbleOpen) UpdateBubblePopupPosition(); };
+            bubbleHideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5.5) };
+            bubbleHideTimer.Tick += (s, e) => { bubbleHideTimer.Stop(); CloseProgressBubble(); };
+
             RebuildMascot();
             AutomationProperties.SetName(stage, "AgyPet companion");
             AutomationProperties.SetName(hoverCard, "Active Antigravity sessions");
@@ -321,7 +394,9 @@ namespace AgyPet
             {
                 menuDismissTimer.Stop();
                 CloseHoverWindow();
+                CloseProgressBubble();
                 try { hoverWindow.Close(); } catch { }
+                try { bubbleWindow.Close(); } catch { }
                 if (selfHwndSource != null)
                 {
                     selfHwndSource.RemoveHook(OnWndProc);
@@ -574,6 +649,123 @@ namespace AgyPet
             SyncVisibility();
         }
 
+        public void SetShowProgressBubble(bool show)
+        {
+            settings.ShowProgressBubble = show;
+            settings.Save();
+            if (!show) CloseProgressBubble();
+        }
+
+        void CloseProgressBubble()
+        {
+            isBubbleOpen = false;
+            if (bubbleHideTimer != null) bubbleHideTimer.Stop();
+            if (bubbleWindow != null && bubbleWindow.IsVisible)
+                bubbleWindow.Hide();
+        }
+
+        void UpdateBubblePopupPosition()
+        {
+            if (bubbleWindow == null) return;
+            Rect work = SystemParameters.WorkArea;
+            double spriteW = 11.0 * ActivePixelSize;
+            double spriteH = 9.0 * ActivePixelSize;
+            double padX = StagePadX;
+            double padY = StagePadY;
+            if (mascot != null && mascot.IsLoaded)
+            {
+                try
+                {
+                    Point c = mascot.TransformToAncestor(this).Transform(new Point(mascot.Width * 0.5, 0));
+                    padX = c.X - spriteW * 0.5;
+                    padY = c.Y;
+                }
+                catch { }
+            }
+            bubbleCard.Measure(new Size(256, 200));
+            double bw = bubbleWindow.ActualWidth > 10 ? bubbleWindow.ActualWidth : Math.Max(140.0, bubbleCard.DesiredSize.Width + 8.0);
+            double bh = bubbleWindow.ActualHeight > 10 ? bubbleWindow.ActualHeight : Math.Max(48.0, bubbleCard.DesiredSize.Height + 8.0);
+            double desiredX = Left + padX + spriteW * 0.5 - bw * 0.5;
+            double x = Math.Max(work.Left + 4.0, Math.Min(work.Right - bw - 4.0, desiredX));
+            double y = Top + padY - bh - 6.0;
+            if (y < work.Top + 4.0) y = Top + padY + spriteH + 6.0;
+            bubbleWindow.Left = x;
+            bubbleWindow.Top = y;
+        }
+
+        internal static bool BuildProgressBubbleContent(ActivitySnapshot snap, out string header, out string body, out string milestoneKey)
+        {
+            header = "";
+            body = "";
+            milestoneKey = "";
+            if (snap == null || !snap.HasProgress || !snap.IsSignificantMilestone)
+                return false;
+
+            if (snap.StepsTotal > 0)
+            {
+                milestoneKey = snap.SessionId + "|steps|" + snap.StepsDone + "/" + snap.StepsTotal + "|" + snap.LastCompletedStepTitle;
+                int leftSteps = Math.Max(0, snap.StepsTotal - snap.StepsDone);
+                header = snap.StepsDone + "/" + snap.StepsTotal + " steps · " + (snap.StepsDone >= snap.StepsTotal ? "All done!" : (snap.PercentLeft + "% left"));
+                string donePart = !string.IsNullOrEmpty(snap.LastCompletedStepTitle)
+                    ? ("Done: " + snap.LastCompletedStepTitle)
+                    : (snap.StepsDone + " of " + snap.StepsTotal + " done");
+                string leftPart = leftSteps > 0
+                    ? (!string.IsNullOrEmpty(snap.CurrentStepTitle) ? ("Next: " + snap.CurrentStepTitle) : (leftSteps + (leftSteps == 1 ? " step left" : " steps left")))
+                    : "Checklist complete!";
+                body = donePart + "\n" + leftPart;
+                return true;
+            }
+
+            if (snap.IsEstimatedProgress)
+            {
+                milestoneKey = snap.SessionId + "|est|" + (snap.PercentDone / 20) + "|" + snap.LastCompletedStepTitle;
+                header = "~" + snap.PercentDone + "% done · ~" + snap.PercentLeft + "% left (estimated)";
+                body = !string.IsNullOrEmpty(snap.LastCompletedStepTitle)
+                    ? ("Milestone: " + snap.LastCompletedStepTitle)
+                    : snap.ActionLabel;
+                return true;
+            }
+            return false;
+        }
+
+        void EvaluateProgressBubble(ActivitySnapshot snap)
+        {
+            if (snap == null) return;
+            string hdr, body, key;
+            bool valid = BuildProgressBubbleContent(snap, out hdr, out body, out key);
+            if (!milestoneBaselineReady)
+            {
+                milestoneBaselineReady = true;
+                lastMilestoneSignature = key;
+                return;
+            }
+            if (!valid || string.IsNullOrEmpty(key) || string.Equals(key, lastMilestoneSignature, StringComparison.Ordinal))
+                return;
+
+            lastMilestoneSignature = key;
+            if (!settings.ShowProgressBubble || isHoverOpen || IsAnyMenuActive || dragging || Visibility != Visibility.Visible)
+                return;
+
+            var theme = GetTheme(settings.Skin);
+            bubbleCard.Background = theme.CardBg;
+            bubbleCard.BorderBrush = theme.BorderStrong;
+            bubbleHeaderText.Text = hdr;
+            bubbleHeaderText.Foreground = theme.Accent;
+            bubbleBodyText.Text = body;
+            bubbleBodyText.Foreground = theme.InkPrimary;
+            bubbleProgressTrack.Background = theme.PillHover;
+            bubbleProgressTrack.Width = 200;
+            bubbleProgressFill.Background = theme.ProgressFill;
+            bubbleProgressFill.Width = Math.Max(4.0, 200.0 * (Math.Max(0, Math.Min(100, snap.PercentDone)) / 100.0));
+
+            isBubbleOpen = true;
+            UpdateBubblePopupPosition();
+            if (!bubbleWindow.IsVisible) bubbleWindow.Show();
+            bubbleCard.Opacity = 1.0;
+            bubbleHideTimer.Stop();
+            bubbleHideTimer.Start();
+        }
+
         public void SetHeadphones(bool enabled)
         {
             settings.Headphones = enabled;
@@ -634,6 +826,7 @@ namespace AgyPet
             {
                 hoverLeaveTimer.Stop();
                 CloseHoverWindow();
+                CloseProgressBubble();
                 if (Visibility != Visibility.Hidden)
                     Visibility = Visibility.Hidden;
                 return true;
@@ -865,6 +1058,14 @@ namespace AgyPet
 
             if (isHoverOpen || !previewMode)
                 RenderHoverContent();
+
+            if (!previewMode && mascot != null)
+            {
+                var bubbleSnap = (tracker.IsTargetVisible && monitor.FocusedSession != null)
+                    ? monitor.FocusedSession
+                    : ((monitor.ActiveSessions != null && monitor.ActiveSessions.Count == 1) ? monitor.ActiveSessions[0] : monitor.Latest);
+                EvaluateProgressBubble(bubbleSnap);
+            }
         }
 
         static string BuildHoverSignature(string skin, string nowPlaying, bool preview, MascotMood previewMood, ActivitySnapshot single, IList<ActivitySnapshot> actives)
@@ -888,8 +1089,9 @@ namespace AgyPet
               .Append(s.ActionLabel).Append('|').Append(s.FocusDetail).Append('|')
               .Append(s.LastModelName).Append('|').Append((int)s.LimitScope).Append('|')
               .Append(s.QuotaResetText).Append('|').Append(s.HasProgress ? 1 : 0).Append('|')
-              .Append(s.PercentDone).Append('|').Append(s.StepsDone).Append('/').Append(s.StepsTotal)
-              .Append('|').Append(s.StepsInProgress).Append('|').Append(s.IsBusy ? 1 : 0);
+              .Append(s.IsEstimatedProgress ? 1 : 0).Append('|').Append(s.PercentDone).Append('|')
+              .Append(s.StepsDone).Append('/').Append(s.StepsTotal).Append('|')
+              .Append(s.StepsInProgress).Append('|').Append(s.IsBusy ? 1 : 0);
         }
 
         void RenderHoverContent()
@@ -1163,9 +1365,12 @@ namespace AgyPet
                 });
 
                 string stepInfo = snap.StepsTotal > 0 ? ("  ·  " + snap.StepsDone + "/" + snap.StepsTotal + " steps") : "";
+                string pctText = snap.IsEstimatedProgress
+                    ? ("~" + snap.PercentDone + "% done  ·  ~" + snap.PercentLeft + "% left  (estimated)")
+                    : (snap.PercentDone + "% done  ·  " + snap.PercentLeft + "% left" + stepInfo);
                 stack.Children.Add(new TextBlock
                 {
-                    Text = snap.PercentDone + "% done  ·  " + snap.PercentLeft + "% left" + stepInfo,
+                    Text = pctText,
                     Foreground = theme.InkSecondary,
                     FontSize = 10.8,
                     FontFamily = UiFont,
@@ -1240,6 +1445,12 @@ namespace AgyPet
             tracker.CliPlacementMode = settings.CliPlacement;
             tracker.TrackMusicAudio = settings.Headphones;
             tracker.Poll();
+            int curAccountEpoch = monitor.AccountSwitchedEpoch;
+            if (curAccountEpoch != lastAccountSwitchedEpoch)
+            {
+                lastAccountSwitchedEpoch = curAccountEpoch;
+                tracker.ClearCachedQuota();
+            }
             if (!previewMode && tracker.IsInFront && (tracker.IsUserTyping || tracker.InVoiceMode || tracker.InDictation) &&
                 (DateTime.UtcNow - lastTypingWakeUtc).TotalSeconds >= 2.0)
             {
@@ -1325,6 +1536,7 @@ namespace AgyPet
             double factor = 1.0 - Math.Exp(-14.0 * dt);
             Left += dx * factor;
             Top += dy * factor;
+            if (isBubbleOpen) UpdateBubblePopupPosition();
         }
 
         void SnapToTarget()
@@ -1756,6 +1968,7 @@ namespace AgyPet
         void ShowCard()
         {
             hoverLeaveTimer.Stop();
+            CloseProgressBubble();
             if (!settings.ShowHoverCard || dragging || IsAnyMenuActive || tracker.IsInFront || Visibility != Visibility.Visible) return;
             RenderHoverContent();
 
@@ -1954,6 +2167,7 @@ namespace AgyPet
                 settings.Save();
                 if (!settings.ShowHoverCard) CloseHoverWindow();
             }));
+            contextMenu.Items.Add(CheckItem("Show Progress Chat Bubble", settings.ShowProgressBubble, () => SetShowProgressBubble(!settings.ShowProgressBubble)));
             contextMenu.Items.Add(CheckItem("Start with Windows", settings.StartWithWindows, () =>
             {
                 settings.StartWithWindows = !settings.StartWithWindows;
@@ -1982,6 +2196,7 @@ namespace AgyPet
             contextMenu.Items.Add(creditsMenu);
 
             contextMenu.Items.Add(new Separator());
+            contextMenu.Items.Add(ActionItem("Restart AgyPet", Program.RestartApplication));
             contextMenu.Items.Add(ActionItem("Quit AgyPet", () => Application.Current.Shutdown()));
         }
 
@@ -2392,6 +2607,7 @@ namespace AgyPet
         const int GWL_EXSTYLE = -20;
         const int WS_EX_TOOLWINDOW = 0x00000080;
         const int WS_EX_NOACTIVATE = 0x08000000;
+        const int WS_EX_TRANSPARENT = 0x00000020;
         delegate bool EnumThreadWndProc(IntPtr hWnd, IntPtr lParam);
         [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr hWnd, int nIndex);
         [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);

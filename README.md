@@ -36,7 +36,7 @@ Grab the single executable for your OS from [`yvs1n/agypet` Latest Release](http
 | Platform | Download | Notes |
 | :--- | :--- | :--- |
 | **Windows 10 / 11** | **[`AgyPet.exe`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet.exe)** | ~160 KB portable WPF binary (built-in `.NET 4.x`; click *More info → Run anyway* if SmartScreen prompts) |
-| **macOS (Apple Silicon & Intel)** | **[`AgyPet-macOS.dmg`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet-macOS.dmg)** | True `lipo` Universal `.app` with monochrome Menu Bar template icon & right-click support |
+| **macOS (Apple Silicon & Intel)** | **[`AgyPet-macOS.dmg`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet-macOS.dmg)** | True `lipo` Universal `.app` with monochrome Menu Bar template icon (runs cleanly without a Dock icon) |
 | **Linux (`x64` / `arm64`)** | **[`AgyPet-linux-x64`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet-linux-x64)** · **[`AgyPet-linux-arm64`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet-linux-arm64)** | Self-contained trimmed binary (~20 MB), zero FUSE or extra libraries required |
 
 ```bash
@@ -45,6 +45,15 @@ chmod +x AgyPet-linux-x64 && ./AgyPet-linux-x64
 ```
 
 > AgyPet checks GitHub Releases right from its tray / menu bar (**Check for Updates**) and automatically updates your login startup entry if you move or replace the binary.
+
+### macOS First-Launch Setup
+
+Because `AgyPet.app` is ad-hoc signed rather than notarized with an Apple Developer ID, macOS Gatekeeper may block it the first time you open it:
+
+1. Open **`AgyPet-macOS.dmg`** and drag **`AgyPet.app`** into **`Applications`**.
+2. Open **`AgyPet.app`**. If macOS blocks it (*"AgyPet" Not Opened* / *"Apple could not verify 'AgyPet' is free of malware"*), click **Done**.
+3. Open **System Settings → Privacy & Security**, scroll down to the **Security** section, locate *"AgyPet was blocked to protect your Mac"*, and click **Open Anyway**.
+4. Click **Open Anyway** again in the confirmation dialog and authenticate with Touch ID or your password (this is only required once).
 
 ---
 
@@ -65,8 +74,9 @@ Switch live at any time from the right-click menu, Menu Bar, or System Tray — 
 - **Fullscreen Auto-Hide (Windows, macOS & Linux)**: Automatically hides whenever another app (YouTube, games, media players, presentations) goes fullscreen on the same screen, while staying visible & properly bounded when Antigravity or `agy` CLI itself is fullscreen.
 - **Skin-Themed Menus & Full-Wrap Hover Cards**: Switch seamlessly between **Classic Official**, **Dark Remake**, and inverted **Light Frost** skins with matching blurred-mesh / obsidian / frosted glass context menus and hover cards. Chat titles always wrap cleanly in full, step counts hide when no checklist exists, and hovering displays the steady active track (`♪ <Track>`).
 - **20 Live Reactions & Model Usage Indicators**: Covers coding, agent, voice, and rest states plus **`LowUsage`** (`5H` / `WK` / `5+W` low-battery gauge + persistent tired eyes & temple sweat across active animations) and **`QuotaExhausted`** (slumped posture, flashing empty battery, and flipping reset hourglass with reset countdown).
-- **Tactile Petting, Dance & Anchored Gaze**: Single-clicking gently squishes Agy with planted feet and a floating pixel heart/sparkle; 3× rapid clicks dance in `Idle` (or wince `> <` while busy). Pupils smoothly track your cursor in `Idle` and `Listening`.
-- **Headphones & Smart Music Notes**: Optional **Headphones (Music Notes)** toggle renders theme-matched pixel headphones whenever system audio plays (WASAPI on Windows, `CoreAudio` on macOS, ALSA/`pactl` on Linux), showing floating musical notes during `Idle` & `Sleeping` and keeping headphones only while actively working (suppressed in Voice Mode).
+- **Tactile Elastic Tap, Dance & Cursor Gaze**: Single-clicking gives Agy a smooth spring squish with twin pixel star bursts (wakes up if `Sleeping`); 3× rapid clicks trigger a hop-dance in `Idle` or an annoyed `> <` poke (`!`) while busy. Pupils track your cursor smoothly across `Idle`, `Listening`, and `LowUsage`.
+- **Headphones & Smart Music Notes**: Optional **Headphones (Music Notes)** toggle renders theme-matched pixel headphones whenever system audio plays (WASAPI on Windows, `CoreAudio` on macOS, ALSA/`pactl` on Linux), floating clean left-only notes when `Sleeping` (so `Zzz` never overlaps) and keeping headphones only while actively working (suppressed in Voice Mode).
+- **Toggleable Floating Progress Bubbles & Account-Aware Limits**: Major checklist steps and big estimated turn milestones pop a brief auto-dismissing chat bubble (`Show Progress Chat Bubble`, toggleable in menus) showing what just finished and how much remains, hover cards explicitly label `estimated` vs checklist steps, and switching Antigravity accounts clears stale depleted-limit banners automatically.
 - **Continuous Scaling & Multi-Session Juggling**: Resize continuously from `2.4 px` to `7.2 px` (`60%–171%`), juggle `2–8` session orbs in `Multitasking`, and park cleanly in screen corners or empty taskbar/Dock gaps.
 
 ---
@@ -106,13 +116,13 @@ Switch live at any time from the right-click menu, Menu Bar, or System Tray — 
 
 ## Controls
 
-- **Left-click mascot**: Gentle bottom-anchored petting squish with floating heart & sparkle (wakes up if `Sleeping`). Click **3× rapidly** to make Agy dance (`Idle`) or wince (`> <` when busy).
+- **Left-click mascot**: Smooth spring squish with twin pixel sparkles (wakes up if `Sleeping`). Click **3× rapidly** to make Agy dance (`Idle`) or wince (`> <` + `!` when busy).
 - **Left-drag**: Freely reposition anywhere on screen (snaps back above the chatbox next time you focus Antigravity).
-- **Hover (when outside Antigravity)**: Opens the scrollable multi-session progress card.
-- **Right-click / Menu Bar / System Tray**:
-  - Switch **Skin** (`Classic` / `Dark Remake` / `Light Frost`), toggle **Headphones (Music Notes)**, or **Preview Mood** (`20` states).
+- **Hover (when outside Antigravity)**: Opens the scrollable multi-session progress card (explicitly labeling `(estimated)` when approximating without a checklist).
+- **Menu Bar (macOS) / Right-click & System Tray (Windows & Linux)**:
+  - Switch **Skin** (`Classic` / `Dark Remake` / `Light Frost`), toggle **Headphones (Music Notes)**, toggle **Show Progress Chat Bubble**, or **Preview Mood** (`20` states).
   - Configure **Location When Away / Minimized** (`Corners` or `Taskbar / Dock · Left · Middle · Right`), **Pin Above Taskbar / Dock**, **Lock Position**, and **CLI Terminal Placement**.
-  - Set **Auto-Hide** (`Hide When Inactive`, `Hide When Minimized`, `Hide When Other App Is Fullscreen`), adjust **Size** (`2.4–7.2 px`), toggle **Launch on Login**, **Check for Updates**, or **Send Feedback**.
+  - Set **Auto-Hide** (`Hide When Inactive`, `Hide When Minimized`, `Hide When Other App Is Fullscreen`), adjust **Size** (`2.4–7.2 px`), toggle **Launch on Login**, **Check for Updates**, **Restart AgyPet**, or **Send Feedback**.
 
 ---
 

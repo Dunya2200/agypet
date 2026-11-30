@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 
@@ -27,11 +28,15 @@ namespace AgyPet
         public string LastModelName = "";
         public string QuotaResetText = "";
         public bool HasProgress;
+        public bool IsEstimatedProgress;
+        public bool IsSignificantMilestone;
         public int PercentDone;
         public int PercentLeft = 100;
         public int StepsDone;
         public int StepsTotal;
         public int StepsInProgress;
+        public string LastCompletedStepTitle = "";
+        public string CurrentStepTitle = "";
         public DateTime UpdatedAt = DateTime.MinValue;
     }
 
@@ -89,7 +94,12 @@ namespace AgyPet
         DateTime lastActiveAt = DateTime.Now;
         long lastNudgeTicks = DateTime.MinValue.Ticks;
         bool running;
+        string lastAccountSignature = "";
+        DateTime accountSwitchedUtc = DateTime.MinValue;
+        DateTime lastAccountProbeUtc = DateTime.MinValue;
+        int accountSwitchedEpoch;
 
+        public int AccountSwitchedEpoch { get { return Volatile.Read(ref accountSwitchedEpoch); } }
         public ActivitySnapshot Latest { get { return latest; } }
         public ActivitySnapshot FocusedSession { get { return focusedSession; } }
         public List<ActivitySnapshot> ActiveSessions { get { return activeSessions; } }
@@ -272,6 +282,7 @@ namespace AgyPet
 
         void PollOnce()
         {
+            RefreshAccountState();
             var allRows = new List<SessionRow>();
             var busyRows = new List<SessionRow>();
             var bgRows = new List<SessionRow>();
@@ -573,6 +584,15 @@ namespace AgyPet
         ActivitySnapshot BuildSnapshotForRow(SessionRow r, DateTime now, bool celebrateDone, DateTime nudgeAt)
         {
             TranscriptInfo info = InspectSessionFiles(r.BrainRoot, r.Id);
+            bool stalePreSwitch = accountSwitchedUtc > DateTime.MinValue && r.Updated != DateTime.MinValue &&
+                                  r.Updated.ToUniversalTime() <= accountSwitchedUtc;
+            if (stalePreSwitch)
+            {
+                info.IsLowQuota = false;
+                info.IsQuotaExhausted = false;
+                info.LimitScope = QuotaLimitScope.None;
+                info.QuotaResetText = "";
+            }
             var snap = new ActivitySnapshot
             {
                 SessionId = r.Id,
@@ -580,7 +600,7 @@ namespace AgyPet
                 Source = r.Source,
                 IsBusy = r.IsBusy,
                 HasBackgroundTask = r.HasBackgroundTask,
-                HasError = info.HasError,
+                HasError = stalePreSwitch ? false : info.HasError,
                 IsLowQuota = info.IsLowQuota,
                 IsQuotaExhausted = info.IsQuotaExhausted,
                 LimitScope = info.LimitScope,
@@ -589,11 +609,15 @@ namespace AgyPet
                 UpdatedAt = r.Updated,
                 FocusDetail = info.FocusDetail,
                 HasProgress = info.HasProgress,
+                IsEstimatedProgress = info.IsEstimatedProgress,
+                IsSignificantMilestone = info.IsSignificantMilestone,
                 PercentDone = info.PercentDone,
                 PercentLeft = info.PercentLeft,
                 StepsDone = info.StepsDone,
                 StepsTotal = info.StepsTotal,
                 StepsInProgress = info.StepsInProgress,
+                LastCompletedStepTitle = info.LastCompletedStepTitle,
+                CurrentStepTitle = info.CurrentStepTitle,
             };
 
             // Apply visible UIA quota warning banner / state if present on this focused session
@@ -769,11 +793,15 @@ namespace AgyPet
             public QuotaLimitScope LimitScope = QuotaLimitScope.None;
             public string QuotaResetText = "";
             public bool HasProgress;
+            public bool IsEstimatedProgress;
+            public bool IsSignificantMilestone;
             public int PercentDone;
             public int PercentLeft = 100;
             public int StepsDone;
             public int StepsTotal;
             public int StepsInProgress;
+            public string LastCompletedStepTitle = "";
+            public string CurrentStepTitle = "";
             public bool HasTurnActivity;
             public int TurnToolCount;
             public bool TurnHasEdits;
@@ -1012,8 +1040,36 @@ namespace AgyPet
             }
 
             info.HasProgress = true;
+            info.IsEstimatedProgress = true;
             info.PercentDone = Math.Max(0, Math.Min(100, pct));
             info.PercentLeft = 100 - info.PercentDone;
+            bool majorWork = info.TurnHasEdits || info.TurnHasCommands || info.TurnHasFinalText || info.TurnToolCount >= 3 || info.Mood == MascotMood.Done;
+            info.IsSignificantMilestone = majorWork && info.PercentDone >= 45;
+            if (info.IsSignificantMilestone && string.IsNullOrEmpty(info.LastCompletedStepTitle))
+            {
+                if (info.Mood == MascotMood.Done || info.TurnHasFinalText) info.LastCompletedStepTitle = "Final response prepared";
+                else if (info.TurnHasCommands || info.Mood == MascotMood.Terminal) info.LastCompletedStepTitle = "Command execution complete";
+                else if (info.TurnHasEdits || info.Mood == MascotMood.Working || info.Mood == MascotMood.Delegating) info.LastCompletedStepTitle = "Implementation edits applied";
+                else info.LastCompletedStepTitle = !string.IsNullOrEmpty(info.FocusDetail) ? info.FocusDetail : "Major progress checkpoint";
+            }
+        }
+
+        static bool HasMajorStepKeyword(string title)
+        {
+            if (string.IsNullOrWhiteSpace(title)) return false;
+            string t = title.ToLowerInvariant();
+            string[] keys = { "implement", "build", "refactor", "migrate", "deploy", "release", "test", "verify", "fix", "design", "architect", "integrate", "complete", "finalize", "publish", "create", "setup", "update", "finish", "push" };
+            for (int i = 0; i < keys.Length; i++)
+                if (t.IndexOf(keys[i], StringComparison.Ordinal) >= 0) return true;
+            return false;
+        }
+
+        public static bool IsSignificantChecklistStep(int done, int total, string completedTitle)
+        {
+            if (done <= 0 || total <= 0) return false;
+            if (total <= 4 || done >= total) return true;
+            if ((100.0 / total) >= 20.0) return true;
+            return HasMajorStepKeyword(completedTitle);
         }
 
         static bool TryApplyStepsArg(Dictionary<string, object> args, TranscriptInfo info)
@@ -1032,6 +1088,8 @@ namespace AgyPet
 
             int total = 0, done = 0, inProgress = 0;
             string currentTitle = "";
+            string lastDoneTitle = "";
+            string firstPendingTitle = "";
             foreach (object item in stepsList)
             {
                 var step = item as Dictionary<string, object>;
@@ -1039,19 +1097,31 @@ namespace AgyPet
                 total++;
                 string st = Json.Str(step, "status").ToLowerInvariant();
                 string title = Json.Str(step, "title");
-                if (st == "done" || st == "skipped") done++;
+                if (st == "done" || st == "skipped")
+                {
+                    done++;
+                    if (st == "done" && !string.IsNullOrWhiteSpace(title)) lastDoneTitle = title.Trim();
+                }
                 else if (st == "in_progress")
                 {
                     inProgress++;
-                    if (string.IsNullOrEmpty(currentTitle)) currentTitle = title;
+                    if (string.IsNullOrEmpty(currentTitle) && !string.IsNullOrWhiteSpace(title)) currentTitle = title.Trim();
+                }
+                else if (st == "pending")
+                {
+                    if (string.IsNullOrEmpty(firstPendingTitle) && !string.IsNullOrWhiteSpace(title)) firstPendingTitle = title.Trim();
                 }
             }
 
             if (total <= 0) return false;
             info.HasProgress = true;
+            info.IsEstimatedProgress = false;
             info.StepsDone = done;
             info.StepsTotal = total;
             info.StepsInProgress = inProgress;
+            info.LastCompletedStepTitle = lastDoneTitle;
+            info.CurrentStepTitle = !string.IsNullOrEmpty(currentTitle) ? currentTitle : firstPendingTitle;
+            info.IsSignificantMilestone = IsSignificantChecklistStep(done, total, lastDoneTitle);
 
             int pct = done >= total ? 100 : (int)Math.Round(done * 100.0 / total);
             info.PercentDone = Math.Max(0, Math.Min(100, pct));
@@ -1068,22 +1138,37 @@ namespace AgyPet
                 string[] lines = File.ReadAllLines(filePath);
                 int total = 0, done = 0, active = 0;
                 string activeTitle = "";
+                string lastDoneTitle = "";
+                string firstPendingTitle = "";
                 foreach (string raw in lines)
                 {
                     string s = raw.TrimStart();
-                    if (s.StartsWith("- [x] ", StringComparison.OrdinalIgnoreCase)) { total++; done++; }
+                    if (s.StartsWith("- [x] ", StringComparison.OrdinalIgnoreCase))
+                    {
+                        total++; done++;
+                        string t = s.Substring(6).Trim();
+                        if (!string.IsNullOrEmpty(t)) lastDoneTitle = t;
+                    }
                     else if (s.StartsWith("- [/] ", StringComparison.Ordinal))
                     {
                         total++; active++;
                         if (string.IsNullOrEmpty(activeTitle)) activeTitle = s.Substring(6).Trim();
                     }
-                    else if (s.StartsWith("- [ ] ", StringComparison.Ordinal)) { total++; }
+                    else if (s.StartsWith("- [ ] ", StringComparison.Ordinal))
+                    {
+                        total++;
+                        if (string.IsNullOrEmpty(firstPendingTitle)) firstPendingTitle = s.Substring(6).Trim();
+                    }
                 }
                 if (total <= 0) return;
                 info.HasProgress = true;
+                info.IsEstimatedProgress = false;
                 info.StepsDone = done;
                 info.StepsTotal = total;
                 info.StepsInProgress = active;
+                info.LastCompletedStepTitle = lastDoneTitle;
+                info.CurrentStepTitle = !string.IsNullOrEmpty(activeTitle) ? activeTitle : firstPendingTitle;
+                info.IsSignificantMilestone = IsSignificantChecklistStep(done, total, lastDoneTitle);
                 int pct = done >= total ? 100 : (int)Math.Round(done * 100.0 / total);
                 info.PercentDone = Math.Max(0, Math.Min(100, pct));
                 info.PercentLeft = 100 - info.PercentDone;
@@ -1091,6 +1176,102 @@ namespace AgyPet
                     info.FocusDetail = activeTitle;
             }
             catch { }
+        }
+
+        void RefreshAccountState()
+        {
+            DateTime nowUtc = DateTime.UtcNow;
+            if ((nowUtc - lastAccountProbeUtc).TotalSeconds < 2.0) return;
+            lastAccountProbeUtc = nowUtc;
+
+            try
+            {
+                string sig = ComputeActiveAccountSignature();
+                if (string.IsNullOrEmpty(sig)) return;
+
+                string statePath = Path.Combine(PetSettings.DataDir, "account_state.txt");
+                if (string.IsNullOrEmpty(lastAccountSignature) && File.Exists(statePath))
+                {
+                    string saved = File.ReadAllText(statePath).Trim();
+                    int sep = saved.IndexOf('|');
+                    if (sep > 0)
+                    {
+                        lastAccountSignature = saved.Substring(0, sep);
+                        long ticks;
+                        if (long.TryParse(saved.Substring(sep + 1), out ticks) && ticks > 0)
+                            accountSwitchedUtc = new DateTime(ticks, DateTimeKind.Utc);
+                    }
+                }
+
+                if (string.IsNullOrEmpty(lastAccountSignature))
+                {
+                    lastAccountSignature = sig;
+                    SaveAccountState(statePath, sig, accountSwitchedUtc);
+                    return;
+                }
+
+                if (!string.Equals(lastAccountSignature, sig, StringComparison.Ordinal))
+                {
+                    lastAccountSignature = sig;
+                    accountSwitchedUtc = nowUtc;
+                    externalQuotaText = "";
+                    Interlocked.Increment(ref accountSwitchedEpoch);
+                    SaveAccountState(statePath, sig, accountSwitchedUtc);
+                }
+            }
+            catch { }
+        }
+
+        static void SaveAccountState(string statePath, string sig, DateTime switchedUtc)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(statePath));
+                File.WriteAllText(statePath, sig + "|" + switchedUtc.Ticks);
+            }
+            catch { }
+        }
+
+        internal static string ComputeActiveAccountSignature()
+        {
+            try
+            {
+                var sb = new StringBuilder();
+                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                string[] folders = { "Antigravity", "Antigravity IDE" };
+                for (int i = 0; i < folders.Length; i++)
+                {
+                    string baseDir = Path.Combine(appData, folders[i]);
+                    string storagePath = Path.Combine(baseDir, "app_storage.json");
+                    if (File.Exists(storagePath))
+                    {
+                        try
+                        {
+                            string raw = File.ReadAllText(storagePath);
+                            var obj = Json.ParseObject(raw);
+                            string user = obj != null ? Json.Str(obj, "agy.onboarding.lastLoginUsername") : "";
+                            if (!string.IsNullOrEmpty(user)) sb.Append(folders[i]).Append(':').Append(user).Append(';');
+                        }
+                        catch { }
+                    }
+                    string credPath = Path.Combine(baseDir, "credential-user-scope");
+                    if (File.Exists(credPath))
+                    {
+                        try
+                        {
+                            byte[] bytes = File.ReadAllBytes(credPath);
+                            using (var sha = SHA256.Create())
+                                sb.Append(folders[i]).Append(".cred=").Append(Convert.ToBase64String(sha.ComputeHash(bytes))).Append(';');
+                        }
+                        catch { }
+                    }
+                }
+                string combined = sb.ToString();
+                if (string.IsNullOrEmpty(combined)) return "";
+                using (var sha = SHA256.Create())
+                    return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(combined))).Replace("-", "");
+            }
+            catch { return ""; }
         }
 
         public static MascotMood MoodForTool(string tool)

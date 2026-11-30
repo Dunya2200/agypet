@@ -90,6 +90,7 @@ namespace AgyPet
         public double FreeY { get; set; }
 
         public bool ShowHoverCard { get; set; }
+        public bool ShowProgressBubble { get; set; }
         public bool HideWhenInactive { get; set; }
         public bool HideWhenMinimized { get; set; }
         public bool HideInFullscreen { get; set; }
@@ -128,6 +129,7 @@ namespace AgyPet
             FreeX = -1;
             FreeY = -1;
             ShowHoverCard = true;
+            ShowProgressBubble = true;
             HideWhenInactive = false;
             HideWhenMinimized = false;
             HideInFullscreen = true;

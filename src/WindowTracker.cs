@@ -87,6 +87,13 @@ namespace AgyPet
         int loopTick;
         DateTime lastKeystrokeAt = DateTime.MinValue;
 
+        public void ClearCachedQuota()
+        {
+            lastObservedQuotaText = "";
+            probedQuotaText = "";
+            VisibleQuotaText = "";
+        }
+
         public void Start()
         {
             if (uiaStarted) return;
@@ -790,15 +797,16 @@ namespace AgyPet
                             if (cur.IsOffscreen || string.IsNullOrWhiteSpace(cur.Name)) continue;
                             if (visitedVisible++ > 220) break;
                             string text = cur.Name.Trim();
+                            Rect r = cur.BoundingRectangle;
                             bool dummyEx, dummyLow;
                             QuotaLimitScope dummyScope;
                             string dummyReset;
-                            if (string.IsNullOrEmpty(quotaBannerText) && text.Length <= 180 &&
+                            if (string.IsNullOrEmpty(quotaBannerText) && text.Length <= 180 && !r.IsEmpty &&
+                                r.Top >= chatBox.Top - 130.0 && r.Bottom <= winRect.Bottom + 4.0 &&
                                 MascotCore.ParseQuotaSignal(text, out dummyEx, out dummyLow, out dummyScope, out dummyReset))
                             {
                                 quotaBannerText = text;
                             }
-                            Rect r = cur.BoundingRectangle;
                             if (r.IsEmpty || r.Height > 44 || r.Width < 24) continue;
                             if (r.Top < paneTop || r.Bottom > maxBottom) continue;
                             if (r.Left < minLeft || r.Right > maxRight) continue;
