@@ -146,7 +146,7 @@ namespace AgyPet.Tools
 
             left.Children.Add(new TextBlock
             {
-                Text = "18 live reactions, App & CLI terminal perching, taskbar docking, voice sync, and multi-session tracking.",
+                Text = "20 live reactions, App & CLI terminal perching, taskbar docking, voice sync, and multi-session tracking.",
                 Foreground = BrushHex(0x94, 0xA3, 0xB8),
                 FontSize = 19,
                 LineHeight = 28,
@@ -155,14 +155,19 @@ namespace AgyPet.Tools
                 FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
             });
 
-            var skinsRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 26) };
-            var cMascot = new Mascot(5.2, Mascot.ClassicSkin) { Mood = MascotMood.Multitasking };
+            var skinsRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 18) };
+            var cMascot = new Mascot(3.9, Mascot.ClassicSkin) { Mood = MascotMood.Multitasking };
             cMascot.Snap(6 + frameTick);
-            var dMascot = new Mascot(5.2, Mascot.DarkSkin) { Mood = MascotMood.Thinking };
+            var dMascot = new Mascot(3.9, Mascot.DarkSkin) { Mood = MascotMood.Thinking };
             dMascot.Snap(12 + frameTick);
-            skinsRow.Children.Add(MakeOgChip("Classic Official", cMascot));
-            skinsRow.Children.Add(new Border { Width = 14 });
-            skinsRow.Children.Add(MakeOgChip("Dark Remake", dMascot));
+            var lMascot = new Mascot(3.9, Mascot.LightSkin) { Mood = MascotMood.Done };
+            lMascot.Snap(4 + frameTick);
+            var cChip = MakeOgChip("Classic Official", cMascot, compact: true); cChip.Margin = new Thickness(0, 0, 10, 8);
+            var dChip = MakeOgChip("Dark Remake", dMascot, compact: true); dChip.Margin = new Thickness(0, 0, 10, 8);
+            var lChip = MakeOgChip("Light Frost", lMascot, compact: true, isLightChip: true); lChip.Margin = new Thickness(0, 0, 10, 8);
+            skinsRow.Children.Add(cChip);
+            skinsRow.Children.Add(dChip);
+            skinsRow.Children.Add(lChip);
             left.Children.Add(skinsRow);
 
             left.Children.Add(new TextBlock
@@ -230,9 +235,10 @@ namespace AgyPet.Tools
                 Padding = new Thickness(14, 9, 14, 9),
                 Child = new TextBlock
                 {
-                    Text = "Perching above App chatboxes & agy CLI terminals with 18 live reactions.",
+                    Text = "Perching above App chatboxes & agy CLI terminals with 20 live reactions.",
                     Foreground = BrushHex(0x94, 0xA3, 0xB8),
                     FontSize = 13.5,
+                    TextWrapping = TextWrapping.Wrap,
                     FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
                 },
             });
@@ -301,10 +307,15 @@ namespace AgyPet.Tools
             using (var fs = File.Create(outPath)) enc.Save(fs);
         }
 
-        static Border MakeOgChip(string label, Mascot m)
+        static Border MakeOgChip(string label, Mascot m, bool compact = false, bool isLightChip = false)
         {
             var inner = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var host = new Grid { Width = 72, Height = 58, VerticalAlignment = VerticalAlignment.Center };
+            var host = new Grid
+            {
+                Width = compact ? 52 : 72,
+                Height = compact ? 44 : 58,
+                VerticalAlignment = VerticalAlignment.Center
+            };
             m.HorizontalAlignment = HorizontalAlignment.Center;
             m.VerticalAlignment = VerticalAlignment.Center;
             host.Children.Add(m);
@@ -312,20 +323,20 @@ namespace AgyPet.Tools
             inner.Children.Add(new TextBlock
             {
                 Text = label,
-                Foreground = BrushHex(0xE2, 0xE8, 0xF0),
-                FontSize = 14,
+                Foreground = isLightChip ? BrushHex(0x18, 0x18, 0x1B) : BrushHex(0xE2, 0xE8, 0xF0),
+                FontSize = compact ? 13 : 14,
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(8, 0, 4, 0),
+                Margin = new Thickness(compact ? 6 : 8, 0, 2, 0),
                 FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
             });
             return new Border
             {
-                Background = BrushHex(0x13, 0x16, 0x1E),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)),
+                Background = isLightChip ? BrushHex(0xEC, 0xEF, 0xF4) : BrushHex(0x13, 0x16, 0x1E),
+                BorderBrush = new SolidColorBrush(isLightChip ? Color.FromArgb(0x38, 0x18, 0x18, 0x1B) : Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(14),
-                Padding = new Thickness(10, 6, 14, 6),
+                Padding = compact ? new Thickness(8, 5, 11, 5) : new Thickness(10, 6, 14, 6),
                 Child = inner,
             };
         }
@@ -421,7 +432,7 @@ namespace AgyPet.Tools
 
             left.Children.Add(new TextBlock
             {
-                Text = "Zero-dependency Windows overlay (~125 KB): 18 reactions, App & agy CLI terminal perching, taskbar docking, and multi-session tracking.",
+                Text = "Single-file overlay across Windows, macOS & Linux: 20 reactions, App & agy CLI terminal perching, taskbar docking, and multi-session tracking.",
                 Foreground = BrushHex(0x94, 0xA3, 0xB8),
                 FontSize = 15.5,
                 LineHeight = 22,
@@ -431,14 +442,19 @@ namespace AgyPet.Tools
             });
 
             var skinsRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16) };
-            var classicMini = new Mascot(3.6, Mascot.ClassicSkin) { Mood = MascotMood.Done };
+            var classicMini = new Mascot(3.5, Mascot.ClassicSkin) { Mood = MascotMood.Done };
             classicMini.Snap(4);
-            var darkMini = new Mascot(3.6, Mascot.DarkSkin) { Mood = MascotMood.Thinking };
+            var darkMini = new Mascot(3.5, Mascot.DarkSkin) { Mood = MascotMood.Thinking };
             darkMini.Snap(12);
-            skinsRow.Children.Add(MakeOgChip("Classic Official Skin", classicMini));
-            var darkChip = MakeOgChip("Dark Remake Skin", darkMini);
-            darkChip.Margin = new Thickness(12, 0, 0, 0);
+            var lightMini = new Mascot(3.5, Mascot.LightSkin) { Mood = MascotMood.Typing };
+            lightMini.Snap(6);
+            skinsRow.Children.Add(MakeOgChip("Classic Official", classicMini, compact: true));
+            var darkChip = MakeOgChip("Dark Remake", darkMini, compact: true);
+            darkChip.Margin = new Thickness(10, 0, 0, 0);
             skinsRow.Children.Add(darkChip);
+            var lightChip = MakeOgChip("Light Frost", lightMini, compact: true, isLightChip: true);
+            lightChip.Margin = new Thickness(10, 0, 0, 0);
+            skinsRow.Children.Add(lightChip);
             left.Children.Add(skinsRow);
 
             left.Children.Add(new TextBlock
