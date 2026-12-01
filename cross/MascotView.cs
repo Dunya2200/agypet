@@ -243,6 +243,8 @@ namespace AgyPet
             tick = atTick;
             blinkLeft = 0;
             glance = 0;
+            blinkAt = 40;
+            glanceAt = 55;
             Step();
         }
 
