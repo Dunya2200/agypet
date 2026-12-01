@@ -78,6 +78,8 @@ namespace AgyPet
             var menu = new NativeMenu();
             menu.NeedsUpdate += (s, e) => SyncChecks();
 
+            // 1. Appearance (Skin, Size, Headphones)
+            var appearanceMenu = new NativeMenu();
             var skinMenu = new NativeMenu();
             skinClassicItem = Check(L.T("menu.skin.classic"), () => { window.ApplySkin(MascotCore.ClassicSkin); SyncChecks(); });
             skinDarkItem = Check(L.T("menu.skin.dark"), () => { window.ApplySkin(MascotCore.DarkSkin); SyncChecks(); });
@@ -90,60 +92,7 @@ namespace AgyPet
             skinMenu.Add(new NativeMenuItemSeparator());
             autoGeminiSkinItem = Check(L.T("menu.auto_gemini"), () => { window.SetAutoGeminiSkin(!settings.AutoGeminiSkin); SyncChecks(); });
             skinMenu.Add(autoGeminiSkinItem);
-            menu.Add(new NativeMenuItem(L.T("menu.skin")) { Menu = skinMenu });
-
-            headphonesItem = Check(L.T("menu.headphones"), () => { window.SetHeadphones(!settings.Headphones); SyncChecks(); });
-            menu.Add(headphonesItem);
-
-            transitionMenu = new NativeMenu();
-            foreach (var opt in PetSettings.TransitionOptions)
-            {
-                string id = opt.Id;
-                var item = new NativeMenuItem(L.TransitionLabel(id)) { ToggleType = NativeMenuItemToggleType.CheckBox };
-                item.Click += (s, e) => { window.SetTransitionStyle(id); SyncChecks(); };
-                transitionMenu.Add(item);
-            }
-            menu.Add(new NativeMenuItem(L.T("menu.transition")) { Menu = transitionMenu });
-
-            cornerMenu = new NativeMenu();
-            bool sepAdded = false;
-            foreach (var opt in PetSettings.AwayLocations)
-            {
-                if (!sepAdded && opt.Id.StartsWith("taskbar-", StringComparison.Ordinal))
-                {
-                    cornerMenu.Add(new NativeMenuItemSeparator());
-                    sepAdded = true;
-                }
-                string id = opt.Id;
-                var item = new NativeMenuItem(L.AwayLocationLabel(id, OperatingSystem.IsMacOS())) { ToggleType = NativeMenuItemToggleType.CheckBox };
-                item.Click += (s, e) => { window.SetMinimizedCorner(id); SyncChecks(); };
-                cornerMenu.Add(item);
-            }
-            menu.Add(new NativeMenuItem(L.T("menu.location")) { Menu = cornerMenu });
-
-            pinAboveTaskbarItem = Check(PlatformLabel(L.T("menu.pin_taskbar")), () => { window.SetPinAboveTaskbar(!settings.PinAboveTaskbar); SyncChecks(); });
-            lockPosItem = Check(L.T("menu.lock_pos"), () => { window.SetLockPosition(!settings.LockPosition); SyncChecks(); });
-            menu.Add(pinAboveTaskbarItem);
-            menu.Add(lockPosItem);
-
-            cliMenu = new NativeMenu();
-            foreach (var opt in PetSettings.CliLocations)
-            {
-                string id = opt.Id;
-                var item = new NativeMenuItem(L.CliLocationLabel(id, OperatingSystem.IsMacOS())) { ToggleType = NativeMenuItemToggleType.CheckBox };
-                item.Click += (s, e) => { window.SetCliPlacement(id); SyncChecks(); };
-                cliMenu.Add(item);
-            }
-            menu.Add(new NativeMenuItem(L.T("menu.cli_location")) { Menu = cliMenu });
-
-            var autoHideMenu = new NativeMenu();
-            hideInactiveItem = Check(L.T("menu.autohide.inactive"), () => { window.SetHideWhenInactive(!settings.HideWhenInactive); SyncChecks(); });
-            hideMinimizedItem = Check(L.T("menu.autohide.minimized"), () => { window.SetHideWhenMinimized(!settings.HideWhenMinimized); SyncChecks(); });
-            hideFullscreenItem = Check(L.T("menu.autohide.fullscreen"), () => { window.SetHideInFullscreen(!settings.HideInFullscreen); SyncChecks(); });
-            autoHideMenu.Add(hideInactiveItem);
-            autoHideMenu.Add(hideMinimizedItem);
-            autoHideMenu.Add(hideFullscreenItem);
-            menu.Add(new NativeMenuItem(L.T("menu.autohide")) { Menu = autoHideMenu });
+            appearanceMenu.Add(new NativeMenuItem(L.T("menu.skin")) { Menu = skinMenu });
 
             var sizeMenu = new NativeMenu();
             if (OperatingSystem.IsMacOS())
@@ -170,8 +119,83 @@ namespace AgyPet
                 resetSizeItem.Click += (s, e) => { window.ApplyPixelSize(PetSettings.DefaultPixelSize, true); SyncChecks(); };
                 sizeMenu.Add(resetSizeItem);
             }
-            menu.Add(new NativeMenuItem(L.T("menu.size")) { Menu = sizeMenu });
+            appearanceMenu.Add(new NativeMenuItem(L.T("menu.size")) { Menu = sizeMenu });
+            appearanceMenu.Add(new NativeMenuItemSeparator());
+            headphonesItem = Check(L.T("menu.headphones"), () => { window.SetHeadphones(!settings.Headphones); SyncChecks(); });
+            appearanceMenu.Add(headphonesItem);
+            menu.Add(new NativeMenuItem(L.T("menu.group.appearance")) { Menu = appearanceMenu });
 
+            // 2. Placement & Motion
+            var placementMenu = new NativeMenu();
+            cornerMenu = new NativeMenu();
+            bool sepAdded = false;
+            foreach (var opt in PetSettings.AwayLocations)
+            {
+                if (!sepAdded && opt.Id.StartsWith("taskbar-", StringComparison.Ordinal))
+                {
+                    cornerMenu.Add(new NativeMenuItemSeparator());
+                    sepAdded = true;
+                }
+                string id = opt.Id;
+                var item = new NativeMenuItem(L.AwayLocationLabel(id, OperatingSystem.IsMacOS())) { ToggleType = NativeMenuItemToggleType.CheckBox };
+                item.Click += (s, e) => { window.SetMinimizedCorner(id); SyncChecks(); };
+                cornerMenu.Add(item);
+            }
+            placementMenu.Add(new NativeMenuItem(L.T("menu.location")) { Menu = cornerMenu });
+
+            cliMenu = new NativeMenu();
+            foreach (var opt in PetSettings.CliLocations)
+            {
+                string id = opt.Id;
+                var item = new NativeMenuItem(L.CliLocationLabel(id, OperatingSystem.IsMacOS())) { ToggleType = NativeMenuItemToggleType.CheckBox };
+                item.Click += (s, e) => { window.SetCliPlacement(id); SyncChecks(); };
+                cliMenu.Add(item);
+            }
+            placementMenu.Add(new NativeMenuItem(L.T("menu.cli_location")) { Menu = cliMenu });
+
+            transitionMenu = new NativeMenu();
+            foreach (var opt in PetSettings.TransitionOptions)
+            {
+                string id = opt.Id;
+                var item = new NativeMenuItem(L.TransitionLabel(id)) { ToggleType = NativeMenuItemToggleType.CheckBox };
+                item.Click += (s, e) => { window.SetTransitionStyle(id); SyncChecks(); };
+                transitionMenu.Add(item);
+            }
+            placementMenu.Add(new NativeMenuItem(L.T("menu.transition")) { Menu = transitionMenu });
+            placementMenu.Add(new NativeMenuItemSeparator());
+            pinAboveTaskbarItem = Check(PlatformLabel(L.T("menu.pin_taskbar")), () => { window.SetPinAboveTaskbar(!settings.PinAboveTaskbar); SyncChecks(); });
+            lockPosItem = Check(L.T("menu.lock_pos"), () => { window.SetLockPosition(!settings.LockPosition); SyncChecks(); });
+            resetItem = new NativeMenuItem(L.T("menu.reset_pos.window"));
+            resetItem.Click += (s, e) => window.ResetPosition();
+            placementMenu.Add(pinAboveTaskbarItem);
+            placementMenu.Add(lockPosItem);
+            placementMenu.Add(resetItem);
+            menu.Add(new NativeMenuItem(L.T("menu.group.placement")) { Menu = placementMenu });
+
+            // 3. Behavior & Display
+            var behaviorMenu = new NativeMenu();
+            var autoHideMenu = new NativeMenu();
+            hideInactiveItem = Check(L.T("menu.autohide.inactive"), () => { window.SetHideWhenInactive(!settings.HideWhenInactive); SyncChecks(); });
+            hideMinimizedItem = Check(L.T("menu.autohide.minimized"), () => { window.SetHideWhenMinimized(!settings.HideWhenMinimized); SyncChecks(); });
+            hideFullscreenItem = Check(L.T("menu.autohide.fullscreen"), () => { window.SetHideInFullscreen(!settings.HideInFullscreen); SyncChecks(); });
+            autoHideMenu.Add(hideInactiveItem);
+            autoHideMenu.Add(hideMinimizedItem);
+            autoHideMenu.Add(hideFullscreenItem);
+            behaviorMenu.Add(new NativeMenuItem(L.T("menu.autohide")) { Menu = autoHideMenu });
+            behaviorMenu.Add(new NativeMenuItemSeparator());
+            hoverCardItem = Check(L.T("menu.hover_card"), () =>
+            {
+                settings.ShowHoverCard = !settings.ShowHoverCard;
+                settings.Save();
+                if (!settings.ShowHoverCard) window.HideHoverCard();
+                SyncChecks();
+            });
+            progressBubbleItem = Check(L.T("menu.progress_bubble"), () => { window.SetShowProgressBubble(!settings.ShowProgressBubble); SyncChecks(); });
+            behaviorMenu.Add(hoverCardItem);
+            behaviorMenu.Add(progressBubbleItem);
+            menu.Add(new NativeMenuItem(L.T("menu.group.behavior")) { Menu = behaviorMenu });
+
+            // 4. Preview Mood
             previewMenu = new NativeMenu();
             liveModeItem = Check(L.T("menu.preview.live"), () => { window.SetPreviewMood(null); SyncChecks(); });
             previewMenu.Add(liveModeItem);
@@ -186,6 +210,8 @@ namespace AgyPet
             }
             menu.Add(new NativeMenuItem(L.T("menu.preview")) { Menu = previewMenu });
 
+            // 5. Preferences & Updates
+            var systemMenu = new NativeMenu();
             var langMenu = new NativeMenu();
             foreach (var opt in L.LanguageOptions)
             {
@@ -198,17 +224,8 @@ namespace AgyPet
                 item.Click += (s, e) => { window.SetLanguage(code); };
                 langMenu.Add(item);
             }
-            menu.Add(new NativeMenuItem(L.T("menu.language")) { Menu = langMenu });
-
-            menu.Add(new NativeMenuItemSeparator());
-            hoverCardItem = Check(L.T("menu.hover_card"), () =>
-            {
-                settings.ShowHoverCard = !settings.ShowHoverCard;
-                settings.Save();
-                if (!settings.ShowHoverCard) window.HideHoverCard();
-                SyncChecks();
-            });
-            progressBubbleItem = Check(L.T("menu.progress_bubble"), () => { window.SetShowProgressBubble(!settings.ShowProgressBubble); SyncChecks(); });
+            systemMenu.Add(new NativeMenuItem(L.T("menu.language")) { Menu = langMenu });
+            systemMenu.Add(new NativeMenuItemSeparator());
             startupItem = Check(L.T("menu.startup.login"), () =>
             {
                 settings.StartWithWindows = !settings.StartWithWindows;
@@ -216,20 +233,15 @@ namespace AgyPet
                 PetSettings.ApplyStartup(settings.StartWithWindows, Environment.ProcessPath ?? "");
                 SyncChecks();
             });
-            resetItem = new NativeMenuItem(L.T("menu.reset_pos.window"));
-            resetItem.Click += (s, e) => window.ResetPosition();
             autoUpdateItem = Check(L.T("menu.autoupdate"), () => { settings.AutoUpdate = !settings.AutoUpdate; settings.Save(); SyncChecks(); });
-
-            menu.Add(hoverCardItem);
-            menu.Add(progressBubbleItem);
-            menu.Add(startupItem);
-            menu.Add(resetItem);
-            menu.Add(autoUpdateItem);
-
             updateItem = new NativeMenuItem(L.T("menu.check_updates"));
             updateItem.Click += (s, e) => updater.CheckNow();
-            menu.Add(updateItem);
+            systemMenu.Add(startupItem);
+            systemMenu.Add(autoUpdateItem);
+            systemMenu.Add(updateItem);
+            menu.Add(new NativeMenuItem(L.T("menu.group.system")) { Menu = systemMenu });
 
+            menu.Add(new NativeMenuItemSeparator());
             var setupItem = new NativeMenuItem(L.T("menu.walkthrough"));
             setupItem.Click += (s, e) => window.OpenOnboardingWalkthrough();
             menu.Add(setupItem);

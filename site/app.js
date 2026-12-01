@@ -459,9 +459,9 @@
       dot(cell.fill, cell.x, cell.y, cell.w, cell.h, true);
     }
 
-    const closed = !hurt && !pressed && (tick % 58 >= 56);
-    const lowUsageFace = !hurt && !pressed && !!(state && state.lowUsage) && mood !== 'QuotaExhausted' && mood !== 'LowUsage';
-    const faceBlocked = hurt || pressed || lowUsageFace;
+    const closed = !hurt && (tick % 58 >= 56);
+    const lowUsageFace = !hurt && !!(state && state.lowUsage) && mood !== 'QuotaExhausted' && mood !== 'LowUsage';
+    const faceBlocked = hurt || lowUsageFace;
     if (mood === 'Idle' || mood === 'Listening' || mood === 'Speaking' || mood === 'Searching' || mood === 'Browsing' || mood === 'Background') {
       if (dancing) {
         const leftHigh = hopStep === 0 || hopStep === 1;
@@ -516,8 +516,8 @@
       };
       if (dancing) {
         const nt = Math.floor(tick / 3) % 4;
-        drawEighthNote(isMono ? mWhite : '#F8C618', -0.2, 0.6 - nt * 0.3);
-        drawEighthNote(isMono ? mSilver : '#38BDF8', 10.1, 0.2 - ((nt + 2) % 4) * 0.3);
+        drawEighthNote(isMono ? mWhite : '#F8C618', 0.65, 0.9 - nt * 0.3);
+        drawEighthNote(isMono ? mSilver : '#38BDF8', 9.25, 0.5 - ((nt + 2) % 4) * 0.3);
       } else if (tick % 24 < 14) {
           dot(isMono ? mWhite : '#FFF6D6', 8.9, 1.3, 0.5, 0.5, false);
           if (tick % 24 < 9) {
@@ -912,7 +912,7 @@
     }
 
     if (state && state.headphones) {
-      const yBase = compact ? 1.4 : -0.45;
+      const yBase = compact ? 1.4 : (isGemini ? 1.25 : -0.45);
       const frameCol = isMono ? mSilver : '#94A3B8';
       const cushionCol = isMono ? mScreen : '#0F172A';
       const accentCol = isMono ? mWhite : '#38BDF8';
@@ -935,22 +935,22 @@
         const lift2 = (t2 <= 3 ? t2 : 6 - t2) * liftScale;
         const c1 = isMono ? mWhite : '#38BDF8';
         const c2 = isMono ? mSilver : '#F8C618';
-        const lx = compact ? -0.95 : -0.45;
-        const ly = (compact ? 0.70 : -0.50) - lift1;
+        const lx = compact ? -0.25 : 0.25;
+        const ly = (compact ? 0.95 : -0.05) - lift1;
         dot(c1, lx, ly, 1.75, 0.38, false);
         dot(c1, lx, ly + 0.38, 0.38, 0.95, false);
         dot(c1, lx + 1.37, ly + 0.38, 0.38, 0.95, false);
         dot(c1, lx - 0.32, ly + 1.1, 0.72, 0.46, false);
         dot(c1, lx + 1.05, ly + 1.1, 0.72, 0.46, false);
         if (!compact) {
-          dot(c2, 9.9, -0.70 - lift2, 0.38, 1.25, false);
-          dot(c2, 9.9 + 0.38, -0.70 - lift2, 0.55, 0.4, false);
-          dot(c2, 9.9 - 0.32, -0.70 - lift2 + 1.0, 0.72, 0.46, false);
+          dot(c2, 9.15, -0.25 - lift2, 0.38, 1.25, false);
+          dot(c2, 9.15 + 0.38, -0.25 - lift2, 0.55, 0.4, false);
+          dot(c2, 9.15 - 0.32, -0.25 - lift2 + 1.0, 0.72, 0.46, false);
         }
       }
     }
 
-    if (hurt || pressed) {
+    if (hurt) {
       const ey = (compact ? 3.85 : 3.05) + gemShiftY;
       dot(eyeMain, 3.65, ey, 0.4, 0.35); dot(eyeMain, 4.05, ey + 0.32, 0.45, 0.35); dot(eyeMain, 3.65, ey + 0.64, 0.4, 0.35);
       dot(eyeMain, 6.75, ey, 0.4, 0.35); dot(eyeMain, 6.3, ey + 0.32, 0.45, 0.35); dot(eyeMain, 6.75, ey + 0.64, 0.4, 0.35);
@@ -959,13 +959,13 @@
       const dy = (6 - Math.min(6, pressT)) * 0.16;
       const leftStar = isDark ? '#F4F4F5' : (isLight ? '#202124' : '#FFF6D6');
       const rightStar = isDark ? '#A1A1AA' : (isLight ? '#5E5E55' : '#38BDF8');
-      dot(leftStar, 0.75, -1.55 - dy, 0.38, 1.08, false);
-      dot(leftStar, 0.40, -1.20 - dy, 1.08, 0.38, false);
-      dot(rightStar, 9.75, -1.65 - dy, 0.38, 1.08, false);
-      dot(rightStar, 9.40, -1.30 - dy, 1.08, 0.38, false);
+      dot(leftStar, 1.55, -0.75 - dy, 0.38, 1.08, false);
+      dot(leftStar, 1.20, -0.40 - dy, 1.08, 0.38, false);
+      dot(rightStar, 9.05, -0.85 - dy, 0.38, 1.08, false);
+      dot(rightStar, 8.70, -0.50 - dy, 1.08, 0.38, false);
       if (pressT >= 4) {
-        dot(isMono ? mSilver : '#F8C618', 1.65, -0.45 - dy * 0.5, 0.35, 0.35, false);
-        dot(isMono ? mWhite : '#FFF6D6', 8.85, -0.55 - dy * 0.5, 0.35, 0.35, false);
+        dot(isMono ? mSilver : '#F8C618', 2.35, 0.15 - dy * 0.5, 0.35, 0.35, false);
+        dot(isMono ? mWhite : '#FFF6D6', 8.15, 0.05 - dy * 0.5, 0.35, 0.35, false);
       }
     }
   }
@@ -1802,9 +1802,18 @@
     else applySkin('classic', true);
   } catch { applySkin('classic', true); }
   document.querySelectorAll('.skin-btn').forEach((b) => b.addEventListener('click', () => applySkin(b.dataset.skin, true)));
+  function scrollToSection(sectionId) {
+    const target = sectionId ? document.getElementById(sectionId) : null;
+    const navWrap = document.querySelector('.nav-wrap');
+    const offset = navWrap ? navWrap.getBoundingClientRect().height + 12 : 76;
+    const y = target ? Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset) : 0;
+    if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
+    window.scrollTo({ top: y, behavior: motionPaused ? 'auto' : 'smooth' });
+  }
+
   document.querySelectorAll('.try-skin-btn').forEach((b) => b.addEventListener('click', () => {
     applySkin(b.dataset.trySkin, true);
-    document.getElementById('demo').scrollIntoView({ behavior: motionPaused ? 'auto' : 'smooth' });
+    scrollToSection('demo');
   }));
   document.querySelectorAll('.trans-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1985,14 +1994,16 @@
   renderAllOnce();
   requestAnimationFrame(frame);
 
-  const brandHome = document.getElementById('brand-home');
-  if (brandHome) {
-    brandHome.addEventListener('click', (e) => {
+  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+    anchor.addEventListener('click', (e) => {
+      const href = anchor.getAttribute('href') || '';
+      if (!href.startsWith('#')) return;
       e.preventDefault();
-      if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
-      window.scrollTo({ top: 0, behavior: motionPaused ? 'auto' : 'smooth' });
+      if (drawer && !drawer.hidden) setDrawerOpen(false);
+      const id = (href === '#' || href === '#top') ? '' : href.slice(1);
+      scrollToSection(id);
     });
-  }
+  });
 
   // ---- 3. Distortion-Free Fixed-Width Sliding Navbar Bar ----
   const navLinksWrap = document.getElementById('pill-nav-links');

@@ -934,8 +934,8 @@ namespace AgyPet
 
         void DrawHurtOverlay(bool compact)
         {
-            double ey = compact ? 3.85 : 3.05;
-            // Subtle "> <" wince eyes
+            double ey = (compact ? 3.85 : 3.05) + GeminiEyeShiftY;
+            // Subtle "> <" wince eyes (no exclamation mark)
             Dot(gear, EyePrimary, 3.65, ey, 0.4, 0.35);
             Dot(gear, EyePrimary, 4.05, ey + 0.32, 0.45, 0.35);
             Dot(gear, EyePrimary, 3.65, ey + 0.64, 0.4, 0.35);
@@ -943,14 +943,6 @@ namespace AgyPet
             Dot(gear, EyePrimary, 6.75, ey, 0.4, 0.35);
             Dot(gear, EyePrimary, 6.3, ey + 0.32, 0.45, 0.35);
             Dot(gear, EyePrimary, 6.75, ey + 0.64, 0.4, 0.35);
-
-            if (hurtTicks >= 4)
-            {
-                Brush mark = IsMono ? InkBright : Amber;
-                double ay = compact ? 0.0 : -1.9;
-                Dot(air, mark, 5.2, ay, 0.6, 1.15);
-                Dot(air, mark, 5.2, ay + 1.35, 0.6, 0.48);
-            }
         }
 
         // ---- 5 New Antigravity-Native Reaction Scenes ----
@@ -1134,19 +1126,19 @@ namespace AgyPet
 
         void DrawPressSparkle()
         {
-            double dy = (6 - Math.Min(6, pressTicks)) * 0.16;
+            double dy = (6 - Math.Min(6, pressTicks)) * 0.14;
             Brush leftStar = IsMono ? InkBright : Spark;
             Brush rightStar = IsMono ? InkMid : GlassLit;
             // Left kinetic 4-point pixel star
-            Dot(air, leftStar, 0.75, -1.55 - dy, 0.38, 1.08);
-            Dot(air, leftStar, 0.40, -1.20 - dy, 1.08, 0.38);
-            // Right kinetic 4-point pixel star (spaced clear of head & headphones)
-            Dot(air, rightStar, 9.75, -1.65 - dy, 0.38, 1.08);
-            Dot(air, rightStar, 9.40, -1.30 - dy, 1.08, 0.38);
+            Dot(air, leftStar, 1.55, -0.75 - dy, 0.38, 1.08);
+            Dot(air, leftStar, 1.20, -0.40 - dy, 1.08, 0.38);
+            // Right kinetic 4-point pixel star (snug to shoulders/head, clear of headphones)
+            Dot(air, rightStar, 9.05, -0.85 - dy, 0.38, 1.08);
+            Dot(air, rightStar, 8.70, -0.50 - dy, 1.08, 0.38);
             if (pressTicks >= 4)
             {
-                Dot(air, IsMono ? InkMid : AgyGoldBrush, 1.65, -0.45 - dy * 0.5, 0.35, 0.35);
-                Dot(air, IsMono ? InkBright : SparkHot, 8.85, -0.55 - dy * 0.5, 0.35, 0.35);
+                Dot(air, IsMono ? InkMid : AgyGoldBrush, 2.35, 0.15 - dy * 0.5, 0.35, 0.35);
+                Dot(air, IsMono ? InkBright : SparkHot, 8.15, 0.05 - dy * 0.5, 0.35, 0.35);
             }
         }
 
@@ -1162,13 +1154,13 @@ namespace AgyPet
             int t = tick / 3 % 4;
             Brush leftCol = IsMono ? InkBright : AgyGoldBrush;
             Brush rightCol = IsMono ? InkMid : GlassLit;
-            DrawEighthNote(air, leftCol, -0.2, 0.6 - t * 0.3);
-            DrawEighthNote(air, rightCol, 10.1, 0.2 - ((t + 2) % 4) * 0.3);
+            DrawEighthNote(air, leftCol, 0.65, 0.9 - t * 0.28);
+            DrawEighthNote(air, rightCol, 9.25, 0.5 - ((t + 2) % 4) * 0.28);
         }
 
         void DrawHeadphones(bool compact)
         {
-            double yBase = compact ? 1.4 : -0.45;
+            double yBase = compact ? 1.4 : (IsGemini ? 1.25 : -0.45);
             Brush frameCol = IsMono ? InkMid : Steel;
             Brush cushionCol = IsMono ? MonoScreenBrush : Paper;
             Brush accentCol = IsMono ? InkBright : GlassLit;
@@ -1199,9 +1191,9 @@ namespace AgyPet
             Brush c1 = IsMono ? InkBright : GlassLit;
             Brush c2 = IsMono ? InkMid : AgyGoldBrush;
 
-            // Left beamed double-note (♫) — kept clear of headphones
-            double lx = compact ? -0.95 : -0.45;
-            double ly = (compact ? 0.70 : -0.50) - lift1;
+            // Left beamed double-note (♫) — tight to headphones
+            double lx = compact ? -0.25 : 0.25;
+            double ly = (compact ? 0.95 : -0.05) - lift1;
             Dot(air, c1, lx, ly, 1.75, 0.38);
             Dot(air, c1, lx, ly + 0.38, 0.38, 0.95);
             Dot(air, c1, lx + 1.37, ly + 0.38, 0.38, 0.95);
@@ -1210,7 +1202,7 @@ namespace AgyPet
 
             // When Sleeping (compact), skip the right note so floating Zzz on the right never overlaps
             if (!compact)
-                DrawEighthNote(air, c2, 9.9, -0.70 - lift2);
+                DrawEighthNote(air, c2, 9.15, -0.25 - lift2);
         }
 
         void DrawZzz()

@@ -1887,15 +1887,13 @@ namespace AgyPet
                     float peak;
                     ((IAudioMeterInformation)obj).GetPeakValue(out peak);
 
-                    if (peak > 0.001f)
+                    if (peak > 0.003f)
                         nowPlaying = FindTopPlayingTitle(dev, selfPid, excludePids);
 
                     return peak;
                 }
                 catch { return 0f; }
             }
-
-            static uint lastMusicPid;
 
             static string FindTopPlayingTitle(IMMDevice dev, uint selfPid, HashSet<uint> excludePids)
             {
@@ -1912,10 +1910,8 @@ namespace AgyPet
                     if (enumerator.GetCount(out count) != 0 || count <= 0) return "";
 
                     uint bestPid = 0;
-                    float bestPeak = 0.0005f;
+                    float bestPeak = 0.001f;
                     string bestDisplay = "";
-                    uint stickyActivePid = 0;
-                    string stickyActiveDisp = "";
 
                     for (int i = 0; i < count; i++)
                     {
@@ -1924,21 +1920,11 @@ namespace AgyPet
                         var ctrl = sessObj as IAudioSessionControl2;
                         if (ctrl == null) continue;
                         int state;
-                        if (ctrl.GetState(out state) != 0 || state != 1) continue; // 1 = AudioSessionStateActive
+                        if (ctrl.GetState(out state) != 0 || state != 1) continue;
                         uint pid;
                         if (ctrl.GetProcessId(out pid) != 0 || pid == 0 || pid == selfPid) continue;
                         if (excludePids != null && excludePids.Contains(pid)) continue;
-                        if (ctrl.IsSystemSoundsSession() == 0) continue; // S_OK (0) means system sounds
-
-                        string disp;
-                        if (ctrl.GetDisplayName(out disp) != 0 || string.IsNullOrWhiteSpace(disp) || disp.StartsWith("@", StringComparison.Ordinal))
-                            disp = "";
-
-                        if (pid == lastMusicPid)
-                        {
-                            stickyActivePid = pid;
-                            stickyActiveDisp = disp;
-                        }
+                        if (ctrl.IsSystemSoundsSession() == 0) continue;
 
                         float sPeak = 0f;
                         var meter = sessObj as IAudioMeterInformation;
@@ -1947,53 +1933,25 @@ namespace AgyPet
 
                         bestPeak = sPeak;
                         bestPid = pid;
-                        bestDisplay = disp;
+                        string disp;
+                        if (ctrl.GetDisplayName(out disp) == 0 && !string.IsNullOrWhiteSpace(disp) && !disp.StartsWith("@", StringComparison.Ordinal))
+                            bestDisplay = disp;
                     }
 
-                    if (bestPid == 0 && stickyActivePid != 0)
-                    {
-                        bestPid = stickyActivePid;
-                        bestDisplay = stickyActiveDisp;
-                    }
                     if (bestPid == 0) return "";
-                    lastMusicPid = bestPid;
-                    string winTitle = FindProcessWindowTitle(bestPid);
-                    string clean = MascotCore.CleanNowPlayingTitle(winTitle);
-                    if (!string.IsNullOrEmpty(clean)) return clean;
-
-                    string cleanDisp = MascotCore.CleanNowPlayingTitle(bestDisplay);
-                    if (!string.IsNullOrEmpty(cleanDisp)) return cleanDisp;
-
                     try
                     {
                         using (var p = Process.GetProcessById((int)bestPid))
-                            return MascotCore.CleanNowPlayingTitle(p.ProcessName);
+                        {
+                            string title = MascotCore.CleanNowPlayingTitle(p.MainWindowTitle);
+                            if (!string.IsNullOrEmpty(title)) return title;
+                            string cleanDisp = MascotCore.CleanNowPlayingTitle(bestDisplay);
+                            return !string.IsNullOrEmpty(cleanDisp) ? cleanDisp : MascotCore.CleanNowPlayingTitle(p.ProcessName);
+                        }
                     }
-                    catch { return ""; }
+                    catch { return MascotCore.CleanNowPlayingTitle(bestDisplay); }
                 }
                 catch { return ""; }
-            }
-
-            static string FindProcessWindowTitle(uint targetPid)
-            {
-                string found = "";
-                try
-                {
-                    EnumWindows((hwnd, lParam) =>
-                    {
-                        uint pid;
-                        GetWindowThreadProcessId(hwnd, out pid);
-                        if (pid != targetPid) return true;
-                        string t = RawWindowTitle(hwnd);
-                        if (string.IsNullOrWhiteSpace(t)) return true;
-                        if (!IsWindowVisible(hwnd) && !IsIconic(hwnd)) return true;
-                        if (string.IsNullOrEmpty(found) || t.Length > found.Length)
-                            found = t;
-                        return true;
-                    }, IntPtr.Zero);
-                }
-                catch { }
-                return found;
             }
         }
 

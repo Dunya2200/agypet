@@ -590,22 +590,18 @@ namespace AgyPet.Tests
                 bool playing = false;
                 var t0 = new DateTime(2026, 11, 27, 17, 0, 0, DateTimeKind.Utc);
 
-                // Brief single notification ding (< 350ms) should not trigger music notes
-                AssertTrue(!WindowTracker.UpdateMusicPlaybackState(0.25f, false, t0, ref first, ref last, ref playing),
-                    "Single brief audio spike must not immediately turn on music notes");
-                // Sustained audio >= 350ms turns on music notes
-                AssertTrue(WindowTracker.UpdateMusicPlaybackState(0.20f, false, t0.AddMilliseconds(450), ref first, ref last, ref playing),
-                    "Sustained audio playback should enable music notes");
-                // Holds through short quiet beats (<= 2.4s)
-                AssertTrue(WindowTracker.UpdateMusicPlaybackState(0.001f, false, t0.AddSeconds(1.8), ref first, ref last, ref playing),
+                // Active output audio (> 0.003) turns headphones on immediately without startup lag
+                AssertTrue(WindowTracker.UpdateMusicPlaybackState(0.25f, false, t0, ref first, ref last, ref playing),
+                    "Active audio output should immediately enable headphones and music notes");
+                // Holds briefly across soft gaps (<= 1.2s)
+                AssertTrue(WindowTracker.UpdateMusicPlaybackState(0.001f, false, t0.AddMilliseconds(600), ref first, ref last, ref playing),
                     "Should hold music state through brief quiet passages");
-                // Turns off after silence (> 2.4s)
-                AssertTrue(!WindowTracker.UpdateMusicPlaybackState(0.0f, false, t0.AddSeconds(3.2), ref first, ref last, ref playing),
+                // Turns off cleanly after silence (> 1.2s)
+                AssertTrue(!WindowTracker.UpdateMusicPlaybackState(0.0f, false, t0.AddSeconds(1.8), ref first, ref last, ref playing),
                     "Should turn off music notes after sustained silence");
                 // Suppressed while Voice Mode is active
-                WindowTracker.UpdateMusicPlaybackState(0.3f, false, t0.AddSeconds(4.0), ref first, ref last, ref playing);
-                WindowTracker.UpdateMusicPlaybackState(0.3f, false, t0.AddSeconds(4.5), ref first, ref last, ref playing);
-                AssertTrue(!WindowTracker.UpdateMusicPlaybackState(0.3f, true, t0.AddSeconds(4.8), ref first, ref last, ref playing),
+                WindowTracker.UpdateMusicPlaybackState(0.3f, false, t0.AddSeconds(2.2), ref first, ref last, ref playing);
+                AssertTrue(!WindowTracker.UpdateMusicPlaybackState(0.3f, true, t0.AddSeconds(2.5), ref first, ref last, ref playing),
                     "Voice Mode must suppress music notes");
 
                 foreach (string skin in new[] { Mascot.ClassicSkin, Mascot.DarkSkin, Mascot.LightSkin })

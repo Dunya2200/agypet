@@ -1889,71 +1889,97 @@ namespace AgyPet
 
             string activeSkin = ResolveEffectiveSkin();
             var rows = new StackPanel { Spacing = 1 };
-            rows.Children.Add(SubmenuRow(L.T("menu.skin"), () => new Control[]
-            {
-                CheckRow(L.T("menu.skin.classic"), activeSkin == MascotCore.ClassicSkin, () => ApplySkin(MascotCore.ClassicSkin)),
-                CheckRow(L.T("menu.skin.dark"), activeSkin == MascotCore.DarkSkin, () => ApplySkin(MascotCore.DarkSkin)),
-                CheckRow(L.T("menu.skin.light"), activeSkin == MascotCore.LightSkin, () => ApplySkin(MascotCore.LightSkin)),
-                CheckRow(L.T("menu.skin.gemini"), activeSkin == MascotCore.GeminiSkin, () => ApplySkin(MascotCore.GeminiSkin)),
-                MenuSeparator(),
-                CheckRow(L.T("menu.auto_gemini"), settings.AutoGeminiSkin, () => SetAutoGeminiSkin(!settings.AutoGeminiSkin)),
-            }));
-            rows.Children.Add(SubmenuRow(L.T("menu.transition"), () =>
-            {
-                var trRows = new List<Control>();
-                foreach (var opt in PetSettings.TransitionOptions)
-                {
-                    string id = opt.Id;
-                    trRows.Add(CheckRow(L.TransitionLabel(id), settings.TransitionStyle == id, () => SetTransitionStyle(id)));
-                }
-                return trRows;
-            }));
-            rows.Children.Add(CheckRow(L.T("menu.headphones"), settings.Headphones, () => SetHeadphones(!settings.Headphones)));
 
-            rows.Children.Add(SubmenuRow(L.T("menu.location"), () =>
+            // 1. Appearance (Skin, Size, Headphones)
+            rows.Children.Add(SubmenuRow(L.T("menu.group.appearance"), () => new Control[]
             {
-                var awayRows = new List<Control>();
-                bool addedSep = false;
-                foreach (var opt in PetSettings.AwayLocations)
+                SubmenuRow(L.T("menu.skin"), () => new Control[]
                 {
-                    if (!addedSep && opt.Id.StartsWith("taskbar-", StringComparison.Ordinal))
+                    CheckRow(L.T("menu.skin.classic"), activeSkin == MascotCore.ClassicSkin, () => ApplySkin(MascotCore.ClassicSkin)),
+                    CheckRow(L.T("menu.skin.dark"), activeSkin == MascotCore.DarkSkin, () => ApplySkin(MascotCore.DarkSkin)),
+                    CheckRow(L.T("menu.skin.light"), activeSkin == MascotCore.LightSkin, () => ApplySkin(MascotCore.LightSkin)),
+                    CheckRow(L.T("menu.skin.gemini"), activeSkin == MascotCore.GeminiSkin, () => ApplySkin(MascotCore.GeminiSkin)),
+                    MenuSeparator(),
+                    CheckRow(L.T("menu.auto_gemini"), settings.AutoGeminiSkin, () => SetAutoGeminiSkin(!settings.AutoGeminiSkin)),
+                }),
+                SubmenuRow(L.T("menu.size"), () => new Control[]
+                {
+                    BuildSizeSliderPanel(),
+                    MenuSeparator(),
+                    ActionRow(L.T("menu.size.reset"), () => ApplyPixelSize(PetSettings.DefaultPixelSize, true)),
+                }),
+                MenuSeparator(),
+                CheckRow(L.T("menu.headphones"), settings.Headphones, () => SetHeadphones(!settings.Headphones)),
+            }));
+
+            // 2. Placement & Motion
+            rows.Children.Add(SubmenuRow(L.T("menu.group.placement"), () => new Control[]
+            {
+                SubmenuRow(L.T("menu.location"), () =>
+                {
+                    var awayRows = new List<Control>();
+                    bool addedSep = false;
+                    foreach (var opt in PetSettings.AwayLocations)
                     {
-                        awayRows.Add(MenuSeparator());
-                        addedSep = true;
+                        if (!addedSep && opt.Id.StartsWith("taskbar-", StringComparison.Ordinal))
+                        {
+                            awayRows.Add(MenuSeparator());
+                            addedSep = true;
+                        }
+                        string id = opt.Id;
+                        awayRows.Add(CheckRow(L.AwayLocationLabel(id, OperatingSystem.IsMacOS()), !settings.HasCustomFreePos && settings.MinimizedCorner == id, () => SetMinimizedCorner(id)));
                     }
-                    string id = opt.Id;
-                    awayRows.Add(CheckRow(L.AwayLocationLabel(id, OperatingSystem.IsMacOS()), !settings.HasCustomFreePos && settings.MinimizedCorner == id, () => SetMinimizedCorner(id)));
-                }
-                return awayRows;
-            }));
-            rows.Children.Add(CheckRow(PlatformLabel(L.T("menu.pin_taskbar")), settings.PinAboveTaskbar, () => SetPinAboveTaskbar(!settings.PinAboveTaskbar)));
-            rows.Children.Add(CheckRow(L.T("menu.lock_pos"), settings.LockPosition, () => SetLockPosition(!settings.LockPosition)));
-
-            rows.Children.Add(SubmenuRow(L.T("menu.cli_location"), () =>
-            {
-                var cliRows = new List<Control>();
-                foreach (var opt in PetSettings.CliLocations)
+                    return awayRows;
+                }),
+                SubmenuRow(L.T("menu.cli_location"), () =>
                 {
-                    string id = opt.Id;
-                    cliRows.Add(CheckRow(L.CliLocationLabel(id, OperatingSystem.IsMacOS()), settings.CliPlacement == id, () => SetCliPlacement(id)));
-                }
-                return cliRows;
-            }));
-
-            rows.Children.Add(SubmenuRow(L.T("menu.autohide"), () => new Control[]
-            {
-                CheckRow(L.T("menu.autohide.inactive"), settings.HideWhenInactive, () => SetHideWhenInactive(!settings.HideWhenInactive)),
-                CheckRow(L.T("menu.autohide.minimized"), settings.HideWhenMinimized, () => SetHideWhenMinimized(!settings.HideWhenMinimized)),
-                CheckRow(L.T("menu.autohide.fullscreen"), settings.HideInFullscreen, () => SetHideInFullscreen(!settings.HideInFullscreen)),
-            }));
-
-            rows.Children.Add(SubmenuRow(L.T("menu.size"), () => new Control[]
-            {
-                BuildSizeSliderPanel(),
+                    var cliRows = new List<Control>();
+                    foreach (var opt in PetSettings.CliLocations)
+                    {
+                        string id = opt.Id;
+                        cliRows.Add(CheckRow(L.CliLocationLabel(id, OperatingSystem.IsMacOS()), settings.CliPlacement == id, () => SetCliPlacement(id)));
+                    }
+                    return cliRows;
+                }),
+                SubmenuRow(L.T("menu.transition"), () =>
+                {
+                    var trRows = new List<Control>();
+                    foreach (var opt in PetSettings.TransitionOptions)
+                    {
+                        string id = opt.Id;
+                        trRows.Add(CheckRow(L.TransitionLabel(id), settings.TransitionStyle == id, () => SetTransitionStyle(id)));
+                    }
+                    return trRows;
+                }),
                 MenuSeparator(),
-                ActionRow(L.T("menu.size.reset"), () => ApplyPixelSize(PetSettings.DefaultPixelSize, true)),
+                CheckRow(PlatformLabel(L.T("menu.pin_taskbar")), settings.PinAboveTaskbar, () => SetPinAboveTaskbar(!settings.PinAboveTaskbar)),
+                CheckRow(L.T("menu.lock_pos"), settings.LockPosition, () => SetLockPosition(!settings.LockPosition)),
+                ActionRow(settings.PinAboveTaskbar
+                    ? L.T("menu.reset_pinned")
+                    : L.T("menu.reset_pos.window"), ResetPosition),
             }));
 
+            // 3. Behavior & Display
+            rows.Children.Add(SubmenuRow(L.T("menu.group.behavior"), () => new Control[]
+            {
+                SubmenuRow(L.T("menu.autohide"), () => new Control[]
+                {
+                    CheckRow(L.T("menu.autohide.inactive"), settings.HideWhenInactive, () => SetHideWhenInactive(!settings.HideWhenInactive)),
+                    CheckRow(L.T("menu.autohide.minimized"), settings.HideWhenMinimized, () => SetHideWhenMinimized(!settings.HideWhenMinimized)),
+                    CheckRow(L.T("menu.autohide.fullscreen"), settings.HideInFullscreen, () => SetHideInFullscreen(!settings.HideInFullscreen)),
+                }),
+                MenuSeparator(),
+                CheckRow(L.T("menu.hover_card"), settings.ShowHoverCard, () =>
+                {
+                    settings.ShowHoverCard = !settings.ShowHoverCard;
+                    settings.Save();
+                    if (!settings.ShowHoverCard) CloseHoverWindow();
+                    NotifyStateChanged();
+                }),
+                CheckRow(L.T("menu.progress_bubble"), settings.ShowProgressBubble, () => SetShowProgressBubble(!settings.ShowProgressBubble)),
+            }));
+
+            // 4. Preview Mood
             rows.Children.Add(SubmenuRow(L.T("menu.preview"), () =>
             {
                 var prevRows = new List<Control>();
@@ -1967,44 +1993,42 @@ namespace AgyPet
                 return prevRows;
             }));
 
-            rows.Children.Add(SubmenuRow(L.T("menu.language"), () =>
+            // 5. Preferences & Updates
+            rows.Children.Add(SubmenuRow(L.T("menu.group.system"), () =>
             {
-                var langRows = new List<Control>();
-                foreach (var opt in L.LanguageOptions)
+                var sysRows = new List<Control>
                 {
-                    string code = opt.Id;
-                    langRows.Add(CheckRow(L.LanguageOptionLabel(code), settings.Language == code, () => SetLanguage(code)));
+                    SubmenuRow(L.T("menu.language"), () =>
+                    {
+                        var langRows = new List<Control>();
+                        foreach (var opt in L.LanguageOptions)
+                        {
+                            string code = opt.Id;
+                            langRows.Add(CheckRow(L.LanguageOptionLabel(code), settings.Language == code, () => SetLanguage(code)));
+                        }
+                        return langRows;
+                    }),
+                    MenuSeparator(),
+                    CheckRow(L.T("menu.startup.login"), settings.StartWithWindows, () =>
+                    {
+                        settings.StartWithWindows = !settings.StartWithWindows;
+                        settings.Save();
+                        PetSettings.ApplyStartup(settings.StartWithWindows, Environment.ProcessPath ?? "");
+                        NotifyStateChanged();
+                    }),
+                    CheckRow(L.T("menu.autoupdate"), settings.AutoUpdate, () => { settings.AutoUpdate = !settings.AutoUpdate; settings.Save(); NotifyStateChanged(); }),
+                };
+                if (updater != null)
+                {
+                    string updLabel = updater.UpdateReady
+                        ? L.F("menu.install_update", updater.ReadyTag)
+                        : L.F("menu.check_updates.status", updater.Status);
+                    sysRows.Add(ActionRow(updLabel, () => updater.CheckNow()));
                 }
-                return langRows;
+                return sysRows;
             }));
 
             rows.Children.Add(MenuSeparator());
-            rows.Children.Add(CheckRow(L.T("menu.hover_card"), settings.ShowHoverCard, () =>
-            {
-                settings.ShowHoverCard = !settings.ShowHoverCard;
-                settings.Save();
-                if (!settings.ShowHoverCard) CloseHoverWindow();
-                NotifyStateChanged();
-            }));
-            rows.Children.Add(CheckRow(L.T("menu.progress_bubble"), settings.ShowProgressBubble, () => SetShowProgressBubble(!settings.ShowProgressBubble)));
-            rows.Children.Add(CheckRow(L.T("menu.startup.login"), settings.StartWithWindows, () =>
-            {
-                settings.StartWithWindows = !settings.StartWithWindows;
-                settings.Save();
-                PetSettings.ApplyStartup(settings.StartWithWindows, Environment.ProcessPath ?? "");
-                NotifyStateChanged();
-            }));
-            rows.Children.Add(ActionRow(settings.PinAboveTaskbar
-                ? L.T("menu.reset_pinned")
-                : L.T("menu.reset_pos.window"), ResetPosition));
-            rows.Children.Add(CheckRow(L.T("menu.autoupdate"), settings.AutoUpdate, () => { settings.AutoUpdate = !settings.AutoUpdate; settings.Save(); NotifyStateChanged(); }));
-            if (updater != null)
-            {
-                string updLabel = updater.UpdateReady
-                    ? L.F("menu.install_update", updater.ReadyTag)
-                    : L.F("menu.check_updates.status", updater.Status);
-                rows.Children.Add(ActionRow(updLabel, () => updater.CheckNow()));
-            }
             rows.Children.Add(ActionRow(L.T("menu.walkthrough"), OpenOnboardingWalkthrough));
             rows.Children.Add(ActionRow(L.T("menu.feedback"), () => FeedbackWindow.ShowDialogOnce(ResolveEffectiveSkin(), settings.Size)));
             rows.Children.Add(SubmenuRow(L.T("menu.credits"), () => new Control[]

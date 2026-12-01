@@ -116,6 +116,10 @@ namespace AgyPet
         {
             // Tray & Context Menu
             { "app.tooltip", "AgyPet — Antigravity Companion" },
+            { "menu.group.appearance", "Appearance" },
+            { "menu.group.placement", "Placement & Motion" },
+            { "menu.group.behavior", "Behavior & Display" },
+            { "menu.group.system", "Preferences & Updates" },
             { "menu.skin", "Skin" },
             { "menu.skin.classic", "Classic (Official Antigravity Colors)" },
             { "menu.skin.classic.tray", "Skin: Classic (Official Colors)" },
@@ -306,6 +310,10 @@ namespace AgyPet
         {
             // Tray & Context Menu
             { "app.tooltip", "AgyPet — Companheiro do Antigravity" },
+            { "menu.group.appearance", "Aparência" },
+            { "menu.group.placement", "Posição e Movimento" },
+            { "menu.group.behavior", "Comportamento e Exibição" },
+            { "menu.group.system", "Preferências e Atualizações" },
             { "menu.skin", "Visual (Skin)" },
             { "menu.skin.classic", "Clássico (Cores Oficiais do Antigravity)" },
             { "menu.skin.classic.tray", "Visual: Clássico (Cores Oficiais)" },

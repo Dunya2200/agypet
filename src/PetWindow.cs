@@ -111,69 +111,65 @@ namespace AgyPet
                     SliderThumbStroke = Color.FromRgb(0x31, 0x86, 0xFF),
                 };
             }
-            if (norm == Mascot.GeminiSkin)
+            if (norm == Mascot.GeminiSkin || norm == Mascot.ClassicSkin)
             {
                 return new UiTheme
                 {
-                    PopoverBg = FrozenArgb(0xF5, 0x12, 0x1C, 0x36),
-                    CardBg = FrozenArgb(0xF5, 0x10, 0x18, 0x2F),
-                    PillHover = FrozenArgb(0x1C, 0x60, 0xA5, 0xFA),
-                    BorderSubtle = FrozenArgb(0x24, 0x60, 0xA5, 0xFA),
-                    BorderStrong = FrozenArgb(0x46, 0x60, 0xA5, 0xFA),
+                    PopoverBg = FrozenArgb(0xF6, 0x07, 0x07, 0x08),
+                    CardBg = FrozenArgb(0xF6, 0x07, 0x07, 0x08),
+                    PillHover = FrozenArgb(0x1E, 0xF8, 0xFA, 0xFC),
+                    BorderSubtle = FrozenArgb(0x22, 0xF5, 0xF7, 0xFC),
+                    BorderStrong = FrozenArgb(0x3E, 0xF5, 0xF7, 0xFC),
                     InkPrimary = FrozenRgb(0xF8, 0xFA, 0xFC),
                     InkSecondary = FrozenRgb(0xCB, 0xD5, 0xE1),
                     InkMuted = FrozenRgb(0x94, 0xA3, 0xB8),
                     Accent = FrozenRgb(0x60, 0xA5, 0xFA),
-                    ProgressFill = FrozenRgb(0x32, 0x87, 0xFE),
-                    ActiveSlice = FrozenArgb(0x70, 0x32, 0x87, 0xFE),
-                    SliderTrackColor = Color.FromArgb(0x2C, 0x60, 0xA5, 0xFA),
-                    SliderFillColor = Color.FromRgb(0x32, 0x87, 0xFE),
+                    ProgressFill = CreateLogoRainbowBrush(),
+                    ActiveSlice = FrozenArgb(0x77, 0x31, 0x86, 0xFF),
+                    SliderTrackColor = Color.FromArgb(0x28, 0xF4, 0xF6, 0xFA),
+                    SliderFillColor = Color.FromRgb(0x31, 0x86, 0xFF),
                     SliderThumbFill = Color.FromRgb(0xF8, 0xFA, 0xFC),
-                    SliderThumbStroke = Color.FromRgb(0x32, 0x87, 0xFE),
+                    SliderThumbStroke = Color.FromRgb(0x60, 0xA5, 0xFA),
                 };
             }
             return new UiTheme
             {
-                PopoverBg = BuildClassicMeshBrush(0xEE),
-                CardBg = BuildClassicMeshBrush(0xF0),
-                PillHover = FrozenArgb(0x22, 0xFF, 0xFF, 0xFF),
-                BorderSubtle = FrozenArgb(0x20, 0xF5, 0xF7, 0xFC),
-                BorderStrong = FrozenArgb(0x3A, 0xF5, 0xF7, 0xFC),
+                PopoverBg = FrozenArgb(0xF6, 0x07, 0x07, 0x08),
+                CardBg = FrozenArgb(0xF6, 0x07, 0x07, 0x08),
+                PillHover = FrozenArgb(0x1E, 0xF8, 0xFA, 0xFC),
+                BorderSubtle = FrozenArgb(0x22, 0xF5, 0xF7, 0xFC),
+                BorderStrong = FrozenArgb(0x3E, 0xF5, 0xF7, 0xFC),
                 InkPrimary = FrozenRgb(0xF8, 0xFA, 0xFC),
                 InkSecondary = FrozenRgb(0xCB, 0xD5, 0xE1),
                 InkMuted = FrozenRgb(0x94, 0xA3, 0xB8),
-                Accent = FrozenRgb(0x38, 0xBD, 0xF8),
-                ProgressFill = CreateClassicProgressBrush(),
-                ActiveSlice = FrozenArgb(0x77, 0x42, 0x7A, 0xF2),
+                Accent = FrozenRgb(0x60, 0xA5, 0xFA),
+                ProgressFill = CreateLogoRainbowBrush(),
+                ActiveSlice = FrozenArgb(0x77, 0x31, 0x86, 0xFF),
                 SliderTrackColor = Color.FromArgb(0x28, 0xF4, 0xF6, 0xFA),
                 SliderFillColor = Color.FromRgb(0x31, 0x86, 0xFF),
                 SliderThumbFill = Color.FromRgb(0xF8, 0xFA, 0xFC),
-                SliderThumbStroke = Color.FromRgb(0x38, 0xBD, 0xF8),
+                SliderThumbStroke = Color.FromRgb(0x60, 0xA5, 0xFA),
             };
         }
 
-        static Brush BuildClassicMeshBrush(byte alpha)
+        static Brush CreateLogoRainbowBrush()
         {
-            var dg = new DrawingGroup();
-            dg.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromArgb(alpha, 0x10, 0x15, 0x24)), null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
-            var gTopLeft = new RadialGradientBrush(Color.FromArgb(0x55, 0xFF, 0xE4, 0x32), Color.FromArgb(0x00, 0x00, 0xB9, 0x5C)) { Center = new Point(0.12, 0.06), GradientOrigin = new Point(0.12, 0.06), RadiusX = 0.65, RadiusY = 0.60 };
-            dg.Children.Add(new GeometryDrawing(gTopLeft, null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
-            var gTopRight = new RadialGradientBrush(Color.FromArgb(0x4A, 0xFC, 0x41, 0x3D), Color.FromArgb(0x00, 0xFC, 0x41, 0x3D)) { Center = new Point(0.92, 0.08), GradientOrigin = new Point(0.92, 0.08), RadiusX = 0.62, RadiusY = 0.56 };
-            dg.Children.Add(new GeometryDrawing(gTopRight, null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
-            var gGreen = new RadialGradientBrush(Color.FromArgb(0x42, 0x00, 0xB9, 0x5C), Color.FromArgb(0x00, 0x00, 0xB9, 0x5C)) { Center = new Point(0.06, 0.55), GradientOrigin = new Point(0.06, 0.55), RadiusX = 0.55, RadiusY = 0.62 };
-            dg.Children.Add(new GeometryDrawing(gGreen, null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
-            var gBlue = new RadialGradientBrush(Color.FromArgb(0x52, 0x31, 0x86, 0xFF), Color.FromArgb(0x00, 0x31, 0x86, 0xFF)) { Center = new Point(0.62, 0.88), GradientOrigin = new Point(0.62, 0.88), RadiusX = 0.72, RadiusY = 0.68 };
-            dg.Children.Add(new GeometryDrawing(gBlue, null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
-            var db = new DrawingBrush(dg) { Stretch = Stretch.Fill };
-            db.Freeze();
-            return db;
+            var br = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(1, 0),
+            };
+            br.GradientStops.Add(new GradientStop(Color.FromRgb(0xFA, 0x44, 0x41), 0.0));
+            br.GradientStops.Add(new GradientStop(Color.FromRgb(0xF8, 0xBF, 0x12), 0.34));
+            br.GradientStops.Add(new GradientStop(Color.FromRgb(0x12, 0xBA, 0x62), 0.67));
+            br.GradientStops.Add(new GradientStop(Color.FromRgb(0x32, 0x87, 0xFE), 1.0));
+            br.Freeze();
+            return br;
         }
 
         static Brush CreateClassicProgressBrush()
         {
-            var br = new LinearGradientBrush(Color.FromRgb(0x00, 0xB9, 0x5C), Color.FromRgb(0x31, 0x86, 0xFF), 0);
-            br.Freeze();
-            return br;
+            return CreateLogoRainbowBrush();
         }
         readonly StackPanel cardHeaderWrap = new StackPanel();
         readonly ScrollViewer sessionScroll;
@@ -2418,6 +2414,9 @@ namespace AgyPet
             contextMenu.Items.Clear();
 
             string activeSkin = ResolveEffectiveSkin();
+
+            // 1. Appearance (Skin, Size, Headphones)
+            var appearanceMenu = new MenuItem { Header = L.T("menu.group.appearance") };
             var skinMenu = new MenuItem { Header = L.T("menu.skin") };
             skinMenu.Items.Add(CheckItem(L.T("menu.skin.classic"), activeSkin == Mascot.ClassicSkin, () => ApplySkin(Mascot.ClassicSkin)));
             skinMenu.Items.Add(CheckItem(L.T("menu.skin.dark"), activeSkin == Mascot.DarkSkin, () => ApplySkin(Mascot.DarkSkin)));
@@ -2425,18 +2424,20 @@ namespace AgyPet
             skinMenu.Items.Add(CheckItem(L.T("menu.skin.gemini"), activeSkin == Mascot.GeminiSkin, () => ApplySkin(Mascot.GeminiSkin)));
             skinMenu.Items.Add(new Separator());
             skinMenu.Items.Add(CheckItem(L.T("menu.auto_gemini"), settings.AutoGeminiSkin, () => SetAutoGeminiSkin(!settings.AutoGeminiSkin)));
-            contextMenu.Items.Add(skinMenu);
+            appearanceMenu.Items.Add(skinMenu);
 
-            var transMenu = new MenuItem { Header = L.T("menu.transition") };
-            foreach (var opt in PetSettings.TransitionOptions)
-            {
-                string val = opt.Id;
-                transMenu.Items.Add(CheckItem(L.TransitionLabel(val), settings.TransitionStyle == val, () => SetTransitionStyle(val)));
-            }
-            contextMenu.Items.Add(transMenu);
+            var sizeMenu = new MenuItem { Header = L.T("menu.size") };
+            sizeMenu.Items.Add(BuildSizeSliderItem(sizeMenu));
+            sizeMenu.Items.Add(new Separator());
+            sizeMenu.Items.Add(ActionItem(L.T("menu.size.reset"), () => ApplyPixelSize(PetSettings.DefaultPixelSize, true)));
+            appearanceMenu.Items.Add(sizeMenu);
 
-            contextMenu.Items.Add(CheckItem(L.T("menu.headphones"), settings.Headphones, () => SetHeadphones(!settings.Headphones)));
+            appearanceMenu.Items.Add(new Separator());
+            appearanceMenu.Items.Add(CheckItem(L.T("menu.headphones"), settings.Headphones, () => SetHeadphones(!settings.Headphones)));
+            contextMenu.Items.Add(appearanceMenu);
 
+            // 2. Placement & Motion
+            var placementMenu = new MenuItem { Header = L.T("menu.group.placement") };
             var cornerMenu = new MenuItem { Header = L.T("menu.location") };
             bool insertedSep = false;
             foreach (var opt in PetSettings.AwayLocations)
@@ -2449,10 +2450,7 @@ namespace AgyPet
                 string value = opt.Id;
                 cornerMenu.Items.Add(CheckItem(L.AwayLocationLabel(value, false), !settings.HasCustomFreePos && settings.MinimizedCorner == value, () => SetMinimizedCorner(value)));
             }
-            contextMenu.Items.Add(cornerMenu);
-
-            contextMenu.Items.Add(CheckItem(L.T("menu.pin_taskbar"), settings.PinAboveTaskbar, () => SetPinAboveTaskbar(!settings.PinAboveTaskbar)));
-            contextMenu.Items.Add(CheckItem(L.T("menu.lock_pos"), settings.LockPosition, () => SetLockPosition(!settings.LockPosition)));
+            placementMenu.Items.Add(cornerMenu);
 
             var cliMenu = new MenuItem { Header = L.T("menu.cli_location") };
             foreach (var opt in PetSettings.CliLocations)
@@ -2460,20 +2458,39 @@ namespace AgyPet
                 string value = opt.Id;
                 cliMenu.Items.Add(CheckItem(L.CliLocationLabel(value, false), settings.CliPlacement == value, () => SetCliPlacement(value)));
             }
-            contextMenu.Items.Add(cliMenu);
+            placementMenu.Items.Add(cliMenu);
 
+            var transMenu = new MenuItem { Header = L.T("menu.transition") };
+            foreach (var opt in PetSettings.TransitionOptions)
+            {
+                string val = opt.Id;
+                transMenu.Items.Add(CheckItem(L.TransitionLabel(val), settings.TransitionStyle == val, () => SetTransitionStyle(val)));
+            }
+            placementMenu.Items.Add(transMenu);
+            placementMenu.Items.Add(new Separator());
+            placementMenu.Items.Add(CheckItem(L.T("menu.pin_taskbar"), settings.PinAboveTaskbar, () => SetPinAboveTaskbar(!settings.PinAboveTaskbar)));
+            placementMenu.Items.Add(CheckItem(L.T("menu.lock_pos"), settings.LockPosition, () => SetLockPosition(!settings.LockPosition)));
+            placementMenu.Items.Add(ActionItem(settings.PinAboveTaskbar ? L.T("menu.reset_pinned") : L.T("menu.snap_chatbox"), ResetPosition));
+            contextMenu.Items.Add(placementMenu);
+
+            // 3. Behavior & Display
+            var behaviorMenu = new MenuItem { Header = L.T("menu.group.behavior") };
             var autoHideMenu = new MenuItem { Header = L.T("menu.autohide") };
             autoHideMenu.Items.Add(CheckItem(L.T("menu.autohide.inactive"), settings.HideWhenInactive, () => SetHideWhenInactive(!settings.HideWhenInactive)));
             autoHideMenu.Items.Add(CheckItem(L.T("menu.autohide.minimized"), settings.HideWhenMinimized, () => SetHideWhenMinimized(!settings.HideWhenMinimized)));
             autoHideMenu.Items.Add(CheckItem(L.T("menu.autohide.fullscreen"), settings.HideInFullscreen, () => SetHideInFullscreen(!settings.HideInFullscreen)));
-            contextMenu.Items.Add(autoHideMenu);
+            behaviorMenu.Items.Add(autoHideMenu);
+            behaviorMenu.Items.Add(new Separator());
+            behaviorMenu.Items.Add(CheckItem(L.T("menu.hover_card"), settings.ShowHoverCard, () =>
+            {
+                settings.ShowHoverCard = !settings.ShowHoverCard;
+                settings.Save();
+                if (!settings.ShowHoverCard) CloseHoverWindow();
+            }));
+            behaviorMenu.Items.Add(CheckItem(L.T("menu.progress_bubble"), settings.ShowProgressBubble, () => SetShowProgressBubble(!settings.ShowProgressBubble)));
+            contextMenu.Items.Add(behaviorMenu);
 
-            var sizeMenu = new MenuItem { Header = L.T("menu.size") };
-            sizeMenu.Items.Add(BuildSizeSliderItem(sizeMenu));
-            sizeMenu.Items.Add(new Separator());
-            sizeMenu.Items.Add(ActionItem(L.T("menu.size.reset"), () => ApplyPixelSize(PetSettings.DefaultPixelSize, true)));
-            contextMenu.Items.Add(sizeMenu);
-
+            // 4. Preview Mood
             var previewSub = new MenuItem { Header = L.T("menu.preview") };
             previewSub.Items.Add(CheckItem(L.T("menu.preview.live"), !previewMode, () => SetPreviewMood(null)));
             previewSub.Items.Add(new Separator());
@@ -2484,30 +2501,23 @@ namespace AgyPet
             }
             contextMenu.Items.Add(previewSub);
 
+            // 5. Preferences & Updates
+            var systemMenu = new MenuItem { Header = L.T("menu.group.system") };
             var langMenu = new MenuItem { Header = L.T("menu.language") };
             foreach (var opt in L.LanguageOptions)
             {
                 string code = opt.Id;
                 langMenu.Items.Add(CheckItem(L.LanguageOptionLabel(code), settings.Language == code, () => SetLanguage(code)));
             }
-            contextMenu.Items.Add(langMenu);
-
-            contextMenu.Items.Add(new Separator());
-            contextMenu.Items.Add(CheckItem(L.T("menu.hover_card"), settings.ShowHoverCard, () =>
-            {
-                settings.ShowHoverCard = !settings.ShowHoverCard;
-                settings.Save();
-                if (!settings.ShowHoverCard) CloseHoverWindow();
-            }));
-            contextMenu.Items.Add(CheckItem(L.T("menu.progress_bubble"), settings.ShowProgressBubble, () => SetShowProgressBubble(!settings.ShowProgressBubble)));
-            contextMenu.Items.Add(CheckItem(L.T("menu.startup.win"), settings.StartWithWindows, () =>
+            systemMenu.Items.Add(langMenu);
+            systemMenu.Items.Add(new Separator());
+            systemMenu.Items.Add(CheckItem(L.T("menu.startup.win"), settings.StartWithWindows, () =>
             {
                 settings.StartWithWindows = !settings.StartWithWindows;
                 settings.Save();
                 PetSettings.ApplyStartup(settings.StartWithWindows, Process.GetCurrentProcess().MainModule.FileName);
             }));
-            contextMenu.Items.Add(ActionItem(settings.PinAboveTaskbar ? L.T("menu.reset_pinned") : L.T("menu.snap_chatbox"), ResetPosition));
-            contextMenu.Items.Add(CheckItem(L.T("menu.autoupdate"), settings.AutoUpdate, () =>
+            systemMenu.Items.Add(CheckItem(L.T("menu.autoupdate"), settings.AutoUpdate, () =>
             {
                 settings.AutoUpdate = !settings.AutoUpdate;
                 settings.Save();
@@ -2517,8 +2527,11 @@ namespace AgyPet
                 string updLabel = updater.UpdateReady
                     ? L.F("menu.install_update", updater.ReadyTag)
                     : L.F("menu.check_updates.status", updater.Status);
-                contextMenu.Items.Add(ActionItem(updLabel, () => updater.CheckNow()));
+                systemMenu.Items.Add(ActionItem(updLabel, () => updater.CheckNow()));
             }
+            contextMenu.Items.Add(systemMenu);
+
+            contextMenu.Items.Add(new Separator());
             contextMenu.Items.Add(ActionItem(L.T("menu.walkthrough"), OpenOnboardingWalkthrough));
             contextMenu.Items.Add(ActionItem(L.T("menu.feedback"), () => FeedbackWindow.ShowDialogOnce(ResolveEffectiveSkin(), settings.Size)));
 

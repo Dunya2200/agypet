@@ -90,79 +90,51 @@ namespace AgyPet
             ActiveSliceFill = FrozenArgb(0x55, 0x31, 0x86, 0xFF),
         };
 
-        static readonly SkinPalette ClassicPalette = new SkinPalette
+        static readonly IBrush LogoRainbowBrush = new LinearGradientBrush
         {
-            // Vibrant Antigravity mesh tint matching Image 2 (gold -> coral -> green -> vivid blue behind frosted dark glass)
-            PopoverBg = new LinearGradientBrush
+            StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
+            EndPoint = new Avalonia.RelativePoint(1, 0, Avalonia.RelativeUnit.Relative),
+            GradientStops = new GradientStops
             {
-                StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
-                EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.FromArgb(0xF2, 0x1E, 0x2E, 0x24), 0.0),
-                    new GradientStop(Color.FromArgb(0xF2, 0x16, 0x24, 0x42), 0.48),
-                    new GradientStop(Color.FromArgb(0xF2, 0x2E, 0x1C, 0x2B), 1.0),
-                },
+                new GradientStop(Color.FromRgb(0xFA, 0x44, 0x41), 0.0),
+                new GradientStop(Color.FromRgb(0xF8, 0xBF, 0x12), 0.34),
+                new GradientStop(Color.FromRgb(0x12, 0xBA, 0x62), 0.67),
+                new GradientStop(Color.FromRgb(0x32, 0x87, 0xFE), 1.0),
             },
-            CardBg = FrozenRgb(0x18, 0x1E, 0x2B),
-            InputBg = FrozenRgb(0x11, 0x16, 0x22),
-            ButtonBg = FrozenRgb(0x22, 0x2A, 0x3C),
-            BorderStrong = FrozenArgb(0x3C, 0xF5, 0xF7, 0xFC),
-            BorderSubtle = FrozenArgb(0x20, 0xF5, 0xF7, 0xFC),
-            PillHover = FrozenArgb(0x22, 0xFF, 0xFF, 0xFF),
-            InkPrimary = FrozenRgb(0xF8, 0xFA, 0xFC),
-            InkSecondary = FrozenRgb(0xCB, 0xD5, 0xE1),
-            InkMuted = FrozenRgb(0x94, 0xA3, 0xB8),
-            Accent = FrozenRgb(0x38, 0xBD, 0xF8),
-            ProgressFill = new LinearGradientBrush
-            {
-                StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
-                EndPoint = new Avalonia.RelativePoint(1, 0, Avalonia.RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.FromRgb(0x00, 0xB9, 0x5C), 0.0),
-                    new GradientStop(Color.FromRgb(0x31, 0x86, 0xFF), 1.0),
-                },
-            },
-            ActiveSliceFill = FrozenArgb(0x77, 0x42, 0x7A, 0xF2),
         };
 
-        static readonly SkinPalette GeminiPalette = new SkinPalette
+        static readonly SkinPalette ClassicPalette = new SkinPalette
         {
-            PopoverBg = new LinearGradientBrush
-            {
-                StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
-                EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.FromArgb(0xF5, 0x10, 0x18, 0x30), 0.0),
-                    new GradientStop(Color.FromArgb(0xF5, 0x16, 0x26, 0x4A), 0.55),
-                    new GradientStop(Color.FromArgb(0xF5, 0x1E, 0x1E, 0x3E), 1.0),
-                },
-            },
-            CardBg = FrozenRgb(0x10, 0x18, 0x2F),
-            InputBg = FrozenRgb(0x0D, 0x14, 0x26),
-            ButtonBg = FrozenRgb(0x1B, 0x2A, 0x4B),
-            BorderStrong = FrozenArgb(0x46, 0x60, 0xA5, 0xFA),
-            BorderSubtle = FrozenArgb(0x24, 0x60, 0xA5, 0xFA),
-            PillHover = FrozenArgb(0x1E, 0x60, 0xA5, 0xFA),
+            PopoverBg = FrozenArgb(0xF6, 0x07, 0x07, 0x08),
+            CardBg = FrozenRgb(0x07, 0x07, 0x08),
+            InputBg = FrozenRgb(0x0F, 0x10, 0x15),
+            ButtonBg = FrozenRgb(0x17, 0x19, 0x22),
+            BorderStrong = FrozenArgb(0x3E, 0xF5, 0xF7, 0xFC),
+            BorderSubtle = FrozenArgb(0x22, 0xF5, 0xF7, 0xFC),
+            PillHover = FrozenArgb(0x1E, 0xF8, 0xFA, 0xFC),
             InkPrimary = FrozenRgb(0xF8, 0xFA, 0xFC),
             InkSecondary = FrozenRgb(0xCB, 0xD5, 0xE1),
             InkMuted = FrozenRgb(0x94, 0xA3, 0xB8),
             Accent = FrozenRgb(0x60, 0xA5, 0xFA),
-            ProgressFill = new LinearGradientBrush
-            {
-                StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
-                EndPoint = new Avalonia.RelativePoint(1, 0, Avalonia.RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.FromRgb(0xFA, 0x44, 0x41), 0.0),
-                    new GradientStop(Color.FromRgb(0xF8, 0xBF, 0x12), 0.35),
-                    new GradientStop(Color.FromRgb(0x12, 0xBA, 0x62), 0.65),
-                    new GradientStop(Color.FromRgb(0x32, 0x87, 0xFE), 1.0),
-                },
-            },
-            ActiveSliceFill = FrozenArgb(0x70, 0x32, 0x87, 0xFE),
+            ProgressFill = LogoRainbowBrush,
+            ActiveSliceFill = FrozenArgb(0x77, 0x31, 0x86, 0xFF),
+        };
+
+        static readonly SkinPalette GeminiPalette = new SkinPalette
+        {
+            PopoverBg = FrozenArgb(0xF6, 0x07, 0x07, 0x08),
+            CardBg = FrozenRgb(0x07, 0x07, 0x08),
+            InputBg = FrozenRgb(0x0F, 0x10, 0x15),
+            ButtonBg = FrozenRgb(0x17, 0x19, 0x22),
+            BorderStrong = FrozenArgb(0x3E, 0xF5, 0xF7, 0xFC),
+            BorderSubtle = FrozenArgb(0x22, 0xF5, 0xF7, 0xFC),
+            PillHover = FrozenArgb(0x1E, 0xF8, 0xFA, 0xFC),
+            InkPrimary = FrozenRgb(0xF8, 0xFA, 0xFC),
+            InkSecondary = FrozenRgb(0xCB, 0xD5, 0xE1),
+            InkMuted = FrozenRgb(0x94, 0xA3, 0xB8),
+            Accent = FrozenRgb(0x60, 0xA5, 0xFA),
+            ProgressFill = LogoRainbowBrush,
+            ActiveSliceFill = FrozenArgb(0x77, 0x31, 0x86, 0xFF),
         };
 
         public static SkinPalette ForSkin(string skin)

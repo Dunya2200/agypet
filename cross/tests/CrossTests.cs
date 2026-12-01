@@ -168,8 +168,8 @@ namespace AgyPet.CrossTests
                 DateTime first = DateTime.MinValue, last = DateTime.MinValue;
                 bool playing = false;
                 var t0 = new DateTime(2026, 11, 27, 19, 0, 0, DateTimeKind.Utc);
-                AssertTrue(!MascotCore.UpdateMusicPlaybackState(1.0f, false, t0, ref first, ref last, ref playing), "Needs sustained playback");
-                AssertTrue(MascotCore.UpdateMusicPlaybackState(1.0f, false, t0.AddMilliseconds(400), ref first, ref last, ref playing), "Sustained playback turns headphones on");
+                AssertTrue(MascotCore.UpdateMusicPlaybackState(1.0f, false, t0, ref first, ref last, ref playing), "Active playback immediately turns headphones on");
+                AssertTrue(!MascotCore.UpdateMusicPlaybackState(0.0f, false, t0.AddSeconds(1.8), ref first, ref last, ref playing), "Silence turns headphones off cleanly");
 
                 foreach (string skin in new[] { MascotView.ClassicSkin, MascotView.DarkSkin, MascotView.LightSkin, MascotView.GeminiSkin })
                 {

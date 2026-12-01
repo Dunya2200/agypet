@@ -298,11 +298,14 @@
 
             <!-- Scrollable Multi-Session Hover Card (active when minimized or hovered) -->
             <div class="stage-hover-card" id="stage-hover-card" role="region" aria-label="Active Antigravity sessions">
-              <div class="hover-hdr">
-                <span id="hover-count">3 active sessions</span>
-                <span class="hover-nowplaying" id="hover-nowplaying" hidden>♪ Midnight Lo-Fi</span>
+              <div class="hover-rainbow-bar" aria-hidden="true"></div>
+              <div class="hover-body">
+                <div class="hover-hdr">
+                  <span id="hover-count">3 active sessions</span>
+                  <span class="hover-nowplaying" id="hover-nowplaying" hidden>♪ Midnight Lo-Fi</span>
+                </div>
+                <div class="hover-scroll" id="hover-scroll" tabindex="0" aria-label="Scrollable active sessions list"></div>
               </div>
-              <div class="hover-scroll" id="hover-scroll" tabindex="0" aria-label="Scrollable active sessions list"></div>
             </div>
 
             <!-- Live Floating Mascot Actor -->
@@ -603,7 +606,7 @@
             <div class="skin-meta">
               <div>
                 <h3>Classic Official (30×27)</h3>
-                <p>Bright premultiplied Antigravity SVG gradient, crisp white eyeballs, and blurred-mesh menus.</p>
+                <p>Bright premultiplied Antigravity SVG gradient, crisp white eyeballs, and <code>#070708</code> logo-rainbow pixel popups.</p>
               </div>
               <button type="button" class="btn-ghost try-skin-btn" data-try-skin="classic">Try skin</button>
             </div>
@@ -648,7 +651,7 @@
             <div class="skin-meta">
               <div>
                 <h3>Gemini Sparkle (28×28)</h3>
-                <p>Symmetric 4-point star matched to the official Gemini SVG gradient with sapphire menus &amp; auto-switching.</p>
+                <p>Symmetric 4-point star matched to the official Gemini SVG gradient with unified <code>#070708</code> &amp; logo-rainbow pixel popups.</p>
               </div>
               <button type="button" class="btn-ghost try-skin-btn" data-try-skin="gemini">Try skin</button>
             </div>
@@ -692,7 +695,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
               <h3 class="feature-title">Setup Walkthrough, headphones &amp; strict quota</h3>
             </div>
-            <p class="feature-body">Interactive onboarding configures skin, transitions, away corner, and size on launch. Away-only milestone bubbles never obscure active chats, and quota checks read only chrome status bars so idle usage stays zero-false-positive.</p>
+            <p class="feature-body">Grouped menus keep Skin, Placement, Behavior, and Preferences tidy while instant audio detection syncs headphones and close notes. Pixel-art chatbox popups name the active chat and keep active prompts unobstructed.</p>
             <div class="bento-widget bento-audio-row">
               <canvas class="bento-canvas" id="bento-audio-canvas" width="84" height="68" aria-hidden="true"></canvas>
               <div class="bento-audio-meta">
@@ -707,7 +710,7 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
               <h3 class="feature-title">Gemini App &amp; agy CLI terminal perching</h3>
             </div>
-            <p class="feature-body">Auto-switches to Gemini Sparkle &amp; sapphire menus inside Google Gemini (including mini-chat bar settling + Thinking/Working fallback), and docks cleanly on 10+ CLI terminals.</p>
+            <p class="feature-body">Auto-switches to Gemini Sparkle with unified <code>#070708</code> &amp; logo-rainbow pixel menus and tip-aligned headphones, plus mini-chat settling and 10+ CLI terminals.</p>
             <div class="bento-term">
               <code><span class="cli-sigil">&gt;</span> agy <span class="cli-dim">--model gemini</span><span class="term-caret" aria-hidden="true"></span></code>
               <canvas class="bento-canvas" id="bento-cli-canvas" width="76" height="60" aria-hidden="true"></canvas>

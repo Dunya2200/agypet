@@ -39,7 +39,7 @@ namespace AgyPet
             diagnosticSummary = string.Format("Skin: {0} | Size: {1} | OS: {2} ({3})",
                 skin, size, RuntimeInformation.OSDescription, RuntimeInformation.OSArchitecture);
 
-            Title = "AgyPet Feedback";
+            Title = L.T("fb.title");
             Width = 420;
             SizeToContent = SizeToContent.Height;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -54,8 +54,8 @@ namespace AgyPet
             {
                 Background = pal.PopoverBg,
                 BorderBrush = pal.BorderStrong,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(18),
+                BorderThickness = new Thickness(2),
+                CornerRadius = new CornerRadius(2),
                 Padding = new Thickness(20, 18, 20, 18),
             };
 
@@ -93,7 +93,7 @@ namespace AgyPet
             });
             titleStack.Children.Add(new TextBlock
             {
-                Text = "Ideas, reaction requests, or bugs for AgyPet",
+                Text = L.T("fb.sub"),
                 Foreground = pal.InkMuted,
                 FontSize = 12,
                 Margin = new Thickness(0, 2, 0, 0),
@@ -104,7 +104,7 @@ namespace AgyPet
 
             stack.Children.Add(new TextBlock
             {
-                Text = "Category",
+                Text = L.T("fb.category"),
                 Foreground = pal.InkSecondary,
                 FontSize = 12,
                 FontWeight = FontWeight.SemiBold,
@@ -118,14 +118,20 @@ namespace AgyPet
                 Margin = new Thickness(0, 0, 0, 12),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 FontFamily = PetTheme.UiFont,
-                ItemsSource = new[] { "Reaction Idea", "Feature Request", "Bug Report", "General Feedback" },
+                ItemsSource = new[]
+                {
+                    L.T("fb.cat.reaction"),
+                    L.T("fb.cat.feature"),
+                    L.T("fb.cat.bug"),
+                    L.T("fb.cat.general"),
+                },
                 SelectedIndex = 0,
             };
             stack.Children.Add(categoryBox);
 
             stack.Children.Add(new TextBlock
             {
-                Text = "Message",
+                Text = L.T("fb.message"),
                 Foreground = pal.InkSecondary,
                 FontSize = 12,
                 FontWeight = FontWeight.SemiBold,
@@ -143,7 +149,7 @@ namespace AgyPet
                 CaretBrush = pal.InkPrimary,
                 BorderBrush = pal.BorderSubtle,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(9),
+                CornerRadius = new CornerRadius(2),
                 Padding = new Thickness(10, 8, 10, 8),
                 FontSize = 13,
                 FontFamily = PetTheme.UiFont,
@@ -170,7 +176,7 @@ namespace AgyPet
                 Foreground = pal.InkSecondary,
                 BorderBrush = pal.BorderSubtle,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(9),
+                CornerRadius = new CornerRadius(2),
                 FontSize = 12.5,
                 FontWeight = FontWeight.SemiBold,
                 Cursor = new Cursor(StandardCursorType.Hand),
@@ -180,12 +186,12 @@ namespace AgyPet
 
             var sendBtn = new Button
             {
-                Content = "Submit via GitHub",
+                Content = L.T("fb.submit"),
                 Padding = new Thickness(14, 7, 14, 7),
-                Background = PetTheme.AccentBlue,
+                Background = PetTheme.FrozenRgb(0x31, 0x86, 0xFF),
                 Foreground = PetTheme.InkPrimary,
                 BorderThickness = new Thickness(0),
-                CornerRadius = new CornerRadius(9),
+                CornerRadius = new CornerRadius(2),
                 FontSize = 12.5,
                 FontWeight = FontWeight.SemiBold,
                 Cursor = new Cursor(StandardCursorType.Hand),

@@ -64,20 +64,20 @@ Switch live at any time from the right-click menu, Menu Bar, or System Tray — 
 | Classic Official (`30×27`) | Dark Remake (`30×27`) | Light Frost (`30×27`) | Gemini Sparkle (`28×28`) |
 | :---: | :---: | :---: | :---: |
 | ![Classic Official Skin Showcase](docs/showcase-classic.gif) | ![Dark Remake Skin Showcase](docs/showcase-dark.gif) | ![Light Frost Skin Showcase](docs/showcase-light.gif) | ![Gemini Sparkle Skin Showcase](docs/showcase-gemini.gif) |
-| *SVG-matched radial Antigravity gradient, crisp white eyeballs & blurred-mesh menus* | *Obsidian-to-graphite monochrome arch, white eyeballs & obsidian glass menus* | *Inverted Dark Remake — pearl white with inverted black eyeballs & frosted menus* | *4-pointed Google Gemini SVG gradient star & sapphire menus (auto-switches in Gemini App)* |
+| *SVG-matched radial Antigravity gradient, crisp white eyeballs & `#070708` logo-rainbow pixel popups* | *Obsidian-to-graphite monochrome arch, white eyeballs & obsidian pixel menus* | *Inverted Dark Remake — pearl white with inverted black eyeballs & light pixel menus* | *4-pointed Google Gemini SVG gradient star & unified `#070708` + logo-rainbow pixel popups* |
 
 ---
 
 ## Highlights
 
-- **Antigravity App, IDE, `agy` CLI & Google Gemini Desktop App**: Floats cleanly above Antigravity's prompt box (including multi-line inputs & attachments), attaches to **`agy` CLI** terminals (Windows Terminal, iTerm2, Ghostty, PowerShell, CMD, Alacritty, WezTerm, Warp, Hyper, Tabby, Mintty), and natively integrates with the **Google Gemini Desktop App** (`Gemini.exe` / `Gemini.app`) — perching smoothly on Gemini composer & mini-chat bars with anti-flash settling and classifying Searching, Browsing, Canvas/Code, Gemini Live, Thinking, and Working fallback reactions.
-- **Auto-Syncing Gemini Skin & First-Run Setup Walkthrough**: When switching between Antigravity and the Gemini App, AgyPet automatically toggles into **Gemini Sparkle** (with matching sapphire menus, tray theme, and hover cards) and back again cleanly. First-time launches open an interactive **Setup Walkthrough** to configure skin, transitions, placement, CLI edge, headphones, and size right away (reopen anytime via **Setup Walkthrough...**).
-- **`1.55×` SVG-Matched Pixel Art & Friendly Eyes**: Re-authored silhouettes (`30×27` Antigravity arch, `28×28` symmetric Gemini star) matched directly to official SVGs with crisp ~10% smaller white eyeballs + black pupils (inverted to black eyeballs + white pupils on **Light Frost**).
+- **Antigravity App, IDE, `agy` CLI & Google Gemini Desktop App**: Floats cleanly above Antigravity's prompt box (including multi-line inputs & attachments), attaches to **`agy` CLI** terminals (Windows Terminal, iTerm2, Ghostty, PowerShell, CMD, Alacritty, WezTerm, Warp, Hyper, Tabby, Mintty), and natively integrates with the **Google Gemini Desktop App** (`Gemini.exe` / `Gemini.app`) — perching smoothly on Gemini composer & mini-chat bars with anti-flash settling while ignoring separate external web browser windows.
+- **Unified `#070708` + Logo Rainbow Pixel Design System & First-Run Walkthrough**: Classic and Gemini share pixel-art floating chatbox popups (`#070708` canvas + 4-color logo rainbow bar + active chat title header), matched Google Sans / Plus Jakarta Sans typography, **English / Português (Brasil)** localization, and an interactive **Setup Walkthrough**.
+- **`1.55×` SVG-Matched Pixel Art & Friendly Eyes**: Re-authored silhouettes (`30×27` Antigravity arch, `28×28` symmetric Gemini star with tip-aligned headphones) matched directly to official SVGs with crisp ~10% smaller white eyeballs + black pupils (inverted to black eyeballs + white pupils on **Light Frost**).
 - **5 Smooth Transitions with Path Reversal & Linear Sizing**: Pick **Smooth Glide**, **Arc Hop** (immediate parabolic jump with soft landing cushion), **Bouncy Spring**, **Slow Float**, or **Instant Snap**. Switching windows back mid-animation seamlessly reverses along the **exact same traveled trajectory**, while visual size linearly scales between chatbox and taskbar dimensions.
 - **Fullscreen Auto-Hide (Windows, macOS & Linux)**: Automatically hides whenever another app (YouTube, games, media players, presentations) goes fullscreen on the same screen, while staying visible & properly bounded when Antigravity, Gemini, or `agy` CLI is fullscreen.
 - **20 Live Reactions & Strict Quota Detection**: Covers coding, agent, voice, and rest states plus **`LowUsage`** (`5H` / `WK` / `5+W` low-battery gauge + persistent tired eyes & temple sweat) and **`QuotaExhausted`** (slumped posture, flashing empty battery, flipping reset hourglass). Quota inspection is restricted strictly to bottom status bars and composer banners (zero false triggers from chat code, suppressed in Gemini, and cleared on account switch).
-- **Away-Only Progress Bubbles & Hover Cards**: Progress milestone bubbles only pop up while outside the app so your active chatbox never gets covered; hovering while away shows scrollable multi-session cards (`estimated` labeled honestly) and the steady active track (`♪ <Track>`).
-- **Tactile Tap, Dance, Headphones & Scaling**: Left-clicking squishes with twin sparkles (wakes from `Sleeping`), 3× clicks dance (`Idle`) or wince (`> <`), optional **Headphones (Music Notes)** follow WASAPI/`CoreAudio`/ALSA playback (left-only note while `Sleeping`), and continuous scaling spans `2.4–7.2 px` (`60%–171%`).
+- **Away-Only Progress Chatbox Bubbles & Hover Cards**: Progress milestone chatbox popups only appear while outside the app with the active chat title at the top so your prompt box never gets covered; hovering while away shows scrollable multi-session cards (`estimated` labeled honestly) and the playing track (`♪ <Track>`).
+- **Tactile Tap, Dance, Headphones & Scaling**: Left-clicking pets with tight rising stars (wakes from `Sleeping` with a brief wince), 3× clicks dance (`Idle`) or wince (`> <` when working), instant **Headphones (Music Notes)** follow WASAPI/`CoreAudio`/ALSA playback smoothly, and continuous scaling spans `2.4–7.2 px` (`60%–171%`).
 
 ---
 
@@ -116,13 +116,14 @@ Switch live at any time from the right-click menu, Menu Bar, or System Tray — 
 
 ## Controls
 
-- **Left-click mascot**: Smooth spring squish with twin pixel sparkles (wakes up if `Sleeping`). Click **3× rapidly** to make Agy dance (`Idle`) or wince (`> <` + `!` when busy).
+- **Left-click mascot**: Smooth spring squish with close rising pixel stars (wakes up with a brief `> <` wince if `Sleeping`). Click **3× rapidly** to make Agy dance (`Idle`) or wince (`> <` when working).
 - **Left-drag**: Freely reposition anywhere on screen (snaps back above the chatbox next time you focus Antigravity).
-- **Hover (when outside Antigravity)**: Opens the scrollable multi-session progress card (explicitly labeling `(estimated)` when approximating without a checklist).
-- **Menu Bar (macOS) / Right-click & System Tray (Windows & Linux)**:
-  - Switch **Skin** (`Classic` / `Dark Remake` / `Light Frost` / `Gemini Sparkle`), toggle **Auto-Switch to Gemini in Gemini App**, choose **Transition Animation** (`Glide`, `Arc Hop`, `Spring`, `Float`, `Instant`), toggle **Headphones (Music Notes)** or **Show Progress Chat Bubble**, and **Preview Mood** (`20` states).
-  - Configure **Location When Away / Minimized** (`Corners` or `Taskbar / Dock · Left · Middle · Right`), **Pin Above Taskbar / Dock**, **Lock Position**, and **CLI Terminal Placement**.
-  - Set **Auto-Hide** (`Hide When Inactive`, `Hide When Minimized`, `Hide When Other App Is Fullscreen`), adjust **Size** (`2.4–7.2 px`), run **Setup Walkthrough...**, toggle **Launch on Login**, **Check for Updates**, **Restart AgyPet**, or **Send Feedback**.
+- **Hover (when outside Antigravity)**: Opens the scrollable multi-session pixel chatbox card (explicitly labeling `(estimated)` when approximating without a checklist).
+- **Menu Bar (macOS) / Right-click & System Tray (Windows & Linux)** — organized cleanly into option groups:
+  - **Appearance**: **Skin** (`Classic` / `Dark Remake` / `Light Frost` / `Gemini Sparkle`), **Auto-Switch to Gemini in Gemini App**, **Size** (`2.4–7.2 px`), and **Headphones (Music Notes)**.
+  - **Placement & Motion**: **Location When Away / Minimized**, **CLI Terminal Placement**, **Transition Animation** (`Glide`, `Arc Hop`, `Spring`, `Float`, `Instant`), **Pin Above Taskbar / Dock**, **Lock Position**, and **Snap Back to Chatbox**.
+  - **Behavior & Display**: **Auto-Hide** (`Hide When Inactive`, `Hide When Minimized`, `Hide When Other App Is Fullscreen`), **Show Hover Session Card**, and **Show Progress Chat Bubble**.
+  - **Preview Mood (`20` states)** and **Preferences & Updates** (**Language**: English / Português (Brasil), **Launch on Login**, **Auto-Check Updates**, **Check for Updates**, **Setup Walkthrough...**, **Send Feedback**).
 
 ---
 

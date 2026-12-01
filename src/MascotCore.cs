@@ -1017,7 +1017,8 @@ namespace AgyPet
         }
 
         // Smoothed audio playback detector shared across Windows (WASAPI) and macOS/Linux (CoreAudio/ALSA):
-        // requires >= 350ms of audio before turning on and holds through quiet beats <= 2.4s; suppressed in Voice Mode.
+        // Simple, immediate music detection: turns on as soon as output audio is heard,
+        // holds briefly (1.2s) across soft gaps, and suppresses automatically during Voice Mode.
         public static bool UpdateMusicPlaybackState(
             float peak,
             bool inVoiceMode,
@@ -1034,32 +1035,21 @@ namespace AgyPet
                 return false;
             }
 
-            if (peak > 0.01f)
+            if (peak > 0.003f)
             {
-                if (audioFirstSeenUtc == DateTime.MinValue ||
-                    lastAudioActiveUtc == DateTime.MinValue ||
-                    (nowUtc - lastAudioActiveUtc).TotalSeconds > 1.8)
-                {
-                    audioFirstSeenUtc = nowUtc;
-                }
+                audioFirstSeenUtc = nowUtc;
                 lastAudioActiveUtc = nowUtc;
-                if ((nowUtc - audioFirstSeenUtc).TotalMilliseconds >= 350)
-                {
-                    wasPlaying = true;
-                    return true;
-                }
-                return wasPlaying;
+                wasPlaying = true;
+                return true;
             }
 
             if (wasPlaying && lastAudioActiveUtc != DateTime.MinValue &&
-                (nowUtc - lastAudioActiveUtc).TotalSeconds <= 2.4)
+                (nowUtc - lastAudioActiveUtc).TotalSeconds <= 1.2)
             {
                 return true;
             }
 
-            if (lastAudioActiveUtc == DateTime.MinValue || (nowUtc - lastAudioActiveUtc).TotalSeconds > 2.4)
-                audioFirstSeenUtc = DateTime.MinValue;
-
+            audioFirstSeenUtc = DateTime.MinValue;
             wasPlaying = false;
             return false;
         }

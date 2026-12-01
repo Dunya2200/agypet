@@ -634,21 +634,13 @@ namespace AgyPet
 
         void DrawHurtOverlay(bool compact)
         {
-            double ey = compact ? 3.85 : 3.05;
+            double ey = (compact ? 3.85 : 3.05) + GeminiEyeShiftY;
             Dot(gear, EyePrimary, 3.65, ey, 0.4, 0.35);
             Dot(gear, EyePrimary, 4.05, ey + 0.32, 0.45, 0.35);
             Dot(gear, EyePrimary, 3.65, ey + 0.64, 0.4, 0.35);
             Dot(gear, EyePrimary, 6.75, ey, 0.4, 0.35);
             Dot(gear, EyePrimary, 6.3, ey + 0.32, 0.45, 0.35);
             Dot(gear, EyePrimary, 6.75, ey + 0.64, 0.4, 0.35);
-
-            if (hurtTicks >= 4)
-            {
-                IBrush mark = IsMono ? InkBright : Amber;
-                double ay = compact ? 0.0 : -1.9;
-                Dot(air, mark, 5.2, ay, 0.6, 1.15);
-                Dot(air, mark, 5.2, ay + 1.35, 0.6, 0.48);
-            }
         }
 
         void DrawShutEyes(double lx, double ly, double rx, double ry)
@@ -1180,17 +1172,17 @@ namespace AgyPet
 
         void DrawPressSparkle()
         {
-            double dy = (6 - Math.Min(6, pressTicks)) * 0.16;
+            double dy = (6 - Math.Min(6, pressTicks)) * 0.14;
             IBrush leftStar = IsMono ? InkBright : Spark;
             IBrush rightStar = IsMono ? InkMid : GlassLit;
-            Dot(air, leftStar, 0.75, -1.55 - dy, 0.38, 1.08);
-            Dot(air, leftStar, 0.40, -1.20 - dy, 1.08, 0.38);
-            Dot(air, rightStar, 9.75, -1.65 - dy, 0.38, 1.08);
-            Dot(air, rightStar, 9.40, -1.30 - dy, 1.08, 0.38);
+            Dot(air, leftStar, 1.55, -0.75 - dy, 0.38, 1.08);
+            Dot(air, leftStar, 1.20, -0.40 - dy, 1.08, 0.38);
+            Dot(air, rightStar, 9.05, -0.85 - dy, 0.38, 1.08);
+            Dot(air, rightStar, 8.70, -0.50 - dy, 1.08, 0.38);
             if (pressTicks >= 4)
             {
-                Dot(air, IsMono ? InkMid : AgyGoldBrush, 1.65, -0.45 - dy * 0.5, 0.35, 0.35);
-                Dot(air, IsMono ? InkBright : SparkHot, 8.85, -0.55 - dy * 0.5, 0.35, 0.35);
+                Dot(air, IsMono ? InkMid : AgyGoldBrush, 2.35, 0.15 - dy * 0.5, 0.35, 0.35);
+                Dot(air, IsMono ? InkBright : SparkHot, 8.15, 0.05 - dy * 0.5, 0.35, 0.35);
             }
         }
 
@@ -1206,13 +1198,13 @@ namespace AgyPet
             int n = tick / 3 % 4;
             IBrush leftCol = IsMono ? InkBright : AgyGoldBrush;
             IBrush rightCol = IsMono ? InkMid : GlassLit;
-            DrawEighthNote(air, leftCol, -0.2, 0.6 - n * 0.3);
-            DrawEighthNote(air, rightCol, 10.1, 0.2 - (n + 2) % 4 * 0.3);
+            DrawEighthNote(air, leftCol, 0.65, 0.9 - n * 0.28);
+            DrawEighthNote(air, rightCol, 9.25, 0.5 - (n + 2) % 4 * 0.28);
         }
 
         void DrawHeadphones(bool compact)
         {
-            double yBase = compact ? 1.4 : -0.45;
+            double yBase = compact ? 1.4 : (IsGemini ? 1.25 : -0.45);
             IBrush frameCol = IsMono ? InkMid : Steel;
             IBrush cushionCol = IsMono ? MonoScreenBrush : Paper;
             IBrush accentCol = IsMono ? InkBright : GlassLit;
@@ -1243,8 +1235,8 @@ namespace AgyPet
             IBrush c1 = IsMono ? InkBright : GlassLit;
             IBrush c2 = IsMono ? InkMid : AgyGoldBrush;
 
-            double lx = compact ? -0.95 : -0.45;
-            double ly = (compact ? 0.70 : -0.50) - lift1;
+            double lx = compact ? -0.25 : 0.25;
+            double ly = (compact ? 0.95 : -0.05) - lift1;
             Dot(air, c1, lx, ly, 1.75, 0.38);
             Dot(air, c1, lx, ly + 0.38, 0.38, 0.95);
             Dot(air, c1, lx + 1.37, ly + 0.38, 0.38, 0.95);
@@ -1252,7 +1244,7 @@ namespace AgyPet
             Dot(air, c1, lx + 1.05, ly + 1.1, 0.72, 0.46);
 
             if (!compact)
-                DrawEighthNote(air, c2, 9.9, -0.70 - lift2);
+                DrawEighthNote(air, c2, 9.15, -0.25 - lift2);
         }
     }
 }

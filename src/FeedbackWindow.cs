@@ -44,17 +44,17 @@ namespace AgyPet
             Brush cardBg = isLight
                 ? BrushHex(0xF8, 0xFA, 0xFC)
                 : (isClassic
-                    ? (Brush)new LinearGradientBrush(Color.FromRgb(0x16, 0x20, 0x35), Color.FromRgb(0x1B, 0x16, 0x26), 45)
-                    : BrushHex(0x1B, 0x1E, 0x26));
-            Brush borderBrush = new SolidColorBrush(isLight ? Color.FromArgb(0x28, 0x20, 0x21, 0x24) : Color.FromArgb(0x34, 0xF5, 0xF7, 0xFC));
+                    ? BrushHex(0x07, 0x07, 0x08)
+                    : BrushHex(0x07, 0x07, 0x08));
+            Brush borderBrush = new SolidColorBrush(isLight ? Color.FromArgb(0x28, 0x20, 0x21, 0x24) : Color.FromArgb(0x38, 0xF5, 0xF7, 0xFC));
             Brush inkPrimary = isLight ? BrushHex(0x20, 0x21, 0x24) : BrushHex(0xF8, 0xFA, 0xFC);
             Brush inkSecondary = isLight ? BrushHex(0x4B, 0x55, 0x63) : BrushHex(0xCB, 0xD5, 0xE1);
             Brush inkMuted = isLight ? BrushHex(0x64, 0x74, 0x8B) : BrushHex(0x94, 0xA3, 0xB8);
-            Brush inputBg = isLight ? BrushHex(0xEE, 0xF2, 0xF7) : BrushHex(0x12, 0x14, 0x1A);
-            Brush btnSecBg = isLight ? BrushHex(0xE4, 0xEA, 0xF2) : BrushHex(0x25, 0x29, 0x34);
-            Brush accentBtnBg = norm == Mascot.DarkSkin ? BrushHex(0x3F, 0x3F, 0x46) : BrushHex(0x2E, 0x69, 0xE8);
+            Brush inputBg = isLight ? BrushHex(0xEE, 0xF2, 0xF7) : BrushHex(0x0F, 0x10, 0x15);
+            Brush btnSecBg = isLight ? BrushHex(0xE4, 0xEA, 0xF2) : BrushHex(0x17, 0x19, 0x22);
+            Brush accentBtnBg = norm == Mascot.DarkSkin ? BrushHex(0x3F, 0x3F, 0x46) : BrushHex(0x31, 0x86, 0xFF);
 
-            Title = "AgyPet Feedback";
+            Title = L.T("fb.title");
             Width = 420;
             SizeToContent = SizeToContent.Height;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -68,8 +68,8 @@ namespace AgyPet
             {
                 Background = cardBg,
                 BorderBrush = borderBrush,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(18),
+                BorderThickness = new Thickness(2),
+                CornerRadius = new CornerRadius(2),
                 Padding = new Thickness(20, 18, 20, 18),
             };
 
@@ -103,7 +103,7 @@ namespace AgyPet
                 Foreground = inkPrimary,
                 FontSize = 16,
                 FontWeight = FontWeights.Bold,
-                FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
+                FontFamily = new FontFamily("Plus Jakarta Sans, Segoe UI Variable, Segoe UI"),
             });
             titleStack.Children.Add(new TextBlock
             {
@@ -111,7 +111,7 @@ namespace AgyPet
                 Foreground = inkMuted,
                 FontSize = 12,
                 Margin = new Thickness(0, 2, 0, 0),
-                FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
+                FontFamily = new FontFamily("Plus Jakarta Sans, Segoe UI Variable, Segoe UI"),
             });
             header.Children.Add(titleStack);
             stack.Children.Add(header);
@@ -124,7 +124,7 @@ namespace AgyPet
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 5),
-                FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
+                FontFamily = new FontFamily("Plus Jakarta Sans, Segoe UI Variable, Segoe UI"),
             });
 
             categoryBox = new ComboBox
@@ -132,7 +132,7 @@ namespace AgyPet
                 FontSize = 13,
                 Padding = new Thickness(8, 6, 8, 6),
                 Margin = new Thickness(0, 0, 0, 12),
-                FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
+                FontFamily = new FontFamily("Plus Jakarta Sans, Segoe UI Variable, Segoe UI"),
             };
             AutomationProperties.SetName(categoryBox, "Feedback category");
             categoryBox.Items.Add("Reaction Idea");
@@ -150,7 +150,7 @@ namespace AgyPet
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 0, 0, 5),
-                FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
+                FontFamily = new FontFamily("Plus Jakarta Sans, Segoe UI Variable, Segoe UI"),
             });
 
             messageBox = new TextBox
@@ -177,7 +177,7 @@ namespace AgyPet
                 Foreground = inkMuted,
                 FontSize = 11,
                 Margin = new Thickness(0, 7, 0, 12),
-                FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
+                FontFamily = new FontFamily("Plus Jakarta Sans, Segoe UI Variable, Segoe UI"),
             });
 
             // Action Buttons
@@ -224,7 +224,7 @@ namespace AgyPet
                 FontSize = 11.5,
                 Margin = new Thickness(0, 8, 0, 0),
                 Visibility = Visibility.Collapsed,
-                FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
+                FontFamily = new FontFamily("Plus Jakarta Sans, Segoe UI Variable, Segoe UI"),
             };
             stack.Children.Add(statusText);
 

@@ -65,16 +65,39 @@ namespace AgyPet
             Topmost = true;
             CanResize = false;
 
-            var outer = new Border
+            var logoRainbow = new LinearGradientBrush
             {
-                Background = Rgba(0xF6, 0x15, 0x1B, 0x29),
-                BorderBrush = Rgba(0x34, 0xF8, 0xFA, 0xFC),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(18),
-                Padding = new Thickness(22, 20, 22, 20),
+                StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 0.5, RelativeUnit.Relative),
+                GradientStops = new GradientStops
+                {
+                    new GradientStop(Color.FromRgb(0xFA, 0x44, 0x41), 0.00),
+                    new GradientStop(Color.FromRgb(0xF8, 0xBF, 0x12), 0.34),
+                    new GradientStop(Color.FromRgb(0x12, 0xBA, 0x62), 0.68),
+                    new GradientStop(Color.FromRgb(0x32, 0x87, 0xFE), 1.00),
+                },
             };
 
-            var root = new StackPanel();
+            var shellStack = new StackPanel();
+            shellStack.Children.Add(new Border
+            {
+                Height = 3,
+                Background = logoRainbow,
+                CornerRadius = new CornerRadius(0),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+            });
+
+            var root = new StackPanel { Margin = new Thickness(22, 18, 22, 20) };
+
+            var outer = new Border
+            {
+                Background = Rgba(0xF6, 0x07, 0x07, 0x08),
+                BorderBrush = Rgba(0x38, 0xF8, 0xFA, 0xFC),
+                BorderThickness = new Thickness(2),
+                CornerRadius = new CornerRadius(2),
+                ClipToBounds = true,
+                Child = shellStack,
+            };
 
             // Draggable header
             var header = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
@@ -101,6 +124,7 @@ namespace AgyPet
             };
             header.Children.Add(stepBadge);
             root.Children.Add(header);
+            shellStack.Children.Add(root);
 
             titleText = new TextBlock
             {
@@ -459,9 +483,10 @@ namespace AgyPet
                 FontWeight = FontWeight.SemiBold,
                 FontFamily = PetTheme.UiFont,
                 Foreground = PetTheme.FrozenRgb(0xF8, 0xFA, 0xFC),
-                Background = primary ? PetTheme.FrozenRgb(0x2E, 0x69, 0xE8) : PetTheme.FrozenRgb(0x25, 0x2B, 0x3B),
+                Background = primary ? PetTheme.FrozenRgb(0x31, 0x86, 0xFF) : PetTheme.FrozenRgb(0x16, 0x18, 0x20),
                 BorderBrush = Rgba(0x28, 0xFF, 0xFF, 0xFF),
                 BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(2),
                 Cursor = new Cursor(StandardCursorType.Hand),
             };
             btn.Click += (s, e) => onClick();

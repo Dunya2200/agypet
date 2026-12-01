@@ -162,7 +162,7 @@ namespace AgyPet
             if (menu == null) return;
             string skin = Mascot.NormalizeSkin(window.EffectiveSkin);
             var ct = new SkinnedColorTable(skin);
-            menu.Renderer = new ToolStripProfessionalRenderer(ct) { RoundedEdges = true };
+            menu.Renderer = new ToolStripProfessionalRenderer(ct) { RoundedEdges = false };
             menu.ForeColor = ct.TextColor;
             menu.BackColor = ct.MenuBg;
             ApplyForeColors(menu.Items, ct.TextColor, ct.MenuBg);
@@ -205,18 +205,11 @@ namespace AgyPet
                     BorderCol = Color.FromArgb(0xD0, 0xD7, 0xE2);
                     TextColor = Color.FromArgb(0x20, 0x21, 0x24);
                 }
-                else if (skin == Mascot.GeminiSkin)
-                {
-                    MenuBg = Color.FromArgb(0x12, 0x1C, 0x36);
-                    HoverBg = Color.FromArgb(0x1E, 0x34, 0x62);
-                    BorderCol = Color.FromArgb(0x46, 0x7A, 0xD8);
-                    TextColor = Color.FromArgb(0xF8, 0xFA, 0xFC);
-                }
                 else
                 {
-                    MenuBg = Color.FromArgb(0x16, 0x20, 0x38);
-                    HoverBg = Color.FromArgb(0x24, 0x35, 0x58);
-                    BorderCol = Color.FromArgb(0x3A, 0x55, 0x86);
+                    MenuBg = Color.FromArgb(0x07, 0x07, 0x08);
+                    HoverBg = Color.FromArgb(0x1D, 0x22, 0x2E);
+                    BorderCol = Color.FromArgb(0x34, 0x3A, 0x4A);
                     TextColor = Color.FromArgb(0xF8, 0xFA, 0xFC);
                 }
             }
@@ -235,74 +228,37 @@ namespace AgyPet
             public override Color CheckSelectedBackground { get { return HoverBg; } }
         }
 
+        static Font PickUiFont()
+        {
+            foreach (string name in new[] { "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI" })
+            {
+                try
+                {
+                    var f = new Font(name, 9.5f, FontStyle.Regular);
+                    if (string.Equals(f.FontFamily.Name, name, StringComparison.OrdinalIgnoreCase))
+                        return f;
+                    f.Dispose();
+                }
+                catch { }
+            }
+            return new Font(SystemFonts.MenuFont != null ? SystemFonts.MenuFont.FontFamily : FontFamily.GenericSansSerif, 9.5f);
+        }
+
         ContextMenuStrip BuildMenu()
         {
-            var menu = new ContextMenuStrip();
-            skinClassicItem = new ToolStripMenuItem(L.T("menu.skin.classic.tray"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.ClassicSkin))));
-            skinDarkItem = new ToolStripMenuItem(L.T("menu.skin.dark.tray"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.DarkSkin))));
-            skinLightItem = new ToolStripMenuItem(L.T("menu.skin.light.tray"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.LightSkin))));
-            skinGeminiItem = new ToolStripMenuItem(L.T("menu.skin.gemini.tray"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.GeminiSkin))));
-            menu.Items.Add(skinClassicItem);
-            menu.Items.Add(skinDarkItem);
-            menu.Items.Add(skinLightItem);
-            menu.Items.Add(skinGeminiItem);
+            var menu = new ContextMenuStrip { Font = PickUiFont() };
+
+            // 1. Appearance (Skin, Size, Headphones)
+            var appearanceMenu = new ToolStripMenuItem(L.T("menu.group.appearance"));
+            var skinMenu = new ToolStripMenuItem(L.T("menu.skin"));
+            skinClassicItem = new ToolStripMenuItem(L.T("menu.skin.classic"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.ClassicSkin))));
+            skinDarkItem = new ToolStripMenuItem(L.T("menu.skin.dark"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.DarkSkin))));
+            skinLightItem = new ToolStripMenuItem(L.T("menu.skin.light"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.LightSkin))));
+            skinGeminiItem = new ToolStripMenuItem(L.T("menu.skin.gemini"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.GeminiSkin))));
+            skinMenu.DropDownItems.AddRange(new ToolStripItem[] { skinClassicItem, skinDarkItem, skinLightItem, skinGeminiItem, new ToolStripSeparator() });
             autoGeminiSkinItem = new ToolStripMenuItem(L.T("menu.auto_gemini"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetAutoGeminiSkin(!settings.AutoGeminiSkin))));
-            menu.Items.Add(autoGeminiSkinItem);
-            headphonesItem = new ToolStripMenuItem(L.T("menu.headphones"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHeadphones(!settings.Headphones))));
-            menu.Items.Add(headphonesItem);
-
-            transitionMenu = new ToolStripMenuItem(L.T("menu.transition"));
-            foreach (var opt in PetSettings.TransitionOptions)
-            {
-                string value = opt.Id;
-                var mi = new ToolStripMenuItem(L.TransitionLabel(value), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetTransitionStyle(value))))
-                {
-                    Tag = value
-                };
-                transitionMenu.DropDownItems.Add(mi);
-            }
-            menu.Items.Add(transitionMenu);
-            locationMenu = new ToolStripMenuItem(L.T("menu.location"));
-            bool addedSep = false;
-            foreach (var opt in PetSettings.AwayLocations)
-            {
-                if (!addedSep && opt.Id.StartsWith("taskbar-", StringComparison.Ordinal))
-                {
-                    locationMenu.DropDownItems.Add(new ToolStripSeparator());
-                    addedSep = true;
-                }
-                string value = opt.Id;
-                var mi = new ToolStripMenuItem(L.AwayLocationLabel(value, false), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetMinimizedCorner(value))))
-                {
-                    Tag = value
-                };
-                locationMenu.DropDownItems.Add(mi);
-            }
-            menu.Items.Add(locationMenu);
-
-            pinAboveTaskbarItem = new ToolStripMenuItem(L.T("menu.pin_taskbar"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetPinAboveTaskbar(!settings.PinAboveTaskbar))));
-            lockPositionItem = new ToolStripMenuItem(L.T("menu.lock_pos"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetLockPosition(!settings.LockPosition))));
-            menu.Items.Add(pinAboveTaskbarItem);
-            menu.Items.Add(lockPositionItem);
-
-            cliLocationMenu = new ToolStripMenuItem(L.T("menu.cli_location"));
-            foreach (var opt in PetSettings.CliLocations)
-            {
-                string value = opt.Id;
-                var mi = new ToolStripMenuItem(L.CliLocationLabel(value, false), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetCliPlacement(value))))
-                {
-                    Tag = value
-                };
-                cliLocationMenu.DropDownItems.Add(mi);
-            }
-            menu.Items.Add(cliLocationMenu);
-
-            var autoHideMenu = new ToolStripMenuItem(L.T("menu.autohide"));
-            hideInactiveItem = new ToolStripMenuItem(L.T("menu.autohide.inactive"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHideWhenInactive(!settings.HideWhenInactive))));
-            hideMinimizedItem = new ToolStripMenuItem(L.T("menu.autohide.minimized"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHideWhenMinimized(!settings.HideWhenMinimized))));
-            hideFullscreenItem = new ToolStripMenuItem(L.T("menu.autohide.fullscreen"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHideInFullscreen(!settings.HideInFullscreen))));
-            autoHideMenu.DropDownItems.AddRange(new ToolStripItem[] { hideInactiveItem, hideMinimizedItem, hideFullscreenItem });
-            menu.Items.Add(autoHideMenu);
+            skinMenu.DropDownItems.Add(autoGeminiSkinItem);
+            appearanceMenu.DropDownItems.Add(skinMenu);
 
             var sizeMenu = new ToolStripMenuItem(L.T("menu.size"));
             traySizePanel = new Panel { Width = 185, Height = 56, Padding = new Padding(8, 6, 8, 4) };
@@ -340,8 +296,78 @@ namespace AgyPet
             traySizePanel.Controls.Add(traySizeLabel);
             sizeMenu.DropDownItems.Add(new ToolStripControlHost(traySizePanel));
             sizeMenu.DropDownItems.Add(L.T("menu.size.reset"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplyPixelSize(PetSettings.DefaultPixelSize, true))));
-            menu.Items.Add(sizeMenu);
+            appearanceMenu.DropDownItems.Add(sizeMenu);
+            appearanceMenu.DropDownItems.Add(new ToolStripSeparator());
+            headphonesItem = new ToolStripMenuItem(L.T("menu.headphones"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHeadphones(!settings.Headphones))));
+            appearanceMenu.DropDownItems.Add(headphonesItem);
+            menu.Items.Add(appearanceMenu);
 
+            // 2. Placement & Motion
+            var placementMenu = new ToolStripMenuItem(L.T("menu.group.placement"));
+            locationMenu = new ToolStripMenuItem(L.T("menu.location"));
+            bool addedSep = false;
+            foreach (var opt in PetSettings.AwayLocations)
+            {
+                if (!addedSep && opt.Id.StartsWith("taskbar-", StringComparison.Ordinal))
+                {
+                    locationMenu.DropDownItems.Add(new ToolStripSeparator());
+                    addedSep = true;
+                }
+                string value = opt.Id;
+                var mi = new ToolStripMenuItem(L.AwayLocationLabel(value, false), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetMinimizedCorner(value))))
+                {
+                    Tag = value
+                };
+                locationMenu.DropDownItems.Add(mi);
+            }
+            placementMenu.DropDownItems.Add(locationMenu);
+
+            cliLocationMenu = new ToolStripMenuItem(L.T("menu.cli_location"));
+            foreach (var opt in PetSettings.CliLocations)
+            {
+                string value = opt.Id;
+                var mi = new ToolStripMenuItem(L.CliLocationLabel(value, false), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetCliPlacement(value))))
+                {
+                    Tag = value
+                };
+                cliLocationMenu.DropDownItems.Add(mi);
+            }
+            placementMenu.DropDownItems.Add(cliLocationMenu);
+
+            transitionMenu = new ToolStripMenuItem(L.T("menu.transition"));
+            foreach (var opt in PetSettings.TransitionOptions)
+            {
+                string value = opt.Id;
+                var mi = new ToolStripMenuItem(L.TransitionLabel(value), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetTransitionStyle(value))))
+                {
+                    Tag = value
+                };
+                transitionMenu.DropDownItems.Add(mi);
+            }
+            placementMenu.DropDownItems.Add(transitionMenu);
+            placementMenu.DropDownItems.Add(new ToolStripSeparator());
+            pinAboveTaskbarItem = new ToolStripMenuItem(L.T("menu.pin_taskbar"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetPinAboveTaskbar(!settings.PinAboveTaskbar))));
+            lockPositionItem = new ToolStripMenuItem(L.T("menu.lock_pos"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetLockPosition(!settings.LockPosition))));
+            placementMenu.DropDownItems.Add(pinAboveTaskbarItem);
+            placementMenu.DropDownItems.Add(lockPositionItem);
+            placementMenu.DropDownItems.Add(L.T("menu.reset_pos"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(window.ResetPosition)));
+            menu.Items.Add(placementMenu);
+
+            // 3. Behavior & Display
+            var behaviorMenu = new ToolStripMenuItem(L.T("menu.group.behavior"));
+            var autoHideMenu = new ToolStripMenuItem(L.T("menu.autohide"));
+            hideInactiveItem = new ToolStripMenuItem(L.T("menu.autohide.inactive"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHideWhenInactive(!settings.HideWhenInactive))));
+            hideMinimizedItem = new ToolStripMenuItem(L.T("menu.autohide.minimized"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHideWhenMinimized(!settings.HideWhenMinimized))));
+            hideFullscreenItem = new ToolStripMenuItem(L.T("menu.autohide.fullscreen"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHideInFullscreen(!settings.HideInFullscreen))));
+            autoHideMenu.DropDownItems.AddRange(new ToolStripItem[] { hideInactiveItem, hideMinimizedItem, hideFullscreenItem });
+            behaviorMenu.DropDownItems.Add(autoHideMenu);
+            behaviorMenu.DropDownItems.Add(new ToolStripSeparator());
+            progressBubbleItem = new ToolStripMenuItem(L.T("menu.progress_bubble"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetShowProgressBubble(!settings.ShowProgressBubble))));
+            behaviorMenu.DropDownItems.Add(progressBubbleItem);
+            menu.Items.Add(behaviorMenu);
+
+            // 4. Preferences & Updates
+            var systemMenu = new ToolStripMenuItem(L.T("menu.group.system"));
             languageMenu = new ToolStripMenuItem(L.T("menu.language"));
             foreach (var opt in L.LanguageOptions)
             {
@@ -353,21 +379,23 @@ namespace AgyPet
                 };
                 languageMenu.DropDownItems.Add(mi);
             }
-            menu.Items.Add(languageMenu);
-
-            progressBubbleItem = new ToolStripMenuItem(L.T("menu.progress_bubble"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetShowProgressBubble(!settings.ShowProgressBubble))));
-            menu.Items.Add(progressBubbleItem);
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(L.T("menu.reset_pos"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(window.ResetPosition)));
+            systemMenu.DropDownItems.Add(languageMenu);
+            systemMenu.DropDownItems.Add(new ToolStripSeparator());
             updateItem = new ToolStripMenuItem(L.T("menu.check_updates"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => { if (updater != null) updater.CheckNow(); })));
             RefreshUpdateLabel();
-            menu.Items.Add(updateItem);
-            menu.Items.Add(L.T("menu.feedback"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => FeedbackWindow.ShowDialogOnce(settings.Skin, settings.Size))));
+            systemMenu.DropDownItems.Add(updateItem);
+            menu.Items.Add(systemMenu);
+
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(L.T("menu.credits.author"), null, (s, e) => PetWindow.OpenUrl("https://yassinr.me"));
-            menu.Items.Add(L.T("menu.credits.github"), null, (s, e) => PetWindow.OpenUrl("https://github.com/yvs1n/agypet"));
-            menu.Items.Add(L.T("menu.credits.agy"), null, (s, e) => PetWindow.OpenUrl("https://antigravity.google"));
             menu.Items.Add(L.T("menu.walkthrough"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(window.OpenOnboardingWalkthrough)));
+            menu.Items.Add(L.T("menu.feedback"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => FeedbackWindow.ShowDialogOnce(settings.Skin, settings.Size))));
+
+            var creditsMenu = new ToolStripMenuItem(L.T("menu.credits"));
+            creditsMenu.DropDownItems.Add(L.T("menu.credits.author"), null, (s, e) => PetWindow.OpenUrl("https://yassinr.me"));
+            creditsMenu.DropDownItems.Add(L.T("menu.credits.github"), null, (s, e) => PetWindow.OpenUrl("https://github.com/yvs1n/agypet"));
+            creditsMenu.DropDownItems.Add(L.T("menu.credits.agy"), null, (s, e) => PetWindow.OpenUrl("https://antigravity.google"));
+            menu.Items.Add(creditsMenu);
+
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(L.T("menu.restart"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(Program.RestartApplication)));
             menu.Items.Add(L.T("menu.quit"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => System.Windows.Application.Current.Shutdown())));

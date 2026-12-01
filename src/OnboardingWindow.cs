@@ -46,6 +46,7 @@ namespace AgyPet
             this.settings = settings;
 
             Title = L.T("ob.window_title");
+            FontFamily = new FontFamily("Plus Jakarta Sans, Segoe UI Variable, Segoe UI");
             Width = 480;
             SizeToContent = SizeToContent.Height;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -55,19 +56,29 @@ namespace AgyPet
             Topmost = true;
             ResizeMode = ResizeMode.NoResize;
 
-            var cardBg = new LinearGradientBrush(Color.FromRgb(0x14, 0x1A, 0x29), Color.FromRgb(0x18, 0x16, 0x22), 45);
+            var cardBg = new SolidColorBrush(Color.FromArgb(0xF6, 0x07, 0x07, 0x08));
             cardBg.Freeze();
-            var borderBrush = new SolidColorBrush(Color.FromArgb(0x30, 0xF8, 0xFA, 0xFC));
+            var borderBrush = new SolidColorBrush(Color.FromArgb(0x38, 0xF8, 0xFA, 0xFC));
             borderBrush.Freeze();
+
+            var logoRainbow = new LinearGradientBrush(new GradientStopCollection
+            {
+                new GradientStop(Color.FromRgb(0xFA, 0x44, 0x41), 0.00),
+                new GradientStop(Color.FromRgb(0xF8, 0xBF, 0x12), 0.34),
+                new GradientStop(Color.FromRgb(0x12, 0xBA, 0x62), 0.68),
+                new GradientStop(Color.FromRgb(0x32, 0x87, 0xFE), 1.00),
+            }, new Point(0, 0.5), new Point(1, 0.5));
+            logoRainbow.Freeze();
 
             var outer = new Border
             {
                 Background = cardBg,
                 BorderBrush = borderBrush,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(18),
-                Padding = new Thickness(22, 20, 22, 20),
+                BorderThickness = new Thickness(2),
+                CornerRadius = new CornerRadius(2),
+                Padding = new Thickness(22, 18, 22, 20),
             };
+            outer.SetValue(Border.EffectProperty, null);
 
             var root = new StackPanel();
 
@@ -90,6 +101,12 @@ namespace AgyPet
                 VerticalAlignment = VerticalAlignment.Center,
             };
             header.Children.Add(stepBadge);
+            root.Children.Add(new Border
+            {
+                Height = 3,
+                Margin = new Thickness(-22, -18, -22, 14),
+                Background = logoRainbow,
+            });
             root.Children.Add(header);
 
             titleText = new TextBlock
@@ -441,7 +458,7 @@ namespace AgyPet
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = BrushHex(0xF8, 0xFA, 0xFC),
-                Background = primary ? BrushHex(0x2E, 0x69, 0xE8) : BrushHex(0x25, 0x2B, 0x3B),
+                Background = primary ? BrushHex(0x31, 0x86, 0xFF) : BrushHex(0x16, 0x18, 0x20),
                 BorderBrush = new SolidColorBrush(Color.FromArgb(0x28, 0xFF, 0xFF, 0xFF)),
                 BorderThickness = new Thickness(1),
                 Cursor = Cursors.Hand,

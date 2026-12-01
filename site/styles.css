@@ -435,6 +435,7 @@ html.js .nav-bar {
 @media (hover: hover) and (pointer: fine) {
   .btn-primary:hover {
     transform: translateY(-1px);
+    box-shadow: 0 8px 22px oklch(0.62 0.21 258 / 0.34);
   }
 }
 
@@ -461,6 +462,12 @@ html.js .nav-bar {
 @media (hover: hover) and (pointer: fine) {
   .btn-ghost:hover {
     background: var(--bg-pill-hover);
+    border-color: rgb(255 255 255 / 0.28);
+    transform: translateY(-1px);
+  }
+
+  :root[data-theme="light"] .btn-ghost:hover {
+    border-color: rgb(0 0 0 / 0.24);
   }
 }
 
@@ -686,15 +693,13 @@ html.js .nav-bar {
   left: 50%;
   z-index: 30;
   padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--bg-popover);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  border-radius: 2px;
+  background: rgb(7 7 8 / 0.96);
+  border: 2px solid rgb(255 255 255 / 0.22);
+  box-shadow: 3px 3px 0 rgb(0 0 0 / 0.50);
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--ink-primary);
+  color: oklch(0.96 0.005 250);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -740,6 +745,14 @@ html.js .nav-bar {
     background-color 150ms ease-out,
     color 150ms ease-out,
     transform 120ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .chip-btn:hover {
+    background: var(--bg-pill-hover);
+    color: var(--ink-primary);
+    border-color: var(--border-strong);
+  }
 }
 
 .chip-btn[aria-pressed="true"] {
@@ -1812,21 +1825,56 @@ html.js .away-banner.is-shown {
 /* Multi-Session Scrollable Hover Card (active when minimized / away) */
 .stage-hover-card {
   position: absolute;
-  bottom: 112px;
+  bottom: 118px;
   left: 50%;
   z-index: 25;
-  width: min(278px, calc(100% - 28px));
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--bg-popover);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-strong);
+  width: min(284px, calc(100% - 28px));
+  padding: 0;
+  border-radius: 2px;
+  background: rgb(7 7 8 / 0.96);
+  border: 2px solid rgb(255 255 255 / 0.24);
+  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.55);
+  color: oklch(0.96 0.005 250);
   transform: translateX(-50%) translateY(6px) scale(0.96);
   transform-origin: bottom center;
   transition:
     opacity 160ms var(--ease-out-quart),
     transform 180ms var(--ease-out-quart);
+}
+
+.stage-hover-card::before,
+.stage-hover-card::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.stage-hover-card::before {
+  bottom: -8px;
+  width: 12px;
+  height: 6px;
+  background: rgb(255 255 255 / 0.24);
+  clip-path: polygon(0 0, 100% 0, 68% 100%, 32% 100%);
+}
+
+.stage-hover-card::after {
+  bottom: -6px;
+  width: 8px;
+  height: 6px;
+  background: rgb(7 7 8 / 0.96);
+  clip-path: polygon(0 0, 100% 0, 62% 100%, 38% 100%);
+}
+
+.hover-rainbow-bar {
+  height: 3px;
+  width: 100%;
+  background-image: linear-gradient(90deg in oklch, #FA4441 0%, #F8BF12 34%, #12BA62 68%, #3287FE 100%);
+}
+
+.hover-body {
+  padding: 11px 12px 12px;
 }
 
 html.js .stage-hover-card {
@@ -1866,7 +1914,7 @@ html.js .stage-hover-card.is-open {
 
 .session-item {
   padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid rgb(255 255 255 / 0.12);
 }
 
 .session-item:first-child {
@@ -1877,7 +1925,7 @@ html.js .stage-hover-card.is-open {
 .session-name {
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--ink-secondary);
+  color: oklch(0.84 0.01 250);
 }
 
 .session-act {
@@ -1887,9 +1935,9 @@ html.js .stage-hover-card.is-open {
 }
 
 .bar-track {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--bg-pill-hover);
+  height: 5px;
+  border-radius: 1px;
+  background: rgb(255 255 255 / 0.12);
   overflow: hidden;
   margin-block: 8px 4px;
 }
@@ -1897,9 +1945,9 @@ html.js .stage-hover-card.is-open {
 .bar-fill {
   height: 100%;
   width: 100%;
-  border-radius: 999px;
+  border-radius: 1px;
   transform-origin: 0 50%;
-  background-image: linear-gradient(90deg in oklch, var(--accent-emerald), var(--accent-blue));
+  background-image: linear-gradient(90deg in oklch, #FA4441 0%, #F8BF12 34%, #12BA62 68%, #3287FE 100%);
 }
 
 .stage-hover-card[data-skin="dark"] .bar-fill {
@@ -1907,9 +1955,13 @@ html.js .stage-hover-card.is-open {
   background-color: var(--ink-primary);
 }
 
+.stage-hover-card[data-skin="dark"] .hover-rainbow-bar {
+  background-image: linear-gradient(90deg in oklch, oklch(0.92 0.005 250), oklch(0.55 0.005 250));
+}
+
 .session-pct {
   font-size: 11.5px;
-  color: var(--ink-secondary);
+  color: oklch(0.76 0.01 250);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2129,17 +2181,44 @@ html.js .stage-hover-card.is-open {
     var(--bg-skin-plate);
 }
 
+.stage-hover-card[data-skin="classic"],
 .stage-hover-card[data-skin="gemini"] {
-  background:
-    linear-gradient(145deg in oklch, oklch(0.16 0.04 258 / 0.96), oklch(0.20 0.06 254 / 0.96));
-  border-color: oklch(0.66 0.16 254 / 0.40);
+  background: rgb(7 7 8 / 0.96);
+  border-color: rgb(255 255 255 / 0.24);
   color: oklch(0.96 0.005 250);
 }
 
+.stage-hover-card[data-skin="dark"] {
+  background: rgb(13 14 18 / 0.96);
+  border-color: rgb(255 255 255 / 0.22);
+  color: oklch(0.96 0.005 250);
+}
+
+.stage-hover-card[data-skin="dark"]::after {
+  background: rgb(13 14 18 / 0.96);
+}
+
 .stage-hover-card[data-skin="light"] {
-  background: oklch(0.98 0.005 250 / 0.96);
-  border-color: oklch(0.20 0.01 250 / 0.18);
+  background: rgb(248 250 252 / 0.97);
+  border-color: rgb(0 0 0 / 0.22);
+  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.16);
   color: oklch(0.20 0.01 250);
+}
+
+.stage-hover-card[data-skin="light"]::before {
+  background: rgb(0 0 0 / 0.22);
+}
+
+.stage-hover-card[data-skin="light"]::after {
+  background: rgb(248 250 252 / 0.97);
+}
+
+.stage-hover-card[data-skin="light"] .session-item {
+  border-top-color: rgb(0 0 0 / 0.10);
+}
+
+.stage-hover-card[data-skin="light"] .bar-track {
+  background: rgb(0 0 0 / 0.10);
 }
 
 .stage-hover-card[data-skin="light"] .session-name,
@@ -2147,20 +2226,23 @@ html.js .stage-hover-card.is-open {
   color: oklch(0.42 0.012 250);
 }
 
-.stage-hover-card[data-skin="classic"] {
-  background:
-    radial-gradient(68% 60% at 12% 10% in oklch, oklch(0.85 0.15 90 / 0.16), transparent),
-    radial-gradient(65% 65% at 88% 12% in oklch, oklch(0.55 0.18 29 / 0.16), transparent),
-    radial-gradient(75% 75% at 55% 92% in oklch, oklch(0.52 0.19 256 / 0.20), transparent),
-    oklch(0.14 0.02 250 / 0.94);
-  color: oklch(0.96 0.005 250);
-}
-
 .skin-card {
   border-radius: var(--r-card);
   padding: var(--pad-card);
   background: var(--bg-canvas);
   border: 1px solid var(--border-subtle);
+  transition:
+    border-color 180ms ease-out,
+    transform 180ms var(--ease-out-quart),
+    box-shadow 180ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .skin-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgb(0 0 0 / 0.22);
+  }
 }
 
 .skin-preview {
@@ -2209,6 +2291,18 @@ html.js .stage-hover-card.is-open {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  transition:
+    border-color 180ms ease-out,
+    transform 180ms var(--ease-out-quart),
+    background-color 180ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .feature-card:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-elevated);
+    transform: translateY(-2px);
+  }
 }
 
 .feature-wide {
