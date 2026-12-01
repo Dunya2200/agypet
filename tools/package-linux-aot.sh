@@ -8,7 +8,8 @@ PUBLISH_DIR="${1:?Publish directory required}"
 OUT_BIN="${2:?Output executable path required}"
 
 STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
+PAYLOAD="$(mktemp)"
+trap 'rm -rf "$STAGE" "$PAYLOAD"' EXIT
 
 cp -a "$PUBLISH_DIR/AgyPet" "$STAGE/AgyPet"
 strip --strip-unneeded "$STAGE/AgyPet" 2>/dev/null || true
@@ -21,7 +22,7 @@ for so in "$PUBLISH_DIR"/*.so*; do
 done
 
 mkdir -p "$(dirname "$OUT_BIN")"
-tar -C "$STAGE" -cf - . | gzip -9 > "$STAGE/payload.tar.gz"
+tar -C "$STAGE" -cf - . | gzip -9 > "$PAYLOAD"
 
 cat > "$OUT_BIN" << 'EOF'
 #!/bin/sh
@@ -50,6 +51,6 @@ if [ "$LINE_COUNT" -ne 17 ]; then
   exit 1
 fi
 
-cat "$STAGE/payload.tar.gz" >> "$OUT_BIN"
+cat "$PAYLOAD" >> "$OUT_BIN"
 chmod +x "$OUT_BIN"
 ls -lh "$OUT_BIN"
