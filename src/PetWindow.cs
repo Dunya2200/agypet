@@ -10,7 +10,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
@@ -252,8 +252,8 @@ namespace AgyPet
             };
 
             var cardRoot = new StackPanel();
-            hoverAccentBar.Margin = new Thickness(-14, -12, -14, 10);
-            hoverAccentBar.CornerRadius = new CornerRadius(15, 15, 0, 0);
+            hoverAccentBar.Margin = new Thickness(0, 0, 0, 10);
+            hoverAccentBar.CornerRadius = new CornerRadius(1.5);
             cardRoot.Children.Add(hoverAccentBar);
             cardRoot.Children.Add(cardHeaderWrap);
             cardRoot.Children.Add(sessionScroll);
@@ -270,13 +270,12 @@ namespace AgyPet
                 Background = initTheme.CardBg,
                 BorderBrush = initTheme.BorderStrong,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16),
+                CornerRadius = new CornerRadius(14),
                 Padding = new Thickness(14, 12, 14, 14),
                 SnapsToDevicePixels = true,
-                Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Color = Colors.Black, Opacity = 0.52 },
                 Child = cardRoot,
                 Opacity = 0,
-                Margin = new Thickness(12, 8, 12, 14),
+                Margin = new Thickness(4, 4, 4, 6),
                 RenderTransformOrigin = new Point(0.5, 0.9),
                 RenderTransform = cardTransform,
             };
@@ -332,8 +331,8 @@ namespace AgyPet
             bubbleProgressTrack.Margin = new Thickness(0, 6, 0, 0);
             bubbleProgressTrack.Child = bubbleProgressFill;
 
-            bubbleAccentBar.Margin = new Thickness(-12, -10, -12, 8);
-            bubbleAccentBar.CornerRadius = new CornerRadius(15, 15, 0, 0);
+            bubbleAccentBar.Margin = new Thickness(0, 0, 0, 8);
+            bubbleAccentBar.CornerRadius = new CornerRadius(1.5);
             bubbleAccentBar.Background = initTheme.ProgressFill;
 
             var bubbleStack = new StackPanel();
@@ -349,11 +348,10 @@ namespace AgyPet
                 Background = initTheme.CardBg,
                 BorderBrush = initTheme.BorderStrong,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16),
+                CornerRadius = new CornerRadius(14),
                 Padding = new Thickness(12, 10, 12, 12),
                 SnapsToDevicePixels = true,
-                Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 6, Direction = 270, Color = Colors.Black, Opacity = 0.50 },
-                Margin = new Thickness(10, 6, 10, 12),
+                Margin = new Thickness(4, 4, 4, 6),
                 Child = bubbleStack,
                 Opacity = 0,
                 IsHitTestVisible = false,
@@ -395,6 +393,47 @@ namespace AgyPet
             menuDismissTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
             menuDismissTimer.Tick += CheckMenuOutsideClick;
 
+            // Pre-warm bundled fonts and tiny cached skin thumbnails so right-clicking opens instantaneously
+            var _ = ThemeFonts.WpfFont;
+            GetCachedSkinThumb(Mascot.ClassicSkin);
+            GetCachedSkinThumb(Mascot.DarkSkin);
+            GetCachedSkinThumb(Mascot.LightSkin);
+            GetCachedSkinThumb(Mascot.GeminiSkin);
+
+            contextMenu.PlacementTarget = stage;
+            contextMenu.Placement = PlacementMode.Custom;
+            contextMenu.CustomPopupPlacementCallback = (popupSize, targetSize, offset) =>
+            {
+                double dpiX, dpiY;
+                GetDpiScale(out dpiX, out dpiY);
+                Point stageScreen = stage.PointToScreen(new Point(0, 0));
+                double stageLeftDip = stageScreen.X / dpiX;
+                double stageTopDip = stageScreen.Y / dpiY;
+                double mascotCenterDip = 5.5 * ActivePixelSize;
+                double desiredX = stageLeftDip + mascotCenterDip - popupSize.Width * 0.5;
+                double desiredY = stageTopDip - popupSize.Height - 6;
+
+                Rect work = SystemParameters.WorkArea;
+                try
+                {
+                    IntPtr hwnd = new WindowInteropHelper(this).Handle;
+                    var scr = System.Windows.Forms.Screen.FromHandle(hwnd);
+                    if (scr != null)
+                        work = new Rect(scr.WorkingArea.Left / dpiX, scr.WorkingArea.Top / dpiY, scr.WorkingArea.Width / dpiX, scr.WorkingArea.Height / dpiY);
+                }
+                catch { }
+
+                double clampedX = Math.Max(work.Left + 6, Math.Min(work.Right - popupSize.Width - 6, desiredX));
+                double clampedY = desiredY;
+                if (clampedY < work.Top + 6)
+                    clampedY = Math.Min(work.Bottom - popupSize.Height - 6, stageTopDip + targetSize.Height + 6);
+
+                return new[]
+                {
+                    new CustomPopupPlacement(new Point(clampedX - stageLeftDip, clampedY - stageTopDip), PopupPrimaryAxis.Horizontal)
+                };
+            };
+
             contextMenu.Opened += (s, e) =>
             {
                 contextMenuOpen = true;
@@ -404,11 +443,6 @@ namespace AgyPet
                 menuOpenedAtUtc = DateTime.UtcNow;
                 prevMenuMouseMask = CurrentMouseMask();
                 menuDismissTimer.Start();
-                contextMenu.Opacity = 0;
-                contextMenu.BeginAnimation(OpacityProperty, new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(140))
-                {
-                    EasingFunction = new QuarticEase { EasingMode = EasingMode.EaseOut }
-                });
             };
             contextMenu.Closed += (s, e) =>
             {
@@ -1427,7 +1461,7 @@ namespace AgyPet
                 Background = theme.PillHover,
                 BorderBrush = theme.BorderSubtle,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(999),
+                CornerRadius = new CornerRadius(7),
                 Padding = new Thickness(8, 2.5, 8, 2.5),
                 VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock
@@ -1539,7 +1573,7 @@ namespace AgyPet
                         Background = theme.PillHover,
                         BorderBrush = theme.BorderSubtle,
                         BorderThickness = new Thickness(1),
-                        CornerRadius = new CornerRadius(999),
+                        CornerRadius = new CornerRadius(7),
                         Padding = new Thickness(8, 2.5, 8, 2.5),
                         Margin = new Thickness(0, 5, 0, 0),
                         HorizontalAlignment = HorizontalAlignment.Left,
@@ -2399,6 +2433,25 @@ namespace AgyPet
 
         // ---- Right-Click Context Menu ----
 
+        static readonly Dictionary<string, BitmapSource> CachedSkinThumbs =
+            new Dictionary<string, BitmapSource>(StringComparer.Ordinal);
+        static string lastThemedMenuSkin;
+
+        static BitmapSource GetCachedSkinThumb(string skin)
+        {
+            string norm = Mascot.NormalizeSkin(skin);
+            BitmapSource cached;
+            if (CachedSkinThumbs.TryGetValue(norm, out cached)) return cached;
+
+            int w, h;
+            byte[] px = MascotCore.RenderSkinThumbnailBgra(norm, out w, out h);
+            var wb = new WriteableBitmap(w, h, 96, 96, PixelFormats.Bgra32, null);
+            wb.WritePixels(new Int32Rect(0, 0, w, h), px, w * 4, 0);
+            wb.Freeze();
+            CachedSkinThumbs[norm] = wb;
+            return wb;
+        }
+
         MenuItem BuildQuickSkinSwitcherItem(string activeSkin)
         {
             var theme = GetTheme(activeSkin);
@@ -2411,15 +2464,15 @@ namespace AgyPet
                 Background = theme.PillHover,
                 BorderBrush = theme.BorderSubtle,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(999),
-                Padding = new Thickness(7, 2, 8, 2),
+                CornerRadius = new CornerRadius(7),
+                Padding = new Thickness(7, 2.5, 8, 2.5),
                 VerticalAlignment = VerticalAlignment.Center,
             };
             var pillRow = new StackPanel { Orientation = Orientation.Horizontal };
             pillRow.Children.Add(new Ellipse
             {
-                Width = 6,
-                Height = 6,
+                Width = 5.5,
+                Height = 5.5,
                 Fill = DotBrushForMood(lastAppliedMood, activeSkin),
                 Margin = new Thickness(0, 0, 5, 0),
                 VerticalAlignment = VerticalAlignment.Center,
@@ -2474,14 +2527,17 @@ namespace AgyPet
                     ? FrozenRgb(0x31, 0x86, 0xFF)
                     : theme.BorderSubtle;
 
-                var preview = new Mascot(1.85, skinId)
+                var previewImg = new Image
                 {
-                    Mood = MascotMood.Idle,
+                    Source = GetCachedSkinThumb(skinId),
+                    Width = 24,
+                    Height = 22,
+                    Stretch = Stretch.Uniform,
+                    SnapsToDevicePixels = true,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center,
-                    IsHitTestVisible = false,
                 };
-                preview.Snap(1);
+                RenderOptions.SetBitmapScalingMode(previewImg, BitmapScalingMode.NearestNeighbor);
 
                 var plateBg = skinId == Mascot.LightSkin
                     ? FrozenRgb(0x18, 0x1C, 0x26)
@@ -2494,7 +2550,7 @@ namespace AgyPet
                     Background = plateBg,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     Margin = new Thickness(0, 1, 0, 3),
-                    Child = preview,
+                    Child = previewImg,
                 };
 
                 var labelTb = new TextBlock
@@ -2729,26 +2785,27 @@ namespace AgyPet
 
         static void ApplyWebsiteMenuTheme(ContextMenu menu, string skin = MascotCore.ClassicSkin)
         {
-            var theme = GetTheme(skin);
-            var softShadow = new DropShadowEffect { BlurRadius = 26, ShadowDepth = 6, Direction = 270, Color = Colors.Black, Opacity = 0.56 };
-            softShadow.Freeze();
+            string normSkin = Mascot.NormalizeSkin(skin);
+            if (string.Equals(lastThemedMenuSkin, normSkin, StringComparison.Ordinal) && menu.Style != null)
+                return;
+            lastThemedMenuSkin = normSkin;
+
+            var theme = GetTheme(normSkin);
 
             var cmTpl = new ControlTemplate(typeof(ContextMenu));
             var cmBorder = new FrameworkElementFactory(typeof(Border));
             cmBorder.SetValue(Border.BackgroundProperty, theme.PopoverBg);
             cmBorder.SetValue(Border.BorderBrushProperty, theme.BorderStrong);
             cmBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
-            cmBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(16));
+            cmBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(14));
             cmBorder.SetValue(Border.PaddingProperty, new Thickness(6, 0, 6, 6));
-            cmBorder.SetValue(Border.MarginProperty, new Thickness(12, 8, 12, 16));
             cmBorder.SetValue(Border.SnapsToDevicePixelsProperty, true);
-            cmBorder.SetValue(UIElement.EffectProperty, softShadow);
             var cmStack = new FrameworkElementFactory(typeof(StackPanel));
             var cmStripe = new FrameworkElementFactory(typeof(Border));
             cmStripe.SetValue(FrameworkElement.HeightProperty, 3.0);
             cmStripe.SetValue(Border.BackgroundProperty, theme.ProgressFill);
-            cmStripe.SetValue(Border.CornerRadiusProperty, new CornerRadius(15, 15, 0, 0));
-            cmStripe.SetValue(FrameworkElement.MarginProperty, new Thickness(-6, 0, -6, 6));
+            cmStripe.SetValue(Border.CornerRadiusProperty, new CornerRadius(1.5));
+            cmStripe.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 8, 6, 6));
             var cmItems = new FrameworkElementFactory(typeof(ItemsPresenter));
             cmItems.SetValue(KeyboardNavigation.DirectionalNavigationProperty, KeyboardNavigationMode.Cycle);
             cmStack.AppendChild(cmStripe);
@@ -2836,9 +2893,7 @@ namespace AgyPet
             subBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
             subBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(14));
             subBorder.SetValue(Border.PaddingProperty, new Thickness(6));
-            subBorder.SetValue(Border.MarginProperty, new Thickness(8, 6, 12, 16));
             subBorder.SetValue(Border.SnapsToDevicePixelsProperty, true);
-            subBorder.SetValue(UIElement.EffectProperty, softShadow);
 
             var subScroll = new FrameworkElementFactory(typeof(ScrollViewer));
             subScroll.SetValue(FrameworkElement.MaxHeightProperty, 420.0);

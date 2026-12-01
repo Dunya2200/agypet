@@ -1342,6 +1342,85 @@ namespace AgyPet
             return c;
         }
 
+        // Renders a cached 1-frame BGRA thumbnail for quick-switcher UI buttons with zero UIElement overhead.
+        public static byte[] RenderSkinThumbnailBgra(string skin, out int w, out int h)
+        {
+            string norm = NormalizeSkin(skin);
+            bool isDark = norm == DarkSkin;
+            bool isLight = norm == LightSkin;
+            bool isGemini = norm == GeminiSkin;
+            string[] mask = isGemini ? GeminiSparkleMask : AgyArchMask;
+            h = mask.Length;
+            w = mask[0].Length;
+            byte[] px = new byte[w * h * 4];
+
+            for (int r = 0; r < h; r++)
+            {
+                string row = mask[r];
+                for (int c = 0; c < w; c++)
+                {
+                    if (row[c] != '#') continue;
+                    bool hasLeft = c > 0 && row[c - 1] == '#';
+                    bool hasRight = c + 1 < w && row[c + 1] == '#';
+                    bool hasTop = r > 0 && mask[r - 1][c] == '#';
+                    bool hasBottom = r + 1 < h && mask[r + 1][c] == '#';
+                    double u = w > 1 ? c / (double)(w - 1) : 0.5;
+                    double v = h > 1 ? r / (double)(h - 1) : 0.5;
+
+                    RgbColor col = isDark
+                        ? DarkArchPixel(u, v, false, !hasTop, !hasLeft || !hasRight, !hasBottom)
+                        : isLight
+                            ? LightArchPixel(u, v, false, !hasTop, !hasLeft || !hasRight, !hasBottom)
+                            : isGemini
+                                ? GeminiPixel(u, v, false, !hasTop, !hasLeft || !hasRight, !hasBottom)
+                                : OfficialArchPixel(u, v, false, !hasTop, !hasBottom && v >= 0.44 && v <= 0.72 && u >= 0.30 && u <= 0.70);
+
+                    int idx = (r * w + c) * 4;
+                    px[idx + 0] = col.B;
+                    px[idx + 1] = col.G;
+                    px[idx + 2] = col.R;
+                    px[idx + 3] = 255;
+                }
+            }
+
+            byte eR = isLight ? (byte)0x18 : (byte)0xFF, eG = isLight ? (byte)0x18 : (byte)0xFF, eB = isLight ? (byte)0x1B : (byte)0xFF;
+            byte pR = isLight ? (byte)0xFF : (byte)0x0F, pG = isLight ? (byte)0xFF : (byte)0x17, pB = isLight ? (byte)0xFF : (byte)0x2A;
+            int gemShift = isGemini ? 1 : 0;
+            int[] eyeCols = isGemini ? new[] { 10, 16 } : new[] { 10, 17 };
+            foreach (int ex in eyeCols)
+            {
+                for (int dr = 0; dr < 3; dr++)
+                {
+                    for (int dc = 0; dc < 2; dc++)
+                    {
+                        int rr = 9 + gemShift + dr;
+                        int cc = ex + dc;
+                        if (rr >= 0 && rr < h && cc >= 0 && cc < w)
+                        {
+                            int idx = (rr * w + cc) * 4;
+                            bool pupil = dr >= 1 && dc == 1;
+                            px[idx + 0] = pupil ? pB : eB;
+                            px[idx + 1] = pupil ? pG : eG;
+                            px[idx + 2] = pupil ? pR : eR;
+                            px[idx + 3] = 255;
+                        }
+                    }
+                }
+            }
+
+            foreach (var pt in new[] { new[] { 4, 24 }, new[] { 5, 23 }, new[] { 5, 24 }, new[] { 5, 25 }, new[] { 6, 24 } })
+            {
+                int rr = pt[0], cc = pt[1];
+                if (rr >= 0 && rr < h && cc >= 0 && cc < w)
+                {
+                    int idx = (rr * w + cc) * 4;
+                    px[idx + 0] = 0xE8; px[idx + 1] = 0xF6; px[idx + 2] = 0xFF; px[idx + 3] = 255;
+                }
+            }
+
+            return px;
+        }
+
         static double Gauss(double u, double v, double mu, double mv, double su, double sv)
         {
             double du = (u - mu) / su;

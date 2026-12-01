@@ -82,21 +82,20 @@ namespace AgyPet
             shellStack.Children.Add(new Border
             {
                 Height = 3,
+                Margin = new Thickness(22, 14, 22, 0),
                 Background = logoRainbow,
-                CornerRadius = new CornerRadius(15, 15, 0, 0),
+                CornerRadius = new CornerRadius(1.5),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
             });
 
-            var root = new StackPanel { Margin = new Thickness(22, 18, 22, 20) };
+            var root = new StackPanel { Margin = new Thickness(22, 12, 22, 20) };
 
             var outer = new Border
             {
                 Background = Rgba(0xF6, 0x07, 0x07, 0x08),
                 BorderBrush = Rgba(0x30, 0xF8, 0xFA, 0xFC),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16),
-                Margin = new Thickness(12, 8, 12, 16),
-                BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 6, Blur = 26, Spread = 0, Color = Color.FromArgb(0x8A, 0, 0, 0) }),
+                CornerRadius = new CornerRadius(14),
                 Child = shellStack,
             };
 

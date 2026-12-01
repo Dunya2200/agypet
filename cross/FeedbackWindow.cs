@@ -55,9 +55,7 @@ namespace AgyPet
                 Background = pal.PopoverBg,
                 BorderBrush = pal.BorderStrong,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16),
-                Margin = new Thickness(12, 8, 12, 16),
-                BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 6, Blur = 24, Spread = 0, Color = Color.FromArgb(0x88, 0, 0, 0) }),
+                CornerRadius = new CornerRadius(14),
                 Padding = new Thickness(20, 18, 20, 18),
             };
 
@@ -67,8 +65,8 @@ namespace AgyPet
                 stack.Children.Add(new Border
                 {
                     Height = 3,
-                    Margin = new Thickness(-20, -18, -20, 14),
-                    CornerRadius = new CornerRadius(15, 15, 0, 0),
+                    Margin = new Thickness(0, 0, 0, 12),
+                    CornerRadius = new CornerRadius(1.5),
                     Background = pal.ProgressFill,
                 });
             }

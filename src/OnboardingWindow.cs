@@ -75,16 +75,8 @@ namespace AgyPet
                 Background = cardBg,
                 BorderBrush = borderBrush,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(16),
+                CornerRadius = new CornerRadius(14),
                 Padding = new Thickness(22, 18, 22, 20),
-                Effect = new System.Windows.Media.Effects.DropShadowEffect
-                {
-                    BlurRadius = 26,
-                    ShadowDepth = 6,
-                    Direction = 270,
-                    Color = Colors.Black,
-                    Opacity = 0.54,
-                },
             };
 
             var root = new StackPanel();
@@ -111,8 +103,8 @@ namespace AgyPet
             root.Children.Add(new Border
             {
                 Height = 3,
-                Margin = new Thickness(-22, -18, -22, 14),
-                CornerRadius = new CornerRadius(15, 15, 0, 0),
+                Margin = new Thickness(0, 0, 0, 12),
+                CornerRadius = new CornerRadius(1.5),
                 Background = logoRainbow,
             });
             root.Children.Add(header);
