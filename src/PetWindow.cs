@@ -804,7 +804,7 @@ namespace AgyPet
             settings.Language = L.NormalizeLanguage(lang);
             L.Apply(settings.Language);
             settings.Save();
-            PopulateContextMenu();
+            if (!contextMenuOpen) PopulateContextMenu();
             lastHoverSignature = "";
             SyncActivity();
             if (LanguageChanged != null) LanguageChanged();
@@ -2607,8 +2607,9 @@ namespace AgyPet
                 tile.MouseLeftButtonUp += (s, e) =>
                 {
                     e.Handled = true;
-                    contextMenu.IsOpen = false;
                     ApplySkin(skinId);
+                    ApplyWebsiteMenuTheme(contextMenu, ResolveEffectiveSkin());
+                    PopulateContextMenu();
                 };
                 skinGrid.Children.Add(tile);
             }
@@ -2673,7 +2674,7 @@ namespace AgyPet
                     insertedSep = true;
                 }
                 string value = opt.Id;
-                cornerMenu.Items.Add(CheckItem(L.AwayLocationLabel(value, false), !settings.HasCustomFreePos && settings.MinimizedCorner == value, () => SetMinimizedCorner(value)));
+                cornerMenu.Items.Add(RadioItem(cornerMenu, L.AwayLocationLabel(value, false), !settings.HasCustomFreePos && settings.MinimizedCorner == value, () => SetMinimizedCorner(value)));
             }
             placementMenu.Items.Add(cornerMenu);
 
@@ -2681,7 +2682,7 @@ namespace AgyPet
             foreach (var opt in PetSettings.CliLocations)
             {
                 string value = opt.Id;
-                cliMenu.Items.Add(CheckItem(L.CliLocationLabel(value, false), settings.CliPlacement == value, () => SetCliPlacement(value)));
+                cliMenu.Items.Add(RadioItem(cliMenu, L.CliLocationLabel(value, false), settings.CliPlacement == value, () => SetCliPlacement(value)));
             }
             placementMenu.Items.Add(cliMenu);
 
@@ -2689,7 +2690,7 @@ namespace AgyPet
             foreach (var opt in PetSettings.TransitionOptions)
             {
                 string val = opt.Id;
-                transMenu.Items.Add(CheckItem(L.TransitionLabel(val), settings.TransitionStyle == val, () => SetTransitionStyle(val)));
+                transMenu.Items.Add(RadioItem(transMenu, L.TransitionLabel(val), settings.TransitionStyle == val, () => SetTransitionStyle(val)));
             }
             placementMenu.Items.Add(transMenu);
             placementMenu.Items.Add(new Separator());
@@ -2717,12 +2718,12 @@ namespace AgyPet
 
             // 4. Preview Mood
             var previewSub = new MenuItem { Header = L.T("menu.preview") };
-            previewSub.Items.Add(CheckItem(L.T("menu.preview.live"), !previewMode, () => SetPreviewMood(null)));
+            previewSub.Items.Add(RadioItem(previewSub, L.T("menu.preview.live"), !previewMode, () => SetPreviewMood(null)));
             previewSub.Items.Add(new Separator());
             foreach (MascotMood m in Enum.GetValues(typeof(MascotMood)))
             {
                 var captured = m;
-                previewSub.Items.Add(CheckItem(L.MoodName(captured), previewMode && previewMood == captured, () => SetPreviewMood(captured)));
+                previewSub.Items.Add(RadioItem(previewSub, L.MoodName(captured), previewMode && previewMood == captured, () => SetPreviewMood(captured)));
             }
             contextMenu.Items.Add(previewSub);
 
@@ -2732,7 +2733,7 @@ namespace AgyPet
             foreach (var opt in L.LanguageOptions)
             {
                 string code = opt.Id;
-                langMenu.Items.Add(CheckItem(L.LanguageOptionLabel(code), settings.Language == code, () => SetLanguage(code)));
+                langMenu.Items.Add(RadioItem(langMenu, L.LanguageOptionLabel(code), settings.Language == code, () => SetLanguage(code)));
             }
             systemMenu.Items.Add(langMenu);
             systemMenu.Items.Add(new Separator());
@@ -3092,8 +3093,27 @@ namespace AgyPet
 
         static MenuItem CheckItem(string text, bool isChecked, Action onClick)
         {
-            var item = new MenuItem { Header = text, IsCheckable = true, IsChecked = isChecked };
+            var item = new MenuItem { Header = text, IsCheckable = true, IsChecked = isChecked, StaysOpenOnClick = true };
             item.Click += (s, e) => onClick();
+            return item;
+        }
+
+        static MenuItem RadioItem(MenuItem parent, string text, bool isChecked, Action onClick)
+        {
+            var item = new MenuItem { Header = text, IsCheckable = true, IsChecked = isChecked, StaysOpenOnClick = true };
+            item.Click += (s, e) =>
+            {
+                if (parent != null)
+                {
+                    foreach (object obj in parent.Items)
+                    {
+                        var sib = obj as MenuItem;
+                        if (sib != null && sib != item && sib.IsCheckable) sib.IsChecked = false;
+                    }
+                }
+                item.IsChecked = true;
+                onClick();
+            };
             return item;
         }
 

@@ -2347,16 +2347,31 @@ namespace AgyPet
 
         Control CheckRow(string label, bool isChecked, Action onClick)
         {
-            return BuildMenuRow(label, isChecked, false, () =>
+            bool state = isChecked;
+            Border row = null;
+            Border track = null;
+            Border knob = null;
+            var pal = PetTheme.ForSkin(ResolveEffectiveSkin());
+
+            row = BuildMenuRow(label, state, true, false, out track, out knob, () =>
             {
-                CloseContextMenu();
+                state = !state;
+                if (track != null && knob != null)
+                {
+                    track.Background = state ? PetTheme.FrozenRgb(0x31, 0x86, 0xFF) : pal.PillHover;
+                    track.BorderBrush = state ? PetTheme.FrozenRgb(0x31, 0x86, 0xFF) : pal.BorderStrong;
+                    knob.Background = state ? PetTheme.FrozenRgb(0xFF, 0xFF, 0xFF) : pal.InkMuted;
+                    knob.HorizontalAlignment = state ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+                }
                 onClick();
             });
+            return row;
         }
 
         Control ActionRow(string label, Action onClick)
         {
-            return BuildMenuRow(label, false, false, () =>
+            Border unusedTrack, unusedKnob;
+            return BuildMenuRow(label, false, false, false, out unusedTrack, out unusedKnob, () =>
             {
                 CloseContextMenu();
                 onClick();
@@ -2377,7 +2392,8 @@ namespace AgyPet
         Control SubmenuRow(string label, Func<IEnumerable<Control>> buildItems)
         {
             Border row = null;
-            row = BuildMenuRow(label, false, true, () => OpenSubmenu(row, buildItems));
+            Border unusedTrack, unusedKnob;
+            row = BuildMenuRow(label, false, false, true, out unusedTrack, out unusedKnob, () => OpenSubmenu(row, buildItems));
             row.PointerEntered += (s, e) => OpenSubmenu(row, buildItems);
             return row;
         }
@@ -2408,28 +2424,12 @@ namespace AgyPet
             submenuWindow.Position = new PixelPoint((int)Math.Round(sx * scale), (int)Math.Round(sy * scale));
         }
 
-        Border BuildMenuRow(string label, bool isChecked, bool hasSubmenu, Action onClick)
+        Border BuildMenuRow(string label, bool isChecked, bool isCheckable, bool hasSubmenu, out Border toggleTrack, out Border toggleKnob, Action onClick)
         {
             var pal = PetTheme.ForSkin(ResolveEffectiveSkin());
             var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(18)));
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-
-            if (isChecked)
-            {
-                var chk = new TextBlock
-                {
-                    Text = "✓",
-                    FontSize = 11,
-                    FontWeight = FontWeight.Bold,
-                    Foreground = pal.Accent,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                };
-                Grid.SetColumn(chk, 0);
-                grid.Children.Add(chk);
-            }
 
             var txt = new TextBlock
             {
@@ -2440,10 +2440,39 @@ namespace AgyPet
                 FontFamily = PetTheme.UiFont,
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            Grid.SetColumn(txt, 1);
+            Grid.SetColumn(txt, 0);
             grid.Children.Add(txt);
 
-            if (hasSubmenu)
+            toggleTrack = null;
+            toggleKnob = null;
+            if (isCheckable)
+            {
+                toggleKnob = new Border
+                {
+                    Width = 10,
+                    Height = 10,
+                    CornerRadius = new CornerRadius(5),
+                    Background = isChecked ? PetTheme.FrozenRgb(0xFF, 0xFF, 0xFF) : pal.InkMuted,
+                    HorizontalAlignment = isChecked ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(2, 0, 2, 0),
+                };
+                toggleTrack = new Border
+                {
+                    Width = 28,
+                    Height = 16,
+                    CornerRadius = new CornerRadius(8),
+                    Background = isChecked ? PetTheme.FrozenRgb(0x31, 0x86, 0xFF) : pal.PillHover,
+                    BorderBrush = isChecked ? PetTheme.FrozenRgb(0x31, 0x86, 0xFF) : pal.BorderStrong,
+                    BorderThickness = new Thickness(1),
+                    Margin = new Thickness(14, 0, 0, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = toggleKnob,
+                };
+                Grid.SetColumn(toggleTrack, 1);
+                grid.Children.Add(toggleTrack);
+            }
+            else if (hasSubmenu)
             {
                 var arrow = new TextBlock
                 {
@@ -2453,7 +2482,7 @@ namespace AgyPet
                     Margin = new Thickness(12, -1, 0, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                 };
-                Grid.SetColumn(arrow, 2);
+                Grid.SetColumn(arrow, 1);
                 grid.Children.Add(arrow);
             }
 
