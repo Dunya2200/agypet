@@ -173,7 +173,8 @@ namespace AgyPet
             cardTransform.Children.Add(cardSlide);
 
             var initPalette = PetTheme.ForSkin(settings.Skin);
-            hoverAccentBar.Margin = new Thickness(-12, -12, -12, 10);
+            hoverAccentBar.Margin = new Thickness(-14, -12, -14, 10);
+            hoverAccentBar.CornerRadius = new CornerRadius(15, 15, 0, 0);
             hoverAccentBar.Background = initPalette.ProgressFill;
             cardRoot.Children.Insert(0, hoverAccentBar);
             hoverCard = new Border
@@ -181,13 +182,13 @@ namespace AgyPet
                 Width = CardWidth,
                 Background = initPalette.PopoverBg,
                 BorderBrush = initPalette.BorderStrong,
-                BorderThickness = new Thickness(2),
-                CornerRadius = new CornerRadius(2),
-                Padding = new Thickness(12),
-                BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 4, OffsetY = 4, Blur = 0, Spread = 0, Color = Color.FromArgb(0x6B, 0, 0, 0) }),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16),
+                Padding = new Thickness(14, 12, 14, 14),
+                BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 6, Blur = 24, Spread = 0, Color = Color.FromArgb(0x88, 0, 0, 0) }),
                 Child = cardRoot,
                 Opacity = 0,
-                Margin = new Thickness(6, 6, 8, 0),
+                Margin = new Thickness(12, 8, 12, 14),
                 RenderTransformOrigin = new RelativePoint(0.5, 0.9, RelativeUnit.Relative),
                 RenderTransform = cardTransform,
                 Transitions = new Transitions
@@ -218,31 +219,32 @@ namespace AgyPet
             hoverCard.PointerEntered += (s, e) => ShowCard();
             hoverCard.PointerExited += (s, e) => ScheduleHideCard();
 
-            bubbleTitleText.FontSize = 10.5;
+            bubbleTitleText.FontSize = 11.2;
             bubbleTitleText.FontWeight = FontWeight.Bold;
-            bubbleTitleText.FontFamily = new FontFamily("Cascadia Mono, Menlo, Consolas, monospace");
+            bubbleTitleText.FontFamily = PetTheme.UiFont;
             bubbleTitleText.TextWrapping = TextWrapping.Wrap;
-            bubbleTitleText.Margin = new Thickness(0, 0, 0, 4);
+            bubbleTitleText.Margin = new Thickness(0, 0, 0, 3);
 
-            bubbleHeaderText.FontSize = 10.5;
+            bubbleHeaderText.FontSize = 11.0;
             bubbleHeaderText.FontWeight = FontWeight.SemiBold;
             bubbleHeaderText.FontFamily = PetTheme.UiFont;
             bubbleHeaderText.TextWrapping = TextWrapping.Wrap;
 
-            bubbleBodyText.FontSize = 11.3;
+            bubbleBodyText.FontSize = 11.5;
             bubbleBodyText.FontFamily = PetTheme.UiFont;
             bubbleBodyText.TextWrapping = TextWrapping.Wrap;
-            bubbleBodyText.Margin = new Thickness(0, 5, 0, 0);
+            bubbleBodyText.Margin = new Thickness(0, 6, 0, 0);
 
-            bubbleProgressFill.Height = 4.0;
-            bubbleProgressFill.CornerRadius = new CornerRadius(0);
+            bubbleProgressFill.Height = 5.0;
+            bubbleProgressFill.CornerRadius = new CornerRadius(999);
             bubbleProgressFill.HorizontalAlignment = HorizontalAlignment.Left;
-            bubbleProgressTrack.Height = 4.0;
-            bubbleProgressTrack.CornerRadius = new CornerRadius(0);
-            bubbleProgressTrack.Margin = new Thickness(0, 5, 0, 0);
+            bubbleProgressTrack.Height = 5.0;
+            bubbleProgressTrack.CornerRadius = new CornerRadius(999);
+            bubbleProgressTrack.Margin = new Thickness(0, 6, 0, 0);
             bubbleProgressTrack.Child = bubbleProgressFill;
 
-            bubbleAccentBar.Margin = new Thickness(-10, -8, -10, 7);
+            bubbleAccentBar.Margin = new Thickness(-12, -10, -12, 8);
+            bubbleAccentBar.CornerRadius = new CornerRadius(15, 15, 0, 0);
             bubbleAccentBar.Background = initPalette.ProgressFill;
 
             var bubbleStack = new StackPanel();
@@ -254,14 +256,14 @@ namespace AgyPet
 
             bubbleCard = new Border
             {
-                MaxWidth = 258,
+                MaxWidth = 264,
                 Background = initPalette.PopoverBg,
                 BorderBrush = initPalette.BorderStrong,
-                BorderThickness = new Thickness(2),
-                CornerRadius = new CornerRadius(2),
-                Padding = new Thickness(10, 8, 10, 8),
-                BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 4, OffsetY = 4, Blur = 0, Spread = 0, Color = Color.FromArgb(0x6B, 0, 0, 0) }),
-                Margin = new Thickness(4, 4, 8, 0),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16),
+                Padding = new Thickness(12, 10, 12, 12),
+                BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 6, Blur = 22, Spread = 0, Color = Color.FromArgb(0x84, 0, 0, 0) }),
+                Margin = new Thickness(10, 6, 10, 12),
                 Child = bubbleStack,
                 Opacity = 0,
                 IsHitTestVisible = false,
@@ -715,17 +717,7 @@ namespace AgyPet
         {
             if (tail == null) return;
             tail.Children.Clear();
-            double[] widths = { 14, 8, 4 };
-            foreach (double w in widths)
-            {
-                tail.Children.Add(new Border
-                {
-                    Width = w,
-                    Height = 3,
-                    Background = fill,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                });
-            }
+            tail.IsVisible = false;
         }
 
         public void SetLanguage(string lang)
@@ -1333,18 +1325,18 @@ namespace AgyPet
                 {
                     barRow.Children.Add(new Border
                     {
-                        Height = 4,
+                        Height = 5,
                         Width = activeSliceW,
-                        CornerRadius = doneW > 0 ? new CornerRadius(0, 2, 2, 0) : new CornerRadius(2),
+                        CornerRadius = doneW > 0 ? new CornerRadius(0, 999, 999, 0) : new CornerRadius(999),
                         Background = pal.ActiveSliceFill,
                     });
                 }
                 stack.Children.Add(new Border
                 {
-                    Height = 4,
+                    Height = 5,
                     Width = innerW,
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    CornerRadius = new CornerRadius(2),
+                    CornerRadius = new CornerRadius(999),
                     Background = pal.PillHover,
                     Child = barRow,
                     Margin = new Thickness(0, 8, 0, 4),
@@ -1881,6 +1873,172 @@ namespace AgyPet
             });
         }
 
+        Control BuildQuickSkinHeader(string activeSkin)
+        {
+            var pal = PetTheme.ForSkin(activeSkin);
+            bool isLightTheme = activeSkin == MascotCore.LightSkin;
+
+            var cardPanel = new StackPanel();
+            var hdrDock = new DockPanel { Margin = new Thickness(2, 0, 2, 8) };
+            var moodPill = new Border
+            {
+                Background = pal.PillHover,
+                BorderBrush = pal.BorderSubtle,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(999),
+                Padding = new Thickness(7, 2, 8, 2),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            var pillRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+            pillRow.Children.Add(new Avalonia.Controls.Shapes.Ellipse
+            {
+                Width = 6,
+                Height = 6,
+                Fill = PetTheme.DotBrushForMood(lastAppliedMood, activeSkin),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            pillRow.Children.Add(new TextBlock
+            {
+                Text = L.MoodName(lastAppliedMood),
+                Foreground = pal.InkSecondary,
+                FontSize = 10,
+                FontWeight = FontWeight.SemiBold,
+                FontFamily = PetTheme.UiFont,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            moodPill.Child = pillRow;
+            DockPanel.SetDock(moodPill, Dock.Right);
+            hdrDock.Children.Add(moodPill);
+
+            hdrDock.Children.Add(new TextBlock
+            {
+                Text = "AgyPet",
+                Foreground = pal.InkPrimary,
+                FontSize = 12.5,
+                FontWeight = FontWeight.Bold,
+                FontFamily = PetTheme.UiFont,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            cardPanel.Children.Add(hdrDock);
+
+            var skinGrid = new Grid();
+            for (int i = 0; i < 4; i++) skinGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+
+            var skins = new[]
+            {
+                new { Id = MascotCore.ClassicSkin, Label = "Classic" },
+                new { Id = MascotCore.DarkSkin, Label = "Dark" },
+                new { Id = MascotCore.LightSkin, Label = "Light" },
+                new { Id = MascotCore.GeminiSkin, Label = "Gemini" },
+            };
+
+            for (int i = 0; i < skins.Length; i++)
+            {
+                string skinId = skins[i].Id;
+                string label = skins[i].Label;
+                bool isSelected = activeSkin == skinId;
+                IBrush normalBg = isLightTheme
+                    ? PetTheme.FrozenArgb(0x10, 0x20, 0x21, 0x24)
+                    : PetTheme.FrozenRgb(0x13, 0x16, 0x1F);
+                IBrush hoverBg = isLightTheme
+                    ? PetTheme.FrozenArgb(0x1C, 0x20, 0x21, 0x24)
+                    : PetTheme.FrozenRgb(0x1D, 0x22, 0x30);
+                IBrush selectedBg = isSelected
+                    ? PetTheme.FrozenArgb(0x28, 0x31, 0x86, 0xFF)
+                    : normalBg;
+                IBrush idleBorder = isSelected
+                    ? PetTheme.FrozenRgb(0x31, 0x86, 0xFF)
+                    : pal.BorderSubtle;
+
+                var preview = new MascotView(1.85, skinId)
+                {
+                    Mood = MascotMood.Idle,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    IsHitTestVisible = false,
+                };
+                preview.Snap(1);
+
+                var previewWrap = new Border
+                {
+                    Width = 30,
+                    Height = 26,
+                    CornerRadius = new CornerRadius(7),
+                    Background = skinId == MascotCore.LightSkin ? PetTheme.FrozenRgb(0x18, 0x1C, 0x26) : Brushes.Transparent,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Margin = new Thickness(0, 1, 0, 3),
+                    Child = preview,
+                };
+
+                var labelTb = new TextBlock
+                {
+                    Text = label,
+                    Foreground = isSelected ? pal.InkPrimary : pal.InkSecondary,
+                    FontSize = 9.8,
+                    FontWeight = isSelected ? FontWeight.Bold : FontWeight.SemiBold,
+                    FontFamily = PetTheme.UiFont,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                };
+
+                var tileStack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+                tileStack.Children.Add(previewWrap);
+                tileStack.Children.Add(labelTb);
+
+                var tile = new Border
+                {
+                    Height = 52,
+                    Margin = new Thickness(2.5, 0, 2.5, 0),
+                    Padding = new Thickness(3, 5, 3, 4),
+                    CornerRadius = new CornerRadius(10),
+                    Background = selectedBg,
+                    BorderBrush = idleBorder,
+                    BorderThickness = new Thickness(isSelected ? 1.5 : 1),
+                    Cursor = new Cursor(StandardCursorType.Hand),
+                    Child = tileStack,
+                };
+                tile.PointerEntered += (s, e) =>
+                {
+                    if (!isSelected)
+                    {
+                        tile.Background = hoverBg;
+                        tile.BorderBrush = pal.BorderStrong;
+                    }
+                };
+                tile.PointerExited += (s, e) =>
+                {
+                    if (!isSelected)
+                    {
+                        tile.Background = normalBg;
+                        tile.BorderBrush = idleBorder;
+                    }
+                };
+                tile.PointerPressed += (s, e) =>
+                {
+                    if (e.GetCurrentPoint(tile).Properties.IsLeftButtonPressed)
+                    {
+                        e.Handled = true;
+                        CloseContextMenu();
+                        ApplySkin(skinId);
+                    }
+                };
+                Grid.SetColumn(tile, i);
+                skinGrid.Children.Add(tile);
+            }
+            cardPanel.Children.Add(skinGrid);
+
+            return new Border
+            {
+                Width = 236,
+                Background = isLightTheme ? PetTheme.FrozenArgb(0x0A, 0x20, 0x21, 0x24) : PetTheme.FrozenRgb(0x0D, 0x0F, 0x16),
+                BorderBrush = pal.BorderSubtle,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(7, 8, 7, 8),
+                Margin = new Thickness(2, 2, 2, 2),
+                Child = cardPanel,
+            };
+        }
+
         void OpenContextMenu(PointerPressedEventArgs e)
         {
             CloseContextMenu();
@@ -1890,24 +2048,17 @@ namespace AgyPet
             string activeSkin = ResolveEffectiveSkin();
             var rows = new StackPanel { Spacing = 1 };
 
-            // 1. Appearance (Skin, Size, Headphones)
+            // Quick mini-website header card with live mood badge + 4 square skin buttons
+            rows.Children.Add(BuildQuickSkinHeader(activeSkin));
+            rows.Children.Add(MenuSeparator());
+
+            // 1. Appearance (Auto-Gemini, Size, Headphones)
             rows.Children.Add(SubmenuRow(L.T("menu.group.appearance"), () => new Control[]
             {
-                SubmenuRow(L.T("menu.skin"), () => new Control[]
-                {
-                    CheckRow(L.T("menu.skin.classic"), activeSkin == MascotCore.ClassicSkin, () => ApplySkin(MascotCore.ClassicSkin)),
-                    CheckRow(L.T("menu.skin.dark"), activeSkin == MascotCore.DarkSkin, () => ApplySkin(MascotCore.DarkSkin)),
-                    CheckRow(L.T("menu.skin.light"), activeSkin == MascotCore.LightSkin, () => ApplySkin(MascotCore.LightSkin)),
-                    CheckRow(L.T("menu.skin.gemini"), activeSkin == MascotCore.GeminiSkin, () => ApplySkin(MascotCore.GeminiSkin)),
-                    MenuSeparator(),
-                    CheckRow(L.T("menu.auto_gemini"), settings.AutoGeminiSkin, () => SetAutoGeminiSkin(!settings.AutoGeminiSkin)),
-                }),
-                SubmenuRow(L.T("menu.size"), () => new Control[]
-                {
-                    BuildSizeSliderPanel(),
-                    MenuSeparator(),
-                    ActionRow(L.T("menu.size.reset"), () => ApplyPixelSize(PetSettings.DefaultPixelSize, true)),
-                }),
+                CheckRow(L.T("menu.auto_gemini"), settings.AutoGeminiSkin, () => SetAutoGeminiSkin(!settings.AutoGeminiSkin)),
+                MenuSeparator(),
+                BuildSizeSliderPanel(),
+                ActionRow(L.T("menu.size.reset"), () => ApplyPixelSize(PetSettings.DefaultPixelSize, true)),
                 MenuSeparator(),
                 CheckRow(L.T("menu.headphones"), settings.Headphones, () => SetHeadphones(!settings.Headphones)),
             }));
@@ -2075,7 +2226,8 @@ namespace AgyPet
             {
                 Height = 3,
                 Background = pal.ProgressFill,
-                Margin = new Thickness(-4, 0, -4, 4),
+                CornerRadius = new CornerRadius(15, 15, 0, 0),
+                Margin = new Thickness(-6, 0, -6, 6),
             };
             var stack = new StackPanel();
             stack.Children.Add(stripe);
@@ -2084,11 +2236,11 @@ namespace AgyPet
             {
                 Background = pal.PopoverBg,
                 BorderBrush = pal.BorderStrong,
-                BorderThickness = new Thickness(2),
-                CornerRadius = new CornerRadius(2),
-                Padding = new Thickness(4, 0, 4, 4),
-                Margin = new Thickness(0, 0, 5, 5),
-                BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 4, OffsetY = 4, Blur = 0, Spread = 0, Color = Color.FromArgb(0x6B, 0, 0, 0) }),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16),
+                Padding = new Thickness(6, 0, 6, 6),
+                Margin = new Thickness(12, 8, 12, 16),
+                BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 6, Blur = 24, Spread = 0, Color = Color.FromArgb(0x88, 0, 0, 0) }),
                 Child = stack,
             };
             var win = new Window
@@ -2287,8 +2439,9 @@ namespace AgyPet
 
             var row = new Border
             {
-                CornerRadius = new CornerRadius(9),
-                Padding = new Thickness(9, 5.5, 10, 5.5),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(9, 6, 10, 6),
+                Margin = new Thickness(0, 1, 0, 1),
                 Background = Brushes.Transparent,
                 BorderBrush = Brushes.Transparent,
                 BorderThickness = new Thickness(1),

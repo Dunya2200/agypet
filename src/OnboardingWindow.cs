@@ -46,7 +46,7 @@ namespace AgyPet
             this.settings = settings;
 
             Title = L.T("ob.window_title");
-            FontFamily = new FontFamily("Plus Jakarta Sans, Segoe UI Variable, Segoe UI");
+            FontFamily = ThemeFonts.WpfFont;
             Width = 480;
             SizeToContent = SizeToContent.Height;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -58,7 +58,7 @@ namespace AgyPet
 
             var cardBg = new SolidColorBrush(Color.FromArgb(0xF6, 0x07, 0x07, 0x08));
             cardBg.Freeze();
-            var borderBrush = new SolidColorBrush(Color.FromArgb(0x38, 0xF8, 0xFA, 0xFC));
+            var borderBrush = new SolidColorBrush(Color.FromArgb(0x30, 0xF8, 0xFA, 0xFC));
             borderBrush.Freeze();
 
             var logoRainbow = new LinearGradientBrush(new GradientStopCollection
@@ -74,11 +74,18 @@ namespace AgyPet
             {
                 Background = cardBg,
                 BorderBrush = borderBrush,
-                BorderThickness = new Thickness(2),
-                CornerRadius = new CornerRadius(2),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16),
                 Padding = new Thickness(22, 18, 22, 20),
+                Effect = new System.Windows.Media.Effects.DropShadowEffect
+                {
+                    BlurRadius = 26,
+                    ShadowDepth = 6,
+                    Direction = 270,
+                    Color = Colors.Black,
+                    Opacity = 0.54,
+                },
             };
-            outer.SetValue(Border.EffectProperty, null);
 
             var root = new StackPanel();
 
@@ -105,6 +112,7 @@ namespace AgyPet
             {
                 Height = 3,
                 Margin = new Thickness(-22, -18, -22, 14),
+                CornerRadius = new CornerRadius(15, 15, 0, 0),
                 Background = logoRainbow,
             });
             root.Children.Add(header);
@@ -451,18 +459,25 @@ namespace AgyPet
 
         static Button MakeButton(string text, bool primary, Action onClick)
         {
+            var bg = primary ? BrushHex(0x31, 0x86, 0xFF) : BrushHex(0x13, 0x16, 0x1F);
+            var border = new SolidColorBrush(Color.FromArgb(0x28, 0xFF, 0xFF, 0xFF));
+            border.Freeze();
             var btn = new Button
             {
                 Content = text,
-                Padding = new Thickness(14, 7, 14, 7),
+                Padding = new Thickness(16, 7, 16, 7),
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
+                FontFamily = ThemeFonts.WpfFont,
                 Foreground = BrushHex(0xF8, 0xFA, 0xFC),
-                Background = primary ? BrushHex(0x31, 0x86, 0xFF) : BrushHex(0x16, 0x18, 0x20),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0x28, 0xFF, 0xFF, 0xFF)),
-                BorderThickness = new Thickness(1),
+                Background = bg,
+                BorderBrush = border,
+                BorderThickness = new Thickness(primary ? 0 : 1),
                 Cursor = Cursors.Hand,
             };
+            var res = new Style(typeof(Border));
+            res.Setters.Add(new Setter(Border.CornerRadiusProperty, new CornerRadius(999)));
+            btn.Resources[typeof(Border)] = res;
             btn.Click += (s, e) => onClick();
             return btn;
         }

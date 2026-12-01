@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AvaloniaResource Include="..\assets\fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="..\src\AssemblyInfo.cs" Link="Shared\AssemblyInfo.cs" />
     <Compile Include="..\src\Localization.cs" Link="Shared\Localization.cs" />
     <Compile Include="..\src\MascotCore.cs" Link="Shared\MascotCore.cs" />

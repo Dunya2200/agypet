@@ -162,7 +162,7 @@ namespace AgyPet
             if (menu == null) return;
             string skin = Mascot.NormalizeSkin(window.EffectiveSkin);
             var ct = new SkinnedColorTable(skin);
-            menu.Renderer = new ToolStripProfessionalRenderer(ct) { RoundedEdges = false };
+            menu.Renderer = new ToolStripProfessionalRenderer(ct) { RoundedEdges = true };
             menu.ForeColor = ct.TextColor;
             menu.BackColor = ct.MenuBg;
             ApplyForeColors(menu.Items, ct.TextColor, ct.MenuBg);
@@ -228,25 +228,9 @@ namespace AgyPet
             public override Color CheckSelectedBackground { get { return HoverBg; } }
         }
 
-        static Font PickUiFont()
-        {
-            foreach (string name in new[] { "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI" })
-            {
-                try
-                {
-                    var f = new Font(name, 9.5f, FontStyle.Regular);
-                    if (string.Equals(f.FontFamily.Name, name, StringComparison.OrdinalIgnoreCase))
-                        return f;
-                    f.Dispose();
-                }
-                catch { }
-            }
-            return new Font(SystemFonts.MenuFont != null ? SystemFonts.MenuFont.FontFamily : FontFamily.GenericSansSerif, 9.5f);
-        }
-
         ContextMenuStrip BuildMenu()
         {
-            var menu = new ContextMenuStrip { Font = PickUiFont() };
+            var menu = new ContextMenuStrip { Font = ThemeFonts.CreateWinFormsFont(9.5f) };
 
             // 1. Appearance (Skin, Size, Headphones)
             var appearanceMenu = new ToolStripMenuItem(L.T("menu.group.appearance"));

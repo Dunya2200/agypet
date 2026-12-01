@@ -9,7 +9,7 @@ namespace AgyPet
     // Website OKLCH hue-250 dark design tokens + zero-dependency PNG/WindowIcon generator for macOS & Linux.
     static class PetTheme
     {
-        public static readonly FontFamily UiFont = new FontFamily("Plus Jakarta Sans, Inter, Segoe UI Variable, Noto Sans, sans-serif");
+        public static readonly FontFamily UiFont = new FontFamily("avares://AgyPet/Assets/Fonts/#Plus Jakarta Sans");
 
         public static IBrush FrozenRgb(byte r, byte g, byte b)
         {
@@ -58,8 +58,8 @@ namespace AgyPet
 
         static readonly SkinPalette DarkPalette = new SkinPalette
         {
-            PopoverBg = BgPopover,
-            CardBg = BgRaised,
+            PopoverBg = FrozenArgb(0xF6, 0x14, 0x16, 0x1D),
+            CardBg = FrozenRgb(0x14, 0x16, 0x1D),
             InputBg = BgCanvas,
             ButtonBg = BgElevated,
             BorderStrong = BorderStrong,

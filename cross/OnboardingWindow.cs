@@ -83,7 +83,7 @@ namespace AgyPet
             {
                 Height = 3,
                 Background = logoRainbow,
-                CornerRadius = new CornerRadius(0),
+                CornerRadius = new CornerRadius(15, 15, 0, 0),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
             });
 
@@ -92,10 +92,11 @@ namespace AgyPet
             var outer = new Border
             {
                 Background = Rgba(0xF6, 0x07, 0x07, 0x08),
-                BorderBrush = Rgba(0x38, 0xF8, 0xFA, 0xFC),
-                BorderThickness = new Thickness(2),
-                CornerRadius = new CornerRadius(2),
-                ClipToBounds = true,
+                BorderBrush = Rgba(0x30, 0xF8, 0xFA, 0xFC),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16),
+                Margin = new Thickness(12, 8, 12, 16),
+                BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 6, Blur = 26, Spread = 0, Color = Color.FromArgb(0x8A, 0, 0, 0) }),
                 Child = shellStack,
             };
 
@@ -483,10 +484,10 @@ namespace AgyPet
                 FontWeight = FontWeight.SemiBold,
                 FontFamily = PetTheme.UiFont,
                 Foreground = PetTheme.FrozenRgb(0xF8, 0xFA, 0xFC),
-                Background = primary ? PetTheme.FrozenRgb(0x31, 0x86, 0xFF) : PetTheme.FrozenRgb(0x16, 0x18, 0x20),
+                Background = primary ? PetTheme.FrozenRgb(0x31, 0x86, 0xFF) : PetTheme.FrozenRgb(0x13, 0x16, 0x1F),
                 BorderBrush = Rgba(0x28, 0xFF, 0xFF, 0xFF),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(2),
+                BorderThickness = new Thickness(primary ? 0 : 1),
+                CornerRadius = new CornerRadius(999),
                 Cursor = new Cursor(StandardCursorType.Hand),
             };
             btn.Click += (s, e) => onClick();

@@ -693,10 +693,10 @@ html.js .nav-bar {
   left: 50%;
   z-index: 30;
   padding: 6px 14px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: rgb(7 7 8 / 0.96);
-  border: 2px solid rgb(255 255 255 / 0.22);
-  box-shadow: 3px 3px 0 rgb(0 0 0 / 0.50);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.45);
   font-size: 12.5px;
   font-weight: 600;
   color: oklch(0.96 0.005 250);
@@ -1830,41 +1830,17 @@ html.js .away-banner.is-shown {
   z-index: 25;
   width: min(284px, calc(100% - 28px));
   padding: 0;
-  border-radius: 2px;
+  border-radius: 16px;
+  overflow: hidden;
   background: rgb(7 7 8 / 0.96);
-  border: 2px solid rgb(255 255 255 / 0.24);
-  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  box-shadow: 0 20px 44px rgb(0 0 0 / 0.55);
   color: oklch(0.96 0.005 250);
   transform: translateX(-50%) translateY(6px) scale(0.96);
   transform-origin: bottom center;
   transition:
     opacity 160ms var(--ease-out-quart),
     transform 180ms var(--ease-out-quart);
-}
-
-.stage-hover-card::before,
-.stage-hover-card::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.stage-hover-card::before {
-  bottom: -8px;
-  width: 12px;
-  height: 6px;
-  background: rgb(255 255 255 / 0.24);
-  clip-path: polygon(0 0, 100% 0, 68% 100%, 32% 100%);
-}
-
-.stage-hover-card::after {
-  bottom: -6px;
-  width: 8px;
-  height: 6px;
-  background: rgb(7 7 8 / 0.96);
-  clip-path: polygon(0 0, 100% 0, 62% 100%, 38% 100%);
 }
 
 .hover-rainbow-bar {
@@ -1936,7 +1912,7 @@ html.js .stage-hover-card.is-open {
 
 .bar-track {
   height: 5px;
-  border-radius: 1px;
+  border-radius: 999px;
   background: rgb(255 255 255 / 0.12);
   overflow: hidden;
   margin-block: 8px 4px;
@@ -1945,7 +1921,7 @@ html.js .stage-hover-card.is-open {
 .bar-fill {
   height: 100%;
   width: 100%;
-  border-radius: 1px;
+  border-radius: 999px;
   transform-origin: 0 50%;
   background-image: linear-gradient(90deg in oklch, #FA4441 0%, #F8BF12 34%, #12BA62 68%, #3287FE 100%);
 }
@@ -2184,33 +2160,21 @@ html.js .stage-hover-card.is-open {
 .stage-hover-card[data-skin="classic"],
 .stage-hover-card[data-skin="gemini"] {
   background: rgb(7 7 8 / 0.96);
-  border-color: rgb(255 255 255 / 0.24);
+  border-color: rgb(255 255 255 / 0.18);
   color: oklch(0.96 0.005 250);
 }
 
 .stage-hover-card[data-skin="dark"] {
-  background: rgb(13 14 18 / 0.96);
-  border-color: rgb(255 255 255 / 0.22);
+  background: rgb(20 22 29 / 0.96);
+  border-color: rgb(255 255 255 / 0.16);
   color: oklch(0.96 0.005 250);
-}
-
-.stage-hover-card[data-skin="dark"]::after {
-  background: rgb(13 14 18 / 0.96);
 }
 
 .stage-hover-card[data-skin="light"] {
   background: rgb(248 250 252 / 0.97);
-  border-color: rgb(0 0 0 / 0.22);
-  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.16);
+  border-color: rgb(0 0 0 / 0.14);
+  box-shadow: 0 20px 44px rgb(0 0 0 / 0.16);
   color: oklch(0.20 0.01 250);
-}
-
-.stage-hover-card[data-skin="light"]::before {
-  background: rgb(0 0 0 / 0.22);
-}
-
-.stage-hover-card[data-skin="light"]::after {
-  background: rgb(248 250 252 / 0.97);
 }
 
 .stage-hover-card[data-skin="light"] .session-item {

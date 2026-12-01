@@ -57,9 +57,8 @@ namespace AgyPet
 
         public event Action LanguageChanged;
 
-        // Skin-aware UI theme tokens (Classic = Antigravity mesh-glass, Dark = obsidian glass, Light = frosted alabaster)
-        static readonly FontFamily UiFont = new FontFamily("Plus Jakarta Sans, Segoe UI Variable, Segoe UI");
-        static readonly FontFamily PixelMonoFont = new FontFamily("Cascadia Mono, Consolas, Lucida Console");
+        // Skin-aware mini-website UI theme tokens using bundled Plus Jakarta Sans typography
+        static FontFamily UiFont { get { return ThemeFonts.WpfFont; } }
         sealed class UiTheme
         {
             public Brush PopoverBg, CardBg, PillHover, BorderSubtle, BorderStrong, InkPrimary, InkSecondary, InkMuted, Accent, ProgressFill, ActiveSlice;
@@ -73,10 +72,10 @@ namespace AgyPet
             {
                 return new UiTheme
                 {
-                    PopoverBg = FrozenArgb(0xF5, 0x24, 0x29, 0x34),
-                    CardBg = FrozenArgb(0xF5, 0x20, 0x24, 0x2E),
-                    PillHover = FrozenArgb(0x14, 0xF4, 0xF6, 0xFA),
-                    BorderSubtle = FrozenArgb(0x1C, 0xF5, 0xF7, 0xFC),
+                    PopoverBg = FrozenArgb(0xF6, 0x14, 0x16, 0x1D),
+                    CardBg = FrozenArgb(0xF6, 0x14, 0x16, 0x1D),
+                    PillHover = FrozenArgb(0x18, 0xF4, 0xF6, 0xFA),
+                    BorderSubtle = FrozenArgb(0x1E, 0xF5, 0xF7, 0xFC),
                     BorderStrong = FrozenArgb(0x30, 0xF5, 0xF7, 0xFC),
                     InkPrimary = FrozenRgb(0xF1, 0xF3, 0xF7),
                     InkSecondary = FrozenRgb(0xAD, 0xB4, 0xC2),
@@ -253,7 +252,8 @@ namespace AgyPet
             };
 
             var cardRoot = new StackPanel();
-            hoverAccentBar.Margin = new Thickness(-12, -12, -12, 10);
+            hoverAccentBar.Margin = new Thickness(-14, -12, -14, 10);
+            hoverAccentBar.CornerRadius = new CornerRadius(15, 15, 0, 0);
             cardRoot.Children.Add(hoverAccentBar);
             cardRoot.Children.Add(cardHeaderWrap);
             cardRoot.Children.Add(sessionScroll);
@@ -269,14 +269,14 @@ namespace AgyPet
                 Width = CardWidth,
                 Background = initTheme.CardBg,
                 BorderBrush = initTheme.BorderStrong,
-                BorderThickness = new Thickness(2),
-                CornerRadius = new CornerRadius(2),
-                Padding = new Thickness(12),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16),
+                Padding = new Thickness(14, 12, 14, 14),
                 SnapsToDevicePixels = true,
-                Effect = new DropShadowEffect { BlurRadius = 0, ShadowDepth = 4, Direction = 315, Color = Colors.Black, Opacity = 0.42 },
+                Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Color = Colors.Black, Opacity = 0.52 },
                 Child = cardRoot,
                 Opacity = 0,
-                Margin = new Thickness(6, 6, 8, 0),
+                Margin = new Thickness(12, 8, 12, 14),
                 RenderTransformOrigin = new Point(0.5, 0.9),
                 RenderTransform = cardTransform,
             };
@@ -308,31 +308,32 @@ namespace AgyPet
             };
             hoverWindow.SizeChanged += (s, e) => { if (isHoverOpen) UpdateHoverPopupPosition(); };
 
-            bubbleTitleText.FontSize = 10.5;
+            bubbleTitleText.FontSize = 11.2;
             bubbleTitleText.FontWeight = FontWeights.Bold;
-            bubbleTitleText.FontFamily = PixelMonoFont;
+            bubbleTitleText.FontFamily = UiFont;
             bubbleTitleText.TextWrapping = TextWrapping.Wrap;
-            bubbleTitleText.Margin = new Thickness(0, 0, 0, 4);
+            bubbleTitleText.Margin = new Thickness(0, 0, 0, 3);
 
-            bubbleHeaderText.FontSize = 10.5;
+            bubbleHeaderText.FontSize = 11.0;
             bubbleHeaderText.FontWeight = FontWeights.SemiBold;
             bubbleHeaderText.FontFamily = UiFont;
             bubbleHeaderText.TextWrapping = TextWrapping.Wrap;
 
-            bubbleBodyText.FontSize = 11.3;
+            bubbleBodyText.FontSize = 11.5;
             bubbleBodyText.FontFamily = UiFont;
             bubbleBodyText.TextWrapping = TextWrapping.Wrap;
-            bubbleBodyText.Margin = new Thickness(0, 5, 0, 0);
+            bubbleBodyText.Margin = new Thickness(0, 6, 0, 0);
 
-            bubbleProgressFill.Height = 4.0;
-            bubbleProgressFill.CornerRadius = new CornerRadius(0);
+            bubbleProgressFill.Height = 5.0;
+            bubbleProgressFill.CornerRadius = new CornerRadius(999);
             bubbleProgressFill.HorizontalAlignment = HorizontalAlignment.Left;
-            bubbleProgressTrack.Height = 4.0;
-            bubbleProgressTrack.CornerRadius = new CornerRadius(0);
-            bubbleProgressTrack.Margin = new Thickness(0, 5, 0, 0);
+            bubbleProgressTrack.Height = 5.0;
+            bubbleProgressTrack.CornerRadius = new CornerRadius(999);
+            bubbleProgressTrack.Margin = new Thickness(0, 6, 0, 0);
             bubbleProgressTrack.Child = bubbleProgressFill;
 
-            bubbleAccentBar.Margin = new Thickness(-10, -8, -10, 7);
+            bubbleAccentBar.Margin = new Thickness(-12, -10, -12, 8);
+            bubbleAccentBar.CornerRadius = new CornerRadius(15, 15, 0, 0);
             bubbleAccentBar.Background = initTheme.ProgressFill;
 
             var bubbleStack = new StackPanel();
@@ -344,15 +345,15 @@ namespace AgyPet
 
             bubbleCard = new Border
             {
-                MaxWidth = 258,
+                MaxWidth = 264,
                 Background = initTheme.CardBg,
                 BorderBrush = initTheme.BorderStrong,
-                BorderThickness = new Thickness(2),
-                CornerRadius = new CornerRadius(2),
-                Padding = new Thickness(10, 8, 10, 8),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16),
+                Padding = new Thickness(12, 10, 12, 12),
                 SnapsToDevicePixels = true,
-                Effect = new DropShadowEffect { BlurRadius = 0, ShadowDepth = 4, Direction = 315, Color = Colors.Black, Opacity = 0.42 },
-                Margin = new Thickness(4, 4, 8, 0),
+                Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 6, Direction = 270, Color = Colors.Black, Opacity = 0.50 },
+                Margin = new Thickness(10, 6, 10, 12),
                 Child = bubbleStack,
                 Opacity = 0,
                 IsHitTestVisible = false,
@@ -754,18 +755,7 @@ namespace AgyPet
         {
             if (tail == null) return;
             tail.Children.Clear();
-            double[] widths = { 14, 8, 4 };
-            foreach (double w in widths)
-            {
-                tail.Children.Add(new Rectangle
-                {
-                    Width = w,
-                    Height = 3,
-                    Fill = fill,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    SnapsToDevicePixels = true,
-                });
-            }
+            tail.Visibility = Visibility.Collapsed;
         }
 
         public void SetLanguage(string lang)
@@ -1437,8 +1427,8 @@ namespace AgyPet
                 Background = theme.PillHover,
                 BorderBrush = theme.BorderSubtle,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(7),
-                Padding = new Thickness(7, 2, 7, 2),
+                CornerRadius = new CornerRadius(999),
+                Padding = new Thickness(8, 2.5, 8, 2.5),
                 VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock
                 {
@@ -1549,8 +1539,8 @@ namespace AgyPet
                         Background = theme.PillHover,
                         BorderBrush = theme.BorderSubtle,
                         BorderThickness = new Thickness(1),
-                        CornerRadius = new CornerRadius(6),
-                        Padding = new Thickness(6, 2, 6, 2),
+                        CornerRadius = new CornerRadius(999),
+                        Padding = new Thickness(8, 2.5, 8, 2.5),
                         Margin = new Thickness(0, 5, 0, 0),
                         HorizontalAlignment = HorizontalAlignment.Left,
                         Child = new TextBlock
@@ -1577,9 +1567,9 @@ namespace AgyPet
                 {
                     barRow.Children.Add(new Border
                     {
-                        Height = 4,
-                        Width = Math.Max(3, doneW),
-                        CornerRadius = activeSliceW > 0 ? new CornerRadius(2, 0, 0, 2) : new CornerRadius(2),
+                        Height = 5,
+                        Width = Math.Max(4, doneW),
+                        CornerRadius = activeSliceW > 0 ? new CornerRadius(999, 0, 0, 999) : new CornerRadius(999),
                         Background = theme.ProgressFill,
                     });
                 }
@@ -1587,19 +1577,19 @@ namespace AgyPet
                 {
                     barRow.Children.Add(new Border
                     {
-                        Height = 4,
+                        Height = 5,
                         Width = activeSliceW,
-                        CornerRadius = doneW > 0 ? new CornerRadius(0, 2, 2, 0) : new CornerRadius(2),
+                        CornerRadius = doneW > 0 ? new CornerRadius(0, 999, 999, 0) : new CornerRadius(999),
                         Background = theme.ActiveSlice,
                     });
                 }
 
                 stack.Children.Add(new Border
                 {
-                    Height = 4,
+                    Height = 5,
                     Width = innerW,
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    CornerRadius = new CornerRadius(2),
+                    CornerRadius = new CornerRadius(999),
                     Background = theme.PillHover,
                     Child = barRow,
                     Margin = new Thickness(0, 8, 0, 4),
@@ -2409,29 +2399,200 @@ namespace AgyPet
 
         // ---- Right-Click Context Menu ----
 
+        MenuItem BuildQuickSkinSwitcherItem(string activeSkin)
+        {
+            var theme = GetTheme(activeSkin);
+            bool isLightTheme = activeSkin == Mascot.LightSkin;
+
+            var cardPanel = new StackPanel();
+            var headerDock = new DockPanel { Margin = new Thickness(2, 0, 2, 8) };
+            var moodPill = new Border
+            {
+                Background = theme.PillHover,
+                BorderBrush = theme.BorderSubtle,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(999),
+                Padding = new Thickness(7, 2, 8, 2),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            var pillRow = new StackPanel { Orientation = Orientation.Horizontal };
+            pillRow.Children.Add(new Ellipse
+            {
+                Width = 6,
+                Height = 6,
+                Fill = DotBrushForMood(lastAppliedMood, activeSkin),
+                Margin = new Thickness(0, 0, 5, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            pillRow.Children.Add(new TextBlock
+            {
+                Text = L.MoodName(lastAppliedMood),
+                Foreground = theme.InkSecondary,
+                FontSize = 10,
+                FontWeight = FontWeights.SemiBold,
+                FontFamily = UiFont,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            moodPill.Child = pillRow;
+            DockPanel.SetDock(moodPill, Dock.Right);
+            headerDock.Children.Add(moodPill);
+
+            headerDock.Children.Add(new TextBlock
+            {
+                Text = "AgyPet",
+                Foreground = theme.InkPrimary,
+                FontSize = 12.5,
+                FontWeight = FontWeights.Bold,
+                FontFamily = UiFont,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            cardPanel.Children.Add(headerDock);
+
+            var skinGrid = new UniformGrid { Columns = 4 };
+            var skins = new[]
+            {
+                new { Id = Mascot.ClassicSkin, Label = "Classic" },
+                new { Id = Mascot.DarkSkin, Label = "Dark" },
+                new { Id = Mascot.LightSkin, Label = "Light" },
+                new { Id = Mascot.GeminiSkin, Label = "Gemini" },
+            };
+
+            foreach (var sk in skins)
+            {
+                string skinId = sk.Id;
+                bool isSelected = activeSkin == skinId;
+                Brush normalBg = isLightTheme
+                    ? FrozenArgb(0x10, 0x20, 0x21, 0x24)
+                    : FrozenRgb(0x13, 0x16, 0x1F);
+                Brush hoverBg = isLightTheme
+                    ? FrozenArgb(0x1C, 0x20, 0x21, 0x24)
+                    : FrozenRgb(0x1D, 0x22, 0x30);
+                Brush selectedBg = isSelected
+                    ? FrozenArgb(0x28, 0x31, 0x86, 0xFF)
+                    : normalBg;
+                Brush idleBorder = isSelected
+                    ? FrozenRgb(0x31, 0x86, 0xFF)
+                    : theme.BorderSubtle;
+
+                var preview = new Mascot(1.85, skinId)
+                {
+                    Mood = MascotMood.Idle,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    IsHitTestVisible = false,
+                };
+                preview.Snap(1);
+
+                var plateBg = skinId == Mascot.LightSkin
+                    ? FrozenRgb(0x18, 0x1C, 0x26)
+                    : Brushes.Transparent;
+                var previewWrap = new Border
+                {
+                    Width = 30,
+                    Height = 26,
+                    CornerRadius = new CornerRadius(7),
+                    Background = plateBg,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Margin = new Thickness(0, 1, 0, 3),
+                    Child = preview,
+                };
+
+                var labelTb = new TextBlock
+                {
+                    Text = sk.Label,
+                    Foreground = isSelected ? theme.InkPrimary : theme.InkSecondary,
+                    FontSize = 9.8,
+                    FontWeight = isSelected ? FontWeights.Bold : FontWeights.SemiBold,
+                    FontFamily = UiFont,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                };
+
+                var tileStack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+                tileStack.Children.Add(previewWrap);
+                tileStack.Children.Add(labelTb);
+
+                var tile = new Border
+                {
+                    Height = 52,
+                    Margin = new Thickness(2.5, 0, 2.5, 0),
+                    Padding = new Thickness(3, 5, 3, 4),
+                    CornerRadius = new CornerRadius(10),
+                    Background = selectedBg,
+                    BorderBrush = idleBorder,
+                    BorderThickness = new Thickness(isSelected ? 1.5 : 1),
+                    Cursor = Cursors.Hand,
+                    SnapsToDevicePixels = true,
+                    Child = tileStack,
+                };
+                AutomationProperties.SetName(tile, sk.Label + " skin");
+                tile.MouseEnter += (s, e) =>
+                {
+                    if (!isSelected)
+                    {
+                        tile.Background = hoverBg;
+                        tile.BorderBrush = theme.BorderStrong;
+                    }
+                };
+                tile.MouseLeave += (s, e) =>
+                {
+                    if (!isSelected)
+                    {
+                        tile.Background = normalBg;
+                        tile.BorderBrush = idleBorder;
+                    }
+                };
+                tile.MouseLeftButtonUp += (s, e) =>
+                {
+                    e.Handled = true;
+                    contextMenu.IsOpen = false;
+                    ApplySkin(skinId);
+                };
+                skinGrid.Children.Add(tile);
+            }
+            cardPanel.Children.Add(skinGrid);
+
+            var headerCard = new Border
+            {
+                Width = 236,
+                Background = isLightTheme ? FrozenArgb(0x0A, 0x20, 0x21, 0x24) : FrozenRgb(0x0D, 0x0F, 0x16),
+                BorderBrush = theme.BorderSubtle,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(7, 8, 7, 8),
+                Margin = new Thickness(2, 2, 2, 2),
+                Child = cardPanel,
+            };
+
+            var tpl = new ControlTemplate(typeof(MenuItem));
+            var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+            presenter.SetValue(ContentPresenter.ContentSourceProperty, "Header");
+            tpl.VisualTree = presenter;
+
+            return new MenuItem
+            {
+                Header = headerCard,
+                StaysOpenOnClick = true,
+                Template = tpl,
+                Focusable = false,
+            };
+        }
+
         void PopulateContextMenu()
         {
             contextMenu.Items.Clear();
 
             string activeSkin = ResolveEffectiveSkin();
 
-            // 1. Appearance (Skin, Size, Headphones)
+            // Quick mini-website header card with live mood badge + 4 square skin buttons
+            contextMenu.Items.Add(BuildQuickSkinSwitcherItem(activeSkin));
+            contextMenu.Items.Add(new Separator());
+
+            // 1. Appearance (Auto-Gemini, Size, Headphones)
             var appearanceMenu = new MenuItem { Header = L.T("menu.group.appearance") };
-            var skinMenu = new MenuItem { Header = L.T("menu.skin") };
-            skinMenu.Items.Add(CheckItem(L.T("menu.skin.classic"), activeSkin == Mascot.ClassicSkin, () => ApplySkin(Mascot.ClassicSkin)));
-            skinMenu.Items.Add(CheckItem(L.T("menu.skin.dark"), activeSkin == Mascot.DarkSkin, () => ApplySkin(Mascot.DarkSkin)));
-            skinMenu.Items.Add(CheckItem(L.T("menu.skin.light"), activeSkin == Mascot.LightSkin, () => ApplySkin(Mascot.LightSkin)));
-            skinMenu.Items.Add(CheckItem(L.T("menu.skin.gemini"), activeSkin == Mascot.GeminiSkin, () => ApplySkin(Mascot.GeminiSkin)));
-            skinMenu.Items.Add(new Separator());
-            skinMenu.Items.Add(CheckItem(L.T("menu.auto_gemini"), settings.AutoGeminiSkin, () => SetAutoGeminiSkin(!settings.AutoGeminiSkin)));
-            appearanceMenu.Items.Add(skinMenu);
-
-            var sizeMenu = new MenuItem { Header = L.T("menu.size") };
-            sizeMenu.Items.Add(BuildSizeSliderItem(sizeMenu));
-            sizeMenu.Items.Add(new Separator());
-            sizeMenu.Items.Add(ActionItem(L.T("menu.size.reset"), () => ApplyPixelSize(PetSettings.DefaultPixelSize, true)));
-            appearanceMenu.Items.Add(sizeMenu);
-
+            appearanceMenu.Items.Add(CheckItem(L.T("menu.auto_gemini"), settings.AutoGeminiSkin, () => SetAutoGeminiSkin(!settings.AutoGeminiSkin)));
+            appearanceMenu.Items.Add(new Separator());
+            appearanceMenu.Items.Add(BuildSizeSliderItem(appearanceMenu));
+            appearanceMenu.Items.Add(ActionItem(L.T("menu.size.reset"), () => ApplyPixelSize(PetSettings.DefaultPixelSize, true)));
             appearanceMenu.Items.Add(new Separator());
             appearanceMenu.Items.Add(CheckItem(L.T("menu.headphones"), settings.Headphones, () => SetHeadphones(!settings.Headphones)));
             contextMenu.Items.Add(appearanceMenu);
@@ -2569,24 +2730,25 @@ namespace AgyPet
         static void ApplyWebsiteMenuTheme(ContextMenu menu, string skin = MascotCore.ClassicSkin)
         {
             var theme = GetTheme(skin);
-            var pixelShadow = new DropShadowEffect { BlurRadius = 0, ShadowDepth = 4, Direction = 315, Color = Colors.Black, Opacity = 0.42 };
-            pixelShadow.Freeze();
+            var softShadow = new DropShadowEffect { BlurRadius = 26, ShadowDepth = 6, Direction = 270, Color = Colors.Black, Opacity = 0.56 };
+            softShadow.Freeze();
 
             var cmTpl = new ControlTemplate(typeof(ContextMenu));
             var cmBorder = new FrameworkElementFactory(typeof(Border));
             cmBorder.SetValue(Border.BackgroundProperty, theme.PopoverBg);
             cmBorder.SetValue(Border.BorderBrushProperty, theme.BorderStrong);
-            cmBorder.SetValue(Border.BorderThicknessProperty, new Thickness(2));
-            cmBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(2));
-            cmBorder.SetValue(Border.PaddingProperty, new Thickness(4, 0, 4, 4));
-            cmBorder.SetValue(Border.MarginProperty, new Thickness(0, 0, 5, 5));
+            cmBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+            cmBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(16));
+            cmBorder.SetValue(Border.PaddingProperty, new Thickness(6, 0, 6, 6));
+            cmBorder.SetValue(Border.MarginProperty, new Thickness(12, 8, 12, 16));
             cmBorder.SetValue(Border.SnapsToDevicePixelsProperty, true);
-            cmBorder.SetValue(UIElement.EffectProperty, pixelShadow);
+            cmBorder.SetValue(UIElement.EffectProperty, softShadow);
             var cmStack = new FrameworkElementFactory(typeof(StackPanel));
             var cmStripe = new FrameworkElementFactory(typeof(Border));
             cmStripe.SetValue(FrameworkElement.HeightProperty, 3.0);
             cmStripe.SetValue(Border.BackgroundProperty, theme.ProgressFill);
-            cmStripe.SetValue(FrameworkElement.MarginProperty, new Thickness(-4, 0, -4, 4));
+            cmStripe.SetValue(Border.CornerRadiusProperty, new CornerRadius(15, 15, 0, 0));
+            cmStripe.SetValue(FrameworkElement.MarginProperty, new Thickness(-6, 0, -6, 6));
             var cmItems = new FrameworkElementFactory(typeof(ItemsPresenter));
             cmItems.SetValue(KeyboardNavigation.DirectionalNavigationProperty, KeyboardNavigationMode.Cycle);
             cmStack.AppendChild(cmStripe);
@@ -2606,9 +2768,9 @@ namespace AgyPet
             var root = new FrameworkElementFactory(typeof(Grid));
 
             var pill = new FrameworkElementFactory(typeof(Border), "RowBg");
-            pill.SetValue(Border.CornerRadiusProperty, new CornerRadius(2));
-            pill.SetValue(Border.PaddingProperty, new Thickness(9, 5.5, 10, 5.5));
-            pill.SetValue(Border.MarginProperty, new Thickness(0, 0.5, 0, 0.5));
+            pill.SetValue(Border.CornerRadiusProperty, new CornerRadius(10));
+            pill.SetValue(Border.PaddingProperty, new Thickness(9, 6, 10, 6));
+            pill.SetValue(Border.MarginProperty, new Thickness(0, 1, 0, 1));
             pill.SetValue(Border.BackgroundProperty, Brushes.Transparent);
             pill.SetValue(Border.BorderBrushProperty, Brushes.Transparent);
             pill.SetValue(Border.BorderThicknessProperty, new Thickness(1));
@@ -2671,12 +2833,12 @@ namespace AgyPet
             var subBorder = new FrameworkElementFactory(typeof(Border));
             subBorder.SetValue(Border.BackgroundProperty, theme.PopoverBg);
             subBorder.SetValue(Border.BorderBrushProperty, theme.BorderStrong);
-            subBorder.SetValue(Border.BorderThicknessProperty, new Thickness(2));
-            subBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(2));
-            subBorder.SetValue(Border.PaddingProperty, new Thickness(4));
-            subBorder.SetValue(Border.MarginProperty, new Thickness(0, 0, 5, 5));
+            subBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+            subBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(14));
+            subBorder.SetValue(Border.PaddingProperty, new Thickness(6));
+            subBorder.SetValue(Border.MarginProperty, new Thickness(8, 6, 12, 16));
             subBorder.SetValue(Border.SnapsToDevicePixelsProperty, true);
-            subBorder.SetValue(UIElement.EffectProperty, pixelShadow);
+            subBorder.SetValue(UIElement.EffectProperty, softShadow);
 
             var subScroll = new FrameworkElementFactory(typeof(ScrollViewer));
             subScroll.SetValue(FrameworkElement.MaxHeightProperty, 420.0);

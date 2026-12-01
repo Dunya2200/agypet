@@ -2114,6 +2114,7 @@
   let activeOsCmd = '.\\build.ps1';
   const heroDlBtn = document.getElementById('hero-download-btn');
   const heroDlLabel = document.getElementById('hero-download-label');
+  const navDlBtn = document.getElementById('nav-download-btn');
   const installCmdEl = document.getElementById('install-cmd');
   const osBtns = Array.from(document.querySelectorAll('.os-btn'));
   const mobileDlBtn = document.querySelector('.mobile-dl-btn');
@@ -2136,6 +2137,9 @@
   if (heroDlBtn) {
     heroDlBtn.addEventListener('click', () => triggerDownloadCelebration(heroDlLabel ? heroDlLabel.textContent.replace('Download ', '') : 'AgyPet'));
   }
+  if (navDlBtn) {
+    navDlBtn.addEventListener('click', () => triggerDownloadCelebration(heroDlLabel ? heroDlLabel.textContent.replace('Download ', '') : 'AgyPet'));
+  }
   if (mobileDlBtn) {
     mobileDlBtn.addEventListener('click', () => triggerDownloadCelebration('AgyPet'));
   }
@@ -2144,6 +2148,10 @@
     const info = OS_BUILDS[osKey] || OS_BUILDS.win;
     if (heroDlBtn) heroDlBtn.href = info.url;
     if (heroDlLabel) heroDlLabel.textContent = info.label;
+    if (navDlBtn) {
+      navDlBtn.href = info.url;
+      navDlBtn.setAttribute('aria-label', info.label);
+    }
     if (mobileDlBtn) { mobileDlBtn.href = info.url; mobileDlBtn.textContent = info.label; }
     if (installCmdEl) installCmdEl.textContent = info.cmd;
     activeOsCmd = info.cmd;

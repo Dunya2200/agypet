@@ -54,12 +54,24 @@ namespace AgyPet
             {
                 Background = pal.PopoverBg,
                 BorderBrush = pal.BorderStrong,
-                BorderThickness = new Thickness(2),
-                CornerRadius = new CornerRadius(2),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(16),
+                Margin = new Thickness(12, 8, 12, 16),
+                BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 6, Blur = 24, Spread = 0, Color = Color.FromArgb(0x88, 0, 0, 0) }),
                 Padding = new Thickness(20, 18, 20, 18),
             };
 
             var stack = new StackPanel { Spacing = 0 };
+            if (MascotCore.NormalizeSkin(skin) == MascotCore.ClassicSkin || MascotCore.NormalizeSkin(skin) == MascotCore.GeminiSkin)
+            {
+                stack.Children.Add(new Border
+                {
+                    Height = 3,
+                    Margin = new Thickness(-20, -18, -20, 14),
+                    CornerRadius = new CornerRadius(15, 15, 0, 0),
+                    Background = pal.ProgressFill,
+                });
+            }
 
             var header = new DockPanel { Margin = new Thickness(0, 0, 0, 12), Cursor = new Cursor(StandardCursorType.SizeAll) };
             header.PointerPressed += (s, e) => { try { BeginMoveDrag(e); } catch { } };
@@ -149,7 +161,7 @@ namespace AgyPet
                 CaretBrush = pal.InkPrimary,
                 BorderBrush = pal.BorderSubtle,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(2),
+                CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(10, 8, 10, 8),
                 FontSize = 13,
                 FontFamily = PetTheme.UiFont,
@@ -171,12 +183,12 @@ namespace AgyPet
             var copyBtn = new Button
             {
                 Content = "Copy & Visit yassinr.me",
-                Padding = new Thickness(12, 7, 12, 7),
+                Padding = new Thickness(14, 7, 14, 7),
                 Background = pal.ButtonBg,
                 Foreground = pal.InkSecondary,
                 BorderBrush = pal.BorderSubtle,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(2),
+                CornerRadius = new CornerRadius(999),
                 FontSize = 12.5,
                 FontWeight = FontWeight.SemiBold,
                 Cursor = new Cursor(StandardCursorType.Hand),
@@ -187,11 +199,11 @@ namespace AgyPet
             var sendBtn = new Button
             {
                 Content = L.T("fb.submit"),
-                Padding = new Thickness(14, 7, 14, 7),
+                Padding = new Thickness(16, 7, 16, 7),
                 Background = PetTheme.FrozenRgb(0x31, 0x86, 0xFF),
                 Foreground = PetTheme.InkPrimary,
                 BorderThickness = new Thickness(0),
-                CornerRadius = new CornerRadius(2),
+                CornerRadius = new CornerRadius(999),
                 FontSize = 12.5,
                 FontWeight = FontWeight.SemiBold,
                 Cursor = new Cursor(StandardCursorType.Hand),
