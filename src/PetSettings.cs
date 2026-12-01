@@ -112,6 +112,7 @@ namespace AgyPet
         public bool AutoUpdate { get; set; }
         public bool AutoGeminiSkin { get; set; }
         public bool HasCompletedOnboarding { get; set; }
+        public string Language { get; set; }
 
         public static string DefaultMinimizedCornerFor(bool isMacOs)
         {
@@ -154,6 +155,7 @@ namespace AgyPet
             AutoGeminiSkin = true;
             TransitionStyle = MascotCore.GlideTransition;
             HasCompletedOnboarding = false;
+            Language = L.AutoLang;
         }
 
         public static double PixelSizeFor(string size)
@@ -281,6 +283,8 @@ namespace AgyPet
             MinimizedCorner = NormalizeCorner(MinimizedCorner);
             CliPlacement = NormalizeCliPlacement(CliPlacement);
             TransitionStyle = MascotCore.NormalizeTransitionStyle(TransitionStyle);
+            Language = L.NormalizeLanguage(Language);
+            L.Apply(Language);
             if (Size != "small" && Size != "medium" && Size != "large") Size = "medium";
             if (double.IsNaN(PixelSize) || PixelSize <= 0)
                 PixelSize = PixelSizeFor(Size);

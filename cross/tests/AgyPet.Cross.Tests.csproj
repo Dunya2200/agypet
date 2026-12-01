@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\src\AssemblyInfo.cs" Link="Shared\AssemblyInfo.cs" />
+    <Compile Include="..\..\src\Localization.cs" Link="Shared\Localization.cs" />
     <Compile Include="..\..\src\MascotCore.cs" Link="Shared\MascotCore.cs" />
     <Compile Include="..\..\src\Json.cs" Link="Shared\Json.cs" />
     <Compile Include="..\..\src\PetSettings.cs" Link="Shared\PetSettings.cs" />

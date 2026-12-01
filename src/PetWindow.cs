@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
@@ -33,12 +34,17 @@ namespace AgyPet
         // Independent non-activating transparent Window for the hover status card (immune to WPF Popup MenuDropAlignment)
         readonly Window hoverWindow;
         readonly Border hoverCard;
+        readonly Border hoverAccentBar = new Border { Height = 3 };
+        readonly StackPanel hoverTail = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
         readonly ScaleTransform cardScale = new ScaleTransform(0.96, 0.96);
         readonly TranslateTransform cardSlide = new TranslateTransform(0, 4);
         bool isHoverOpen;
 
         readonly Window bubbleWindow;
         readonly Border bubbleCard;
+        readonly Border bubbleAccentBar = new Border { Height = 3 };
+        readonly StackPanel bubbleTail = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+        readonly TextBlock bubbleTitleText = new TextBlock();
         readonly TextBlock bubbleHeaderText = new TextBlock();
         readonly TextBlock bubbleBodyText = new TextBlock();
         readonly Border bubbleProgressFill = new Border();
@@ -49,8 +55,11 @@ namespace AgyPet
         string lastMilestoneSignature = "";
         int lastAccountSwitchedEpoch;
 
+        public event Action LanguageChanged;
+
         // Skin-aware UI theme tokens (Classic = Antigravity mesh-glass, Dark = obsidian glass, Light = frosted alabaster)
         static readonly FontFamily UiFont = new FontFamily("Plus Jakarta Sans, Segoe UI Variable, Segoe UI");
+        static readonly FontFamily PixelMonoFont = new FontFamily("Cascadia Mono, Consolas, Lucida Console");
         sealed class UiTheme
         {
             public Brush PopoverBg, CardBg, PillHover, BorderSubtle, BorderStrong, InkPrimary, InkSecondary, InkMuted, Accent, ProgressFill, ActiveSlice;
@@ -248,6 +257,8 @@ namespace AgyPet
             };
 
             var cardRoot = new StackPanel();
+            hoverAccentBar.Margin = new Thickness(-12, -12, -12, 10);
+            cardRoot.Children.Add(hoverAccentBar);
             cardRoot.Children.Add(cardHeaderWrap);
             cardRoot.Children.Add(sessionScroll);
 
@@ -256,20 +267,27 @@ namespace AgyPet
             cardTransform.Children.Add(cardSlide);
 
             var initTheme = GetTheme(settings.Skin);
+            hoverAccentBar.Background = initTheme.ProgressFill;
             hoverCard = new Border
             {
                 Width = CardWidth,
                 Background = initTheme.CardBg,
                 BorderBrush = initTheme.BorderStrong,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(14),
+                BorderThickness = new Thickness(2),
+                CornerRadius = new CornerRadius(2),
                 Padding = new Thickness(12),
+                SnapsToDevicePixels = true,
+                Effect = new DropShadowEffect { BlurRadius = 0, ShadowDepth = 4, Direction = 315, Color = Colors.Black, Opacity = 0.42 },
                 Child = cardRoot,
                 Opacity = 0,
-                Margin = new Thickness(6),
+                Margin = new Thickness(6, 6, 8, 0),
                 RenderTransformOrigin = new Point(0.5, 0.9),
                 RenderTransform = cardTransform,
             };
+            RebuildPixelTail(hoverTail, initTheme.BorderStrong);
+            var hoverShell = new StackPanel();
+            hoverShell.Children.Add(hoverCard);
+            hoverShell.Children.Add(hoverTail);
 
             hoverWindow = new Window
             {
@@ -282,7 +300,7 @@ namespace AgyPet
                 ShowActivated = false,
                 ResizeMode = ResizeMode.NoResize,
                 SizeToContent = SizeToContent.WidthAndHeight,
-                Content = hoverCard,
+                Content = hoverShell,
             };
             hoverWindow.SourceInitialized += (s, e) =>
             {
@@ -294,6 +312,12 @@ namespace AgyPet
             };
             hoverWindow.SizeChanged += (s, e) => { if (isHoverOpen) UpdateHoverPopupPosition(); };
 
+            bubbleTitleText.FontSize = 10.5;
+            bubbleTitleText.FontWeight = FontWeights.Bold;
+            bubbleTitleText.FontFamily = PixelMonoFont;
+            bubbleTitleText.TextWrapping = TextWrapping.Wrap;
+            bubbleTitleText.Margin = new Thickness(0, 0, 0, 4);
+
             bubbleHeaderText.FontSize = 10.5;
             bubbleHeaderText.FontWeight = FontWeights.SemiBold;
             bubbleHeaderText.FontFamily = UiFont;
@@ -302,34 +326,45 @@ namespace AgyPet
             bubbleBodyText.FontSize = 11.3;
             bubbleBodyText.FontFamily = UiFont;
             bubbleBodyText.TextWrapping = TextWrapping.Wrap;
-            bubbleBodyText.Margin = new Thickness(0, 4, 0, 0);
+            bubbleBodyText.Margin = new Thickness(0, 5, 0, 0);
 
-            bubbleProgressFill.Height = 3.5;
-            bubbleProgressFill.CornerRadius = new CornerRadius(2);
+            bubbleProgressFill.Height = 4.0;
+            bubbleProgressFill.CornerRadius = new CornerRadius(0);
             bubbleProgressFill.HorizontalAlignment = HorizontalAlignment.Left;
-            bubbleProgressTrack.Height = 3.5;
-            bubbleProgressTrack.CornerRadius = new CornerRadius(2);
+            bubbleProgressTrack.Height = 4.0;
+            bubbleProgressTrack.CornerRadius = new CornerRadius(0);
             bubbleProgressTrack.Margin = new Thickness(0, 5, 0, 0);
             bubbleProgressTrack.Child = bubbleProgressFill;
 
+            bubbleAccentBar.Margin = new Thickness(-10, -8, -10, 7);
+            bubbleAccentBar.Background = initTheme.ProgressFill;
+
             var bubbleStack = new StackPanel();
+            bubbleStack.Children.Add(bubbleAccentBar);
+            bubbleStack.Children.Add(bubbleTitleText);
             bubbleStack.Children.Add(bubbleHeaderText);
             bubbleStack.Children.Add(bubbleProgressTrack);
             bubbleStack.Children.Add(bubbleBodyText);
 
             bubbleCard = new Border
             {
-                MaxWidth = 248,
+                MaxWidth = 258,
                 Background = initTheme.CardBg,
                 BorderBrush = initTheme.BorderStrong,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(2),
+                CornerRadius = new CornerRadius(2),
                 Padding = new Thickness(10, 8, 10, 8),
-                Margin = new Thickness(4),
+                SnapsToDevicePixels = true,
+                Effect = new DropShadowEffect { BlurRadius = 0, ShadowDepth = 4, Direction = 315, Color = Colors.Black, Opacity = 0.42 },
+                Margin = new Thickness(4, 4, 8, 0),
                 Child = bubbleStack,
                 Opacity = 0,
                 IsHitTestVisible = false,
             };
+            RebuildPixelTail(bubbleTail, initTheme.BorderStrong);
+            var bubbleShell = new StackPanel { IsHitTestVisible = false };
+            bubbleShell.Children.Add(bubbleCard);
+            bubbleShell.Children.Add(bubbleTail);
 
             bubbleWindow = new Window
             {
@@ -343,7 +378,7 @@ namespace AgyPet
                 IsHitTestVisible = false,
                 ResizeMode = ResizeMode.NoResize,
                 SizeToContent = SizeToContent.WidthAndHeight,
-                Content = bubbleCard,
+                Content = bubbleShell,
             };
             bubbleWindow.SourceInitialized += (s, e) =>
             {
@@ -719,6 +754,35 @@ namespace AgyPet
             settings.Save();
         }
 
+        static void RebuildPixelTail(StackPanel tail, Brush fill)
+        {
+            if (tail == null) return;
+            tail.Children.Clear();
+            double[] widths = { 14, 8, 4 };
+            foreach (double w in widths)
+            {
+                tail.Children.Add(new Rectangle
+                {
+                    Width = w,
+                    Height = 3,
+                    Fill = fill,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    SnapsToDevicePixels = true,
+                });
+            }
+        }
+
+        public void SetLanguage(string lang)
+        {
+            settings.Language = L.NormalizeLanguage(lang);
+            L.Apply(settings.Language);
+            settings.Save();
+            PopulateContextMenu();
+            lastHoverSignature = "";
+            SyncActivity();
+            if (LanguageChanged != null) LanguageChanged();
+        }
+
         public void OpenOnboardingWalkthrough()
         {
             OnboardingWindow.ShowOnce(this, settings);
@@ -773,13 +837,14 @@ namespace AgyPet
             {
                 milestoneKey = snap.SessionId + "|steps|" + snap.StepsDone + "/" + snap.StepsTotal + "|" + snap.LastCompletedStepTitle;
                 int leftSteps = Math.Max(0, snap.StepsTotal - snap.StepsDone);
-                header = snap.StepsDone + "/" + snap.StepsTotal + " steps · " + (snap.StepsDone >= snap.StepsTotal ? "All done!" : (snap.PercentLeft + "% left"));
+                string tail = snap.StepsDone >= snap.StepsTotal ? L.T("bubble.all_done") : L.F("bubble.pct_left", snap.PercentLeft);
+                header = L.F("bubble.steps_header", snap.StepsDone, snap.StepsTotal, tail);
                 string donePart = !string.IsNullOrEmpty(snap.LastCompletedStepTitle)
-                    ? ("Done: " + snap.LastCompletedStepTitle)
-                    : (snap.StepsDone + " of " + snap.StepsTotal + " done");
+                    ? L.F("bubble.done_prefix", snap.LastCompletedStepTitle)
+                    : L.F("bubble.done_of", snap.StepsDone, snap.StepsTotal);
                 string leftPart = leftSteps > 0
-                    ? (!string.IsNullOrEmpty(snap.CurrentStepTitle) ? ("Next: " + snap.CurrentStepTitle) : (leftSteps + (leftSteps == 1 ? " step left" : " steps left")))
-                    : "Checklist complete!";
+                    ? (!string.IsNullOrEmpty(snap.CurrentStepTitle) ? L.F("bubble.next_prefix", snap.CurrentStepTitle) : (leftSteps == 1 ? L.T("bubble.step_left_1") : L.F("bubble.step_left_n", leftSteps)))
+                    : L.T("bubble.checklist_complete");
                 body = donePart + "\n" + leftPart;
                 return true;
             }
@@ -787,9 +852,9 @@ namespace AgyPet
             if (snap.IsEstimatedProgress)
             {
                 milestoneKey = snap.SessionId + "|est|" + (snap.PercentDone / 20) + "|" + snap.LastCompletedStepTitle;
-                header = "~" + snap.PercentDone + "% done · ~" + snap.PercentLeft + "% left (estimated)";
+                header = L.F("status.progress.est", snap.PercentDone, snap.PercentLeft);
                 body = !string.IsNullOrEmpty(snap.LastCompletedStepTitle)
-                    ? ("Milestone: " + snap.LastCompletedStepTitle)
+                    ? L.F("bubble.milestone_prefix", snap.LastCompletedStepTitle)
                     : snap.ActionLabel;
                 return true;
             }
@@ -822,14 +887,30 @@ namespace AgyPet
             var theme = GetTheme(ResolveEffectiveSkin());
             bubbleCard.Background = theme.CardBg;
             bubbleCard.BorderBrush = theme.BorderStrong;
+            bubbleAccentBar.Background = theme.ProgressFill;
+            RebuildPixelTail(bubbleTail, theme.BorderStrong);
+
+            string chatTitle = (snap.SessionTitle ?? "").Trim();
+            if (!string.IsNullOrEmpty(chatTitle))
+            {
+                bubbleTitleText.Text = "▪ " + chatTitle;
+                bubbleTitleText.Foreground = theme.InkPrimary;
+                bubbleTitleText.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                bubbleTitleText.Text = "";
+                bubbleTitleText.Visibility = Visibility.Collapsed;
+            }
+
             bubbleHeaderText.Text = hdr;
             bubbleHeaderText.Foreground = theme.Accent;
             bubbleBodyText.Text = body;
             bubbleBodyText.Foreground = theme.InkPrimary;
             bubbleProgressTrack.Background = theme.PillHover;
-            bubbleProgressTrack.Width = 200;
+            bubbleProgressTrack.Width = 210;
             bubbleProgressFill.Background = theme.ProgressFill;
-            bubbleProgressFill.Width = Math.Max(4.0, 200.0 * (Math.Max(0, Math.Min(100, snap.PercentDone)) / 100.0));
+            bubbleProgressFill.Width = Math.Max(4.0, 210.0 * (Math.Max(0, Math.Min(100, snap.PercentDone)) / 100.0));
 
             isBubbleOpen = true;
             UpdateBubblePopupPosition();
@@ -1258,6 +1339,8 @@ namespace AgyPet
             var theme = GetTheme(effectiveSkin);
             hoverCard.Background = theme.CardBg;
             hoverCard.BorderBrush = theme.BorderStrong;
+            hoverAccentBar.Background = theme.ProgressFill;
+            RebuildPixelTail(hoverTail, theme.BorderStrong);
 
             string nowPlaying = (settings.Headphones && (tracker.IsMusicPlaying || (previewMode && previewMood == MascotMood.Listening)))
                 ? (!string.IsNullOrWhiteSpace(tracker.NowPlayingTrack) ? tracker.NowPlayingTrack : "Audio Playing")
@@ -1326,7 +1409,7 @@ namespace AgyPet
                 }
                 var countBadge = new TextBlock
                 {
-                    Text = actives.Count + " active sessions",
+                    Text = L.F("status.sessions", actives.Count),
                     Foreground = theme.InkPrimary,
                     FontSize = 11.5,
                     FontWeight = FontWeights.SemiBold,
@@ -1528,8 +1611,8 @@ namespace AgyPet
 
                 string stepInfo = snap.StepsTotal > 0 ? ("  ·  " + snap.StepsDone + "/" + snap.StepsTotal + " steps") : "";
                 string pctText = snap.IsEstimatedProgress
-                    ? ("~" + snap.PercentDone + "% done  ·  ~" + snap.PercentLeft + "% left  (estimated)")
-                    : (snap.PercentDone + "% done  ·  " + snap.PercentLeft + "% left" + stepInfo);
+                    ? L.F("status.progress.est", snap.PercentDone, snap.PercentLeft)
+                    : (L.F("status.progress.exact", snap.PercentDone, snap.PercentLeft) + stepInfo);
                 stack.Children.Add(new TextBlock
                 {
                     Text = pctText,
@@ -2335,26 +2418,26 @@ namespace AgyPet
             contextMenu.Items.Clear();
 
             string activeSkin = ResolveEffectiveSkin();
-            var skinMenu = new MenuItem { Header = "Skin" };
-            skinMenu.Items.Add(CheckItem("Classic (Official Antigravity Colors)", activeSkin == Mascot.ClassicSkin, () => ApplySkin(Mascot.ClassicSkin)));
-            skinMenu.Items.Add(CheckItem("Dark Remake (Monochrome)", activeSkin == Mascot.DarkSkin, () => ApplySkin(Mascot.DarkSkin)));
-            skinMenu.Items.Add(CheckItem("Light (Frost & Charcoal)", activeSkin == Mascot.LightSkin, () => ApplySkin(Mascot.LightSkin)));
-            skinMenu.Items.Add(CheckItem("Gemini (Sparkle Star)", activeSkin == Mascot.GeminiSkin, () => ApplySkin(Mascot.GeminiSkin)));
+            var skinMenu = new MenuItem { Header = L.T("menu.skin") };
+            skinMenu.Items.Add(CheckItem(L.T("menu.skin.classic"), activeSkin == Mascot.ClassicSkin, () => ApplySkin(Mascot.ClassicSkin)));
+            skinMenu.Items.Add(CheckItem(L.T("menu.skin.dark"), activeSkin == Mascot.DarkSkin, () => ApplySkin(Mascot.DarkSkin)));
+            skinMenu.Items.Add(CheckItem(L.T("menu.skin.light"), activeSkin == Mascot.LightSkin, () => ApplySkin(Mascot.LightSkin)));
+            skinMenu.Items.Add(CheckItem(L.T("menu.skin.gemini"), activeSkin == Mascot.GeminiSkin, () => ApplySkin(Mascot.GeminiSkin)));
             skinMenu.Items.Add(new Separator());
-            skinMenu.Items.Add(CheckItem("Auto-Switch to Gemini in Gemini App", settings.AutoGeminiSkin, () => SetAutoGeminiSkin(!settings.AutoGeminiSkin)));
+            skinMenu.Items.Add(CheckItem(L.T("menu.auto_gemini"), settings.AutoGeminiSkin, () => SetAutoGeminiSkin(!settings.AutoGeminiSkin)));
             contextMenu.Items.Add(skinMenu);
 
-            var transMenu = new MenuItem { Header = "Transition Animation" };
+            var transMenu = new MenuItem { Header = L.T("menu.transition") };
             foreach (var opt in PetSettings.TransitionOptions)
             {
                 string val = opt.Id;
-                transMenu.Items.Add(CheckItem(opt.Label, settings.TransitionStyle == val, () => SetTransitionStyle(val)));
+                transMenu.Items.Add(CheckItem(L.TransitionLabel(val), settings.TransitionStyle == val, () => SetTransitionStyle(val)));
             }
             contextMenu.Items.Add(transMenu);
 
-            contextMenu.Items.Add(CheckItem("Headphones (Music Notes)", settings.Headphones, () => SetHeadphones(!settings.Headphones)));
+            contextMenu.Items.Add(CheckItem(L.T("menu.headphones"), settings.Headphones, () => SetHeadphones(!settings.Headphones)));
 
-            var cornerMenu = new MenuItem { Header = "Location When Away / Minimized" };
+            var cornerMenu = new MenuItem { Header = L.T("menu.location") };
             bool insertedSep = false;
             foreach (var opt in PetSettings.AwayLocations)
             {
@@ -2364,59 +2447,67 @@ namespace AgyPet
                     insertedSep = true;
                 }
                 string value = opt.Id;
-                cornerMenu.Items.Add(CheckItem(opt.Label, !settings.HasCustomFreePos && settings.MinimizedCorner == value, () => SetMinimizedCorner(value)));
+                cornerMenu.Items.Add(CheckItem(L.AwayLocationLabel(value, false), !settings.HasCustomFreePos && settings.MinimizedCorner == value, () => SetMinimizedCorner(value)));
             }
             contextMenu.Items.Add(cornerMenu);
 
-            contextMenu.Items.Add(CheckItem("Pin Above Taskbar (Stay in Place)", settings.PinAboveTaskbar, () => SetPinAboveTaskbar(!settings.PinAboveTaskbar)));
-            contextMenu.Items.Add(CheckItem("Lock Position (Disable Dragging)", settings.LockPosition, () => SetLockPosition(!settings.LockPosition)));
+            contextMenu.Items.Add(CheckItem(L.T("menu.pin_taskbar"), settings.PinAboveTaskbar, () => SetPinAboveTaskbar(!settings.PinAboveTaskbar)));
+            contextMenu.Items.Add(CheckItem(L.T("menu.lock_pos"), settings.LockPosition, () => SetLockPosition(!settings.LockPosition)));
 
-            var cliMenu = new MenuItem { Header = "CLI Terminal Placement" };
+            var cliMenu = new MenuItem { Header = L.T("menu.cli_location") };
             foreach (var opt in PetSettings.CliLocations)
             {
                 string value = opt.Id;
-                cliMenu.Items.Add(CheckItem(opt.Label, settings.CliPlacement == value, () => SetCliPlacement(value)));
+                cliMenu.Items.Add(CheckItem(L.CliLocationLabel(value, false), settings.CliPlacement == value, () => SetCliPlacement(value)));
             }
             contextMenu.Items.Add(cliMenu);
 
-            var autoHideMenu = new MenuItem { Header = "Auto-Hide" };
-            autoHideMenu.Items.Add(CheckItem("Hide When Inactive (App & CLI Closed)", settings.HideWhenInactive, () => SetHideWhenInactive(!settings.HideWhenInactive)));
-            autoHideMenu.Items.Add(CheckItem("Hide When Minimized", settings.HideWhenMinimized, () => SetHideWhenMinimized(!settings.HideWhenMinimized)));
-            autoHideMenu.Items.Add(CheckItem("Hide When Other App Is Fullscreen", settings.HideInFullscreen, () => SetHideInFullscreen(!settings.HideInFullscreen)));
+            var autoHideMenu = new MenuItem { Header = L.T("menu.autohide") };
+            autoHideMenu.Items.Add(CheckItem(L.T("menu.autohide.inactive"), settings.HideWhenInactive, () => SetHideWhenInactive(!settings.HideWhenInactive)));
+            autoHideMenu.Items.Add(CheckItem(L.T("menu.autohide.minimized"), settings.HideWhenMinimized, () => SetHideWhenMinimized(!settings.HideWhenMinimized)));
+            autoHideMenu.Items.Add(CheckItem(L.T("menu.autohide.fullscreen"), settings.HideInFullscreen, () => SetHideInFullscreen(!settings.HideInFullscreen)));
             contextMenu.Items.Add(autoHideMenu);
 
-            var sizeMenu = new MenuItem { Header = "Size" };
+            var sizeMenu = new MenuItem { Header = L.T("menu.size") };
             sizeMenu.Items.Add(BuildSizeSliderItem(sizeMenu));
             sizeMenu.Items.Add(new Separator());
-            sizeMenu.Items.Add(ActionItem("Reset Default (100% · 4.2 px)", () => ApplyPixelSize(PetSettings.DefaultPixelSize, true)));
+            sizeMenu.Items.Add(ActionItem(L.T("menu.size.reset"), () => ApplyPixelSize(PetSettings.DefaultPixelSize, true)));
             contextMenu.Items.Add(sizeMenu);
 
-            var previewSub = new MenuItem { Header = "Preview Mood" };
-            previewSub.Items.Add(CheckItem("Live Mode (Auto-react to Antigravity)", !previewMode, () => SetPreviewMood(null)));
+            var previewSub = new MenuItem { Header = L.T("menu.preview") };
+            previewSub.Items.Add(CheckItem(L.T("menu.preview.live"), !previewMode, () => SetPreviewMood(null)));
             previewSub.Items.Add(new Separator());
             foreach (MascotMood m in Enum.GetValues(typeof(MascotMood)))
             {
                 var captured = m;
-                previewSub.Items.Add(CheckItem(captured.ToString(), previewMode && previewMood == captured, () => SetPreviewMood(captured)));
+                previewSub.Items.Add(CheckItem(L.MoodName(captured), previewMode && previewMood == captured, () => SetPreviewMood(captured)));
             }
             contextMenu.Items.Add(previewSub);
 
+            var langMenu = new MenuItem { Header = L.T("menu.language") };
+            foreach (var opt in L.LanguageOptions)
+            {
+                string code = opt.Id;
+                langMenu.Items.Add(CheckItem(L.LanguageOptionLabel(code), settings.Language == code, () => SetLanguage(code)));
+            }
+            contextMenu.Items.Add(langMenu);
+
             contextMenu.Items.Add(new Separator());
-            contextMenu.Items.Add(CheckItem("Show Hover Progress Card", settings.ShowHoverCard, () =>
+            contextMenu.Items.Add(CheckItem(L.T("menu.hover_card"), settings.ShowHoverCard, () =>
             {
                 settings.ShowHoverCard = !settings.ShowHoverCard;
                 settings.Save();
                 if (!settings.ShowHoverCard) CloseHoverWindow();
             }));
-            contextMenu.Items.Add(CheckItem("Show Progress Chat Bubble", settings.ShowProgressBubble, () => SetShowProgressBubble(!settings.ShowProgressBubble)));
-            contextMenu.Items.Add(CheckItem("Start with Windows", settings.StartWithWindows, () =>
+            contextMenu.Items.Add(CheckItem(L.T("menu.progress_bubble"), settings.ShowProgressBubble, () => SetShowProgressBubble(!settings.ShowProgressBubble)));
+            contextMenu.Items.Add(CheckItem(L.T("menu.startup.win"), settings.StartWithWindows, () =>
             {
                 settings.StartWithWindows = !settings.StartWithWindows;
                 settings.Save();
                 PetSettings.ApplyStartup(settings.StartWithWindows, Process.GetCurrentProcess().MainModule.FileName);
             }));
-            contextMenu.Items.Add(ActionItem(settings.PinAboveTaskbar ? "Reset Pinned Position" : "Snap Back Above Chatbox", ResetPosition));
-            contextMenu.Items.Add(CheckItem("Auto-Update from GitHub", settings.AutoUpdate, () =>
+            contextMenu.Items.Add(ActionItem(settings.PinAboveTaskbar ? L.T("menu.reset_pinned") : L.T("menu.snap_chatbox"), ResetPosition));
+            contextMenu.Items.Add(CheckItem(L.T("menu.autoupdate"), settings.AutoUpdate, () =>
             {
                 settings.AutoUpdate = !settings.AutoUpdate;
                 settings.Save();
@@ -2424,22 +2515,22 @@ namespace AgyPet
             if (updater != null)
             {
                 string updLabel = updater.UpdateReady
-                    ? "Install Update (" + updater.ReadyTag + ")"
-                    : "Check for Updates (" + updater.Status + ")";
+                    ? L.F("menu.install_update", updater.ReadyTag)
+                    : L.F("menu.check_updates.status", updater.Status);
                 contextMenu.Items.Add(ActionItem(updLabel, () => updater.CheckNow()));
             }
-            contextMenu.Items.Add(ActionItem("Setup Walkthrough...", OpenOnboardingWalkthrough));
-            contextMenu.Items.Add(ActionItem("Send Feedback (GitHub Issue)...", () => FeedbackWindow.ShowDialogOnce(ResolveEffectiveSkin(), settings.Size)));
+            contextMenu.Items.Add(ActionItem(L.T("menu.walkthrough"), OpenOnboardingWalkthrough));
+            contextMenu.Items.Add(ActionItem(L.T("menu.feedback"), () => FeedbackWindow.ShowDialogOnce(ResolveEffectiveSkin(), settings.Size)));
 
-            var creditsMenu = new MenuItem { Header = "Credits" };
-            creditsMenu.Items.Add(ActionItem("Made by Yassin Ragab (yassinr.me)", () => OpenUrl("https://yassinr.me")));
-            creditsMenu.Items.Add(ActionItem("GitHub: yvs1n/agypet", () => OpenUrl("https://github.com/yvs1n/agypet")));
-            creditsMenu.Items.Add(ActionItem("For Antigravity, built with Antigravity", () => OpenUrl("https://antigravity.google")));
+            var creditsMenu = new MenuItem { Header = L.T("menu.credits") };
+            creditsMenu.Items.Add(ActionItem(L.T("menu.credits.author"), () => OpenUrl("https://yassinr.me")));
+            creditsMenu.Items.Add(ActionItem(L.T("menu.credits.github"), () => OpenUrl("https://github.com/yvs1n/agypet")));
+            creditsMenu.Items.Add(ActionItem(L.T("menu.credits.agy"), () => OpenUrl("https://antigravity.google")));
             contextMenu.Items.Add(creditsMenu);
 
             contextMenu.Items.Add(new Separator());
-            contextMenu.Items.Add(ActionItem("Restart AgyPet", Program.RestartApplication));
-            contextMenu.Items.Add(ActionItem("Quit AgyPet", () => Application.Current.Shutdown()));
+            contextMenu.Items.Add(ActionItem(L.T("menu.restart"), Program.RestartApplication));
+            contextMenu.Items.Add(ActionItem(L.T("menu.quit"), () => Application.Current.Shutdown()));
         }
 
         public static void OpenUrl(string url)
@@ -2465,17 +2556,29 @@ namespace AgyPet
         static void ApplyWebsiteMenuTheme(ContextMenu menu, string skin = MascotCore.ClassicSkin)
         {
             var theme = GetTheme(skin);
+            var pixelShadow = new DropShadowEffect { BlurRadius = 0, ShadowDepth = 4, Direction = 315, Color = Colors.Black, Opacity = 0.42 };
+            pixelShadow.Freeze();
+
             var cmTpl = new ControlTemplate(typeof(ContextMenu));
             var cmBorder = new FrameworkElementFactory(typeof(Border));
             cmBorder.SetValue(Border.BackgroundProperty, theme.PopoverBg);
             cmBorder.SetValue(Border.BorderBrushProperty, theme.BorderStrong);
-            cmBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
-            cmBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(14));
-            cmBorder.SetValue(Border.PaddingProperty, new Thickness(5));
+            cmBorder.SetValue(Border.BorderThicknessProperty, new Thickness(2));
+            cmBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(2));
+            cmBorder.SetValue(Border.PaddingProperty, new Thickness(4, 0, 4, 4));
+            cmBorder.SetValue(Border.MarginProperty, new Thickness(0, 0, 5, 5));
             cmBorder.SetValue(Border.SnapsToDevicePixelsProperty, true);
+            cmBorder.SetValue(UIElement.EffectProperty, pixelShadow);
+            var cmStack = new FrameworkElementFactory(typeof(StackPanel));
+            var cmStripe = new FrameworkElementFactory(typeof(Border));
+            cmStripe.SetValue(FrameworkElement.HeightProperty, 3.0);
+            cmStripe.SetValue(Border.BackgroundProperty, theme.ProgressFill);
+            cmStripe.SetValue(FrameworkElement.MarginProperty, new Thickness(-4, 0, -4, 4));
             var cmItems = new FrameworkElementFactory(typeof(ItemsPresenter));
             cmItems.SetValue(KeyboardNavigation.DirectionalNavigationProperty, KeyboardNavigationMode.Cycle);
-            cmBorder.AppendChild(cmItems);
+            cmStack.AppendChild(cmStripe);
+            cmStack.AppendChild(cmItems);
+            cmBorder.AppendChild(cmStack);
             cmTpl.VisualTree = cmBorder;
 
             var cmStyle = new Style(typeof(ContextMenu));
@@ -2490,7 +2593,7 @@ namespace AgyPet
             var root = new FrameworkElementFactory(typeof(Grid));
 
             var pill = new FrameworkElementFactory(typeof(Border), "RowBg");
-            pill.SetValue(Border.CornerRadiusProperty, new CornerRadius(9));
+            pill.SetValue(Border.CornerRadiusProperty, new CornerRadius(2));
             pill.SetValue(Border.PaddingProperty, new Thickness(9, 5.5, 10, 5.5));
             pill.SetValue(Border.MarginProperty, new Thickness(0, 0.5, 0, 0.5));
             pill.SetValue(Border.BackgroundProperty, Brushes.Transparent);
@@ -2555,10 +2658,12 @@ namespace AgyPet
             var subBorder = new FrameworkElementFactory(typeof(Border));
             subBorder.SetValue(Border.BackgroundProperty, theme.PopoverBg);
             subBorder.SetValue(Border.BorderBrushProperty, theme.BorderStrong);
-            subBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
-            subBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(14));
-            subBorder.SetValue(Border.PaddingProperty, new Thickness(5));
+            subBorder.SetValue(Border.BorderThicknessProperty, new Thickness(2));
+            subBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(2));
+            subBorder.SetValue(Border.PaddingProperty, new Thickness(4));
+            subBorder.SetValue(Border.MarginProperty, new Thickness(0, 0, 5, 5));
             subBorder.SetValue(Border.SnapsToDevicePixelsProperty, true);
+            subBorder.SetValue(UIElement.EffectProperty, pixelShadow);
 
             var subScroll = new FrameworkElementFactory(typeof(ScrollViewer));
             subScroll.SetValue(FrameworkElement.MaxHeightProperty, 420.0);

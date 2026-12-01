@@ -26,10 +26,11 @@ namespace AgyPet
         ToolStripMenuItem hideMinimizedItem;
         ToolStripMenuItem hideFullscreenItem;
         ToolStripMenuItem progressBubbleItem;
+        ToolStripMenuItem languageMenu;
         TrackBar traySizeTrack;
         Label traySizeLabel;
         Panel traySizePanel;
-        readonly ContextMenuStrip menu;
+        ContextMenuStrip menu;
 
         public TrayMenu(PetWindow window, PetSettings settings, Updater updater)
         {
@@ -39,31 +40,51 @@ namespace AgyPet
 
             menu = BuildMenu();
             ApplyTrayTheme();
-            menu.Opening += (s, e) => window.Dispatcher.BeginInvoke(new Action(() =>
-            {
-                window.SetExternalMenuOpen(true);
-                RefreshUpdateLabel();
-                RefreshCornerChecks();
-            }));
-            menu.Closed += (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetExternalMenuOpen(false)));
+            HookMenuEvents(menu);
 
             icon = new NotifyIcon
             {
-                Text = "AgyPet — Antigravity Companion",
+                Text = L.T("app.tooltip"),
                 Icon = CreateTrayIcon(),
                 Visible = true,
                 ContextMenuStrip = menu,
             };
             icon.DoubleClick += (s, e) => window.Dispatcher.BeginInvoke(new Action(window.ResetPosition));
             if (updater != null) updater.Changed += () => window.Dispatcher.BeginInvoke(new Action(RefreshUpdateLabel));
+            window.LanguageChanged += () => window.Dispatcher.BeginInvoke(new Action(RebuildForLanguage));
+        }
+
+        void HookMenuEvents(ContextMenuStrip target)
+        {
+            target.Opening += (s, e) => window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                window.SetExternalMenuOpen(true);
+                RefreshUpdateLabel();
+                RefreshCornerChecks();
+            }));
+            target.Closed += (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetExternalMenuOpen(false)));
+        }
+
+        void RebuildForLanguage()
+        {
+            var old = menu;
+            menu = BuildMenu();
+            ApplyTrayTheme();
+            HookMenuEvents(menu);
+            if (icon != null)
+            {
+                icon.Text = L.T("app.tooltip");
+                icon.ContextMenuStrip = menu;
+            }
+            if (old != null) old.Dispose();
         }
 
         void RefreshUpdateLabel()
         {
             if (updateItem == null || updater == null) return;
             updateItem.Text = updater.UpdateReady
-                ? "Install Update (" + updater.ReadyTag + ")"
-                : "Check for Updates (" + updater.Status + ")";
+                ? L.F("menu.install_update", updater.ReadyTag)
+                : L.F("menu.check_updates.status", updater.Status);
         }
 
         void RefreshCornerChecks()
@@ -124,7 +145,16 @@ namespace AgyPet
                 if (traySizeTrack.Value != val) traySizeTrack.Value = val;
             }
             if (traySizeLabel != null)
-                traySizeLabel.Text = "Size: " + PetSettings.FormatSizeLabel(settings.PixelSize);
+                traySizeLabel.Text = L.F("menu.size.prefix", PetSettings.FormatSizeLabel(settings.PixelSize));
+            if (languageMenu != null)
+            {
+                foreach (ToolStripItem item in languageMenu.DropDownItems)
+                {
+                    var mi = item as ToolStripMenuItem;
+                    if (mi != null && mi.Tag is string)
+                        mi.Checked = settings.Language == (string)mi.Tag;
+                }
+            }
         }
 
         void ApplyTrayTheme()
@@ -208,31 +238,31 @@ namespace AgyPet
         ContextMenuStrip BuildMenu()
         {
             var menu = new ContextMenuStrip();
-            skinClassicItem = new ToolStripMenuItem("Skin: Classic (Official Colors)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.ClassicSkin))));
-            skinDarkItem = new ToolStripMenuItem("Skin: Dark Remake (Monochrome)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.DarkSkin))));
-            skinLightItem = new ToolStripMenuItem("Skin: Light (Frost & Charcoal)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.LightSkin))));
-            skinGeminiItem = new ToolStripMenuItem("Skin: Gemini (Sparkle Star)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.GeminiSkin))));
+            skinClassicItem = new ToolStripMenuItem(L.T("menu.skin.classic.tray"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.ClassicSkin))));
+            skinDarkItem = new ToolStripMenuItem(L.T("menu.skin.dark.tray"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.DarkSkin))));
+            skinLightItem = new ToolStripMenuItem(L.T("menu.skin.light.tray"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.LightSkin))));
+            skinGeminiItem = new ToolStripMenuItem(L.T("menu.skin.gemini.tray"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplySkin(Mascot.GeminiSkin))));
             menu.Items.Add(skinClassicItem);
             menu.Items.Add(skinDarkItem);
             menu.Items.Add(skinLightItem);
             menu.Items.Add(skinGeminiItem);
-            autoGeminiSkinItem = new ToolStripMenuItem("Auto-Switch to Gemini in Gemini App", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetAutoGeminiSkin(!settings.AutoGeminiSkin))));
+            autoGeminiSkinItem = new ToolStripMenuItem(L.T("menu.auto_gemini"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetAutoGeminiSkin(!settings.AutoGeminiSkin))));
             menu.Items.Add(autoGeminiSkinItem);
-            headphonesItem = new ToolStripMenuItem("Headphones (Music Notes)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHeadphones(!settings.Headphones))));
+            headphonesItem = new ToolStripMenuItem(L.T("menu.headphones"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHeadphones(!settings.Headphones))));
             menu.Items.Add(headphonesItem);
 
-            transitionMenu = new ToolStripMenuItem("Transition Animation");
+            transitionMenu = new ToolStripMenuItem(L.T("menu.transition"));
             foreach (var opt in PetSettings.TransitionOptions)
             {
                 string value = opt.Id;
-                var mi = new ToolStripMenuItem(opt.Label, null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetTransitionStyle(value))))
+                var mi = new ToolStripMenuItem(L.TransitionLabel(value), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetTransitionStyle(value))))
                 {
                     Tag = value
                 };
                 transitionMenu.DropDownItems.Add(mi);
             }
             menu.Items.Add(transitionMenu);
-            locationMenu = new ToolStripMenuItem("Location When Away / Minimized");
+            locationMenu = new ToolStripMenuItem(L.T("menu.location"));
             bool addedSep = false;
             foreach (var opt in PetSettings.AwayLocations)
             {
@@ -242,7 +272,7 @@ namespace AgyPet
                     addedSep = true;
                 }
                 string value = opt.Id;
-                var mi = new ToolStripMenuItem(opt.Label, null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetMinimizedCorner(value))))
+                var mi = new ToolStripMenuItem(L.AwayLocationLabel(value, false), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetMinimizedCorner(value))))
                 {
                     Tag = value
                 };
@@ -250,16 +280,16 @@ namespace AgyPet
             }
             menu.Items.Add(locationMenu);
 
-            pinAboveTaskbarItem = new ToolStripMenuItem("Pin Above Taskbar (Stay in Place)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetPinAboveTaskbar(!settings.PinAboveTaskbar))));
-            lockPositionItem = new ToolStripMenuItem("Lock Position (Disable Dragging)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetLockPosition(!settings.LockPosition))));
+            pinAboveTaskbarItem = new ToolStripMenuItem(L.T("menu.pin_taskbar"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetPinAboveTaskbar(!settings.PinAboveTaskbar))));
+            lockPositionItem = new ToolStripMenuItem(L.T("menu.lock_pos"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetLockPosition(!settings.LockPosition))));
             menu.Items.Add(pinAboveTaskbarItem);
             menu.Items.Add(lockPositionItem);
 
-            cliLocationMenu = new ToolStripMenuItem("CLI Terminal Placement");
+            cliLocationMenu = new ToolStripMenuItem(L.T("menu.cli_location"));
             foreach (var opt in PetSettings.CliLocations)
             {
                 string value = opt.Id;
-                var mi = new ToolStripMenuItem(opt.Label, null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetCliPlacement(value))))
+                var mi = new ToolStripMenuItem(L.CliLocationLabel(value, false), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetCliPlacement(value))))
                 {
                     Tag = value
                 };
@@ -267,18 +297,18 @@ namespace AgyPet
             }
             menu.Items.Add(cliLocationMenu);
 
-            var autoHideMenu = new ToolStripMenuItem("Auto-Hide");
-            hideInactiveItem = new ToolStripMenuItem("Hide When Inactive (App & CLI Closed)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHideWhenInactive(!settings.HideWhenInactive))));
-            hideMinimizedItem = new ToolStripMenuItem("Hide When Minimized", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHideWhenMinimized(!settings.HideWhenMinimized))));
-            hideFullscreenItem = new ToolStripMenuItem("Hide When Other App Is Fullscreen", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHideInFullscreen(!settings.HideInFullscreen))));
+            var autoHideMenu = new ToolStripMenuItem(L.T("menu.autohide"));
+            hideInactiveItem = new ToolStripMenuItem(L.T("menu.autohide.inactive"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHideWhenInactive(!settings.HideWhenInactive))));
+            hideMinimizedItem = new ToolStripMenuItem(L.T("menu.autohide.minimized"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHideWhenMinimized(!settings.HideWhenMinimized))));
+            hideFullscreenItem = new ToolStripMenuItem(L.T("menu.autohide.fullscreen"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHideInFullscreen(!settings.HideInFullscreen))));
             autoHideMenu.DropDownItems.AddRange(new ToolStripItem[] { hideInactiveItem, hideMinimizedItem, hideFullscreenItem });
             menu.Items.Add(autoHideMenu);
 
-            var sizeMenu = new ToolStripMenuItem("Size");
+            var sizeMenu = new ToolStripMenuItem(L.T("menu.size"));
             traySizePanel = new Panel { Width = 185, Height = 56, Padding = new Padding(8, 6, 8, 4) };
             traySizeLabel = new Label
             {
-                Text = "Size: " + PetSettings.FormatSizeLabel(settings.PixelSize),
+                Text = L.F("menu.size.prefix", PetSettings.FormatSizeLabel(settings.PixelSize)),
                 AutoSize = false,
                 Dock = DockStyle.Top,
                 Height = 18,
@@ -298,7 +328,7 @@ namespace AgyPet
             traySizeTrack.Scroll += (s, e) =>
             {
                 double next = traySizeTrack.Value / 10.0;
-                traySizeLabel.Text = "Size: " + PetSettings.FormatSizeLabel(next);
+                traySizeLabel.Text = L.F("menu.size.prefix", PetSettings.FormatSizeLabel(next));
                 window.Dispatcher.BeginInvoke(new Action(() => window.ApplyPixelSize(next, false)));
             };
             traySizeTrack.MouseUp += (s, e) =>
@@ -309,24 +339,38 @@ namespace AgyPet
             traySizePanel.Controls.Add(traySizeTrack);
             traySizePanel.Controls.Add(traySizeLabel);
             sizeMenu.DropDownItems.Add(new ToolStripControlHost(traySizePanel));
-            sizeMenu.DropDownItems.Add("Reset Default (100% · 4.2 px)", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplyPixelSize(PetSettings.DefaultPixelSize, true))));
+            sizeMenu.DropDownItems.Add(L.T("menu.size.reset"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.ApplyPixelSize(PetSettings.DefaultPixelSize, true))));
             menu.Items.Add(sizeMenu);
-            progressBubbleItem = new ToolStripMenuItem("Show Progress Chat Bubble", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetShowProgressBubble(!settings.ShowProgressBubble))));
+
+            languageMenu = new ToolStripMenuItem(L.T("menu.language"));
+            foreach (var opt in L.LanguageOptions)
+            {
+                string code = opt.Id;
+                var mi = new ToolStripMenuItem(L.LanguageOptionLabel(code), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetLanguage(code))))
+                {
+                    Tag = code,
+                    Checked = settings.Language == code
+                };
+                languageMenu.DropDownItems.Add(mi);
+            }
+            menu.Items.Add(languageMenu);
+
+            progressBubbleItem = new ToolStripMenuItem(L.T("menu.progress_bubble"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetShowProgressBubble(!settings.ShowProgressBubble))));
             menu.Items.Add(progressBubbleItem);
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Reset Position", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(window.ResetPosition)));
-            updateItem = new ToolStripMenuItem("Check for Updates", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => { if (updater != null) updater.CheckNow(); })));
+            menu.Items.Add(L.T("menu.reset_pos"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(window.ResetPosition)));
+            updateItem = new ToolStripMenuItem(L.T("menu.check_updates"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => { if (updater != null) updater.CheckNow(); })));
             RefreshUpdateLabel();
             menu.Items.Add(updateItem);
-            menu.Items.Add("Send Feedback (GitHub Issue)...", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => FeedbackWindow.ShowDialogOnce(settings.Skin, settings.Size))));
+            menu.Items.Add(L.T("menu.feedback"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => FeedbackWindow.ShowDialogOnce(settings.Skin, settings.Size))));
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Made by Yassin Ragab (yassinr.me)", null, (s, e) => PetWindow.OpenUrl("https://yassinr.me"));
-            menu.Items.Add("GitHub: yvs1n/agypet", null, (s, e) => PetWindow.OpenUrl("https://github.com/yvs1n/agypet"));
-            menu.Items.Add("For Antigravity, built with Antigravity", null, (s, e) => PetWindow.OpenUrl("https://antigravity.google"));
-            menu.Items.Add("Setup Walkthrough...", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(window.OpenOnboardingWalkthrough)));
+            menu.Items.Add(L.T("menu.credits.author"), null, (s, e) => PetWindow.OpenUrl("https://yassinr.me"));
+            menu.Items.Add(L.T("menu.credits.github"), null, (s, e) => PetWindow.OpenUrl("https://github.com/yvs1n/agypet"));
+            menu.Items.Add(L.T("menu.credits.agy"), null, (s, e) => PetWindow.OpenUrl("https://antigravity.google"));
+            menu.Items.Add(L.T("menu.walkthrough"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(window.OpenOnboardingWalkthrough)));
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Restart AgyPet", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(Program.RestartApplication)));
-            menu.Items.Add("Quit AgyPet", null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => System.Windows.Application.Current.Shutdown())));
+            menu.Items.Add(L.T("menu.restart"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(Program.RestartApplication)));
+            menu.Items.Add(L.T("menu.quit"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => System.Windows.Application.Current.Shutdown())));
             return menu;
         }
 

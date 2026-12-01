@@ -174,10 +174,13 @@ namespace AgyPet
         void RenderStep()
         {
             bodyPanel.Children.Clear();
-            stepBadge.Text = string.Format("STEP {0} OF {1} · AGYPET SETUP", stepIndex + 1, TotalSteps);
+            Title = L.T("ob.window_title");
+            stepBadge.Text = L.F("ob.step_badge", stepIndex + 1, TotalSteps);
+            backBtn.Content = L.T("ob.back");
+            skipBtn.Content = L.T("ob.skip");
             backBtn.IsVisible = stepIndex > 0;
             skipBtn.IsVisible = stepIndex < TotalSteps - 1;
-            nextBtn.Content = stepIndex == TotalSteps - 1 ? "Start Using AgyPet" : "Next →";
+            nextBtn.Content = stepIndex == TotalSteps - 1 ? L.T("ob.finish") : L.T("ob.next");
 
             previewCard.IsVisible = stepIndex == 0 || stepIndex == 3;
             previewMascot.SetSkin(settings.Skin);
@@ -191,18 +194,42 @@ namespace AgyPet
 
         void RenderAppearanceStep()
         {
-            titleText.Text = "Meet your Antigravity companion";
-            subtitleText.Text = "Pick a pixel art skin and mascot size — you can preview it live right above.";
+            titleText.Text = L.T("ob.step0.title");
+            subtitleText.Text = L.T("ob.step0.sub");
 
-            bodyPanel.Children.Add(SectionLabel("Mascot Skin"));
-            var skinGrid = new StackPanel { Margin = new Thickness(0, 4, 0, 12), Spacing = 6 };
-            AddSkinOption(skinGrid, MascotCore.ClassicSkin, "Classic Official", "Vibrant Antigravity four-color gradient arch");
-            AddSkinOption(skinGrid, MascotCore.DarkSkin, "Dark Remake", "Sleek obsidian & graphite monochrome arch");
-            AddSkinOption(skinGrid, MascotCore.LightSkin, "Light Frost", "Crisp frosted silver-white arch with dark eyes");
-            AddSkinOption(skinGrid, MascotCore.GeminiSkin, "Gemini Sparkle", "Google Gemini 4-point pixel sparkle star");
+            bodyPanel.Children.Add(SectionLabel(L.T("ob.section.language")));
+            var langCombo = new ComboBox { Margin = new Thickness(0, 4, 0, 10), HorizontalAlignment = HorizontalAlignment.Stretch };
+            int langIdx = 0;
+            for (int i = 0; i < L.LanguageOptions.Length; i++)
+            {
+                langCombo.Items.Add(L.LanguageOptionLabel(L.LanguageOptions[i].Id));
+                if (L.LanguageOptions[i].Id == settings.Language) langIdx = i;
+            }
+            langCombo.SelectedIndex = langIdx;
+            langCombo.SelectionChanged += (s, e) =>
+            {
+                int idx = langCombo.SelectedIndex;
+                if (idx >= 0 && idx < L.LanguageOptions.Length)
+                {
+                    string nextLang = L.LanguageOptions[idx].Id;
+                    if (nextLang != settings.Language)
+                    {
+                        ownerPet.SetLanguage(nextLang);
+                        RenderStep();
+                    }
+                }
+            };
+            bodyPanel.Children.Add(langCombo);
+
+            bodyPanel.Children.Add(SectionLabel(L.T("ob.section.skin")));
+            var skinGrid = new StackPanel { Margin = new Thickness(0, 4, 0, 10), Spacing = 6 };
+            AddSkinOption(skinGrid, MascotCore.ClassicSkin, L.T("ob.skin.classic.name"), L.T("ob.skin.classic.desc"));
+            AddSkinOption(skinGrid, MascotCore.DarkSkin, L.T("ob.skin.dark.name"), L.T("ob.skin.dark.desc"));
+            AddSkinOption(skinGrid, MascotCore.LightSkin, L.T("ob.skin.light.name"), L.T("ob.skin.light.desc"));
+            AddSkinOption(skinGrid, MascotCore.GeminiSkin, L.T("ob.skin.gemini.name"), L.T("ob.skin.gemini.desc"));
             bodyPanel.Children.Add(skinGrid);
 
-            var sizeLabel = SectionLabel("Mascot Size · " + PetSettings.FormatSizeLabel(settings.PixelSize));
+            var sizeLabel = SectionLabel(L.F("ob.section.size", PetSettings.FormatSizeLabel(settings.PixelSize)));
             bodyPanel.Children.Add(sizeLabel);
             var slider = new Slider
             {
@@ -218,7 +245,7 @@ namespace AgyPet
                 if (e.Property == Slider.ValueProperty)
                 {
                     double val = PetSettings.ClampPixelSize(slider.Value);
-                    sizeLabel.Text = "Mascot Size · " + PetSettings.FormatSizeLabel(val);
+                    sizeLabel.Text = L.F("ob.section.size", PetSettings.FormatSizeLabel(val));
                     ownerPet.ApplyPixelSize(val, true);
                 }
             };
@@ -265,15 +292,15 @@ namespace AgyPet
 
         void RenderPlacementStep()
         {
-            titleText.Text = "Choose where Agy rests";
-            subtitleText.Text = "Agy perches above your Antigravity chatbox while active, and glides to your chosen spot when away.";
+            titleText.Text = L.T("ob.step1.title");
+            subtitleText.Text = L.T("ob.step1.sub");
 
-            bodyPanel.Children.Add(SectionLabel("Location When Away / Minimized"));
+            bodyPanel.Children.Add(SectionLabel(L.T("ob.section.away")));
             var awayCombo = new ComboBox { Margin = new Thickness(0, 6, 0, 12), HorizontalAlignment = HorizontalAlignment.Stretch };
             int awayIdx = 0;
             for (int i = 0; i < PetSettings.AwayLocations.Length; i++)
             {
-                awayCombo.Items.Add(PlatformLabel(PetSettings.AwayLocations[i].Label));
+                awayCombo.Items.Add(L.AwayLocationLabel(PetSettings.AwayLocations[i].Id, OperatingSystem.IsMacOS()));
                 if (PetSettings.AwayLocations[i].Id == settings.MinimizedCorner) awayIdx = i;
             }
             awayCombo.SelectedIndex = awayIdx;
@@ -285,12 +312,12 @@ namespace AgyPet
             };
             bodyPanel.Children.Add(awayCombo);
 
-            bodyPanel.Children.Add(SectionLabel("CLI Terminal Placement (agy CLI)"));
+            bodyPanel.Children.Add(SectionLabel(L.T("ob.section.cli")));
             var cliCombo = new ComboBox { Margin = new Thickness(0, 6, 0, 12), HorizontalAlignment = HorizontalAlignment.Stretch };
             int cliIdx = 0;
             for (int i = 0; i < PetSettings.CliLocations.Length; i++)
             {
-                cliCombo.Items.Add(PlatformLabel(PetSettings.CliLocations[i].Label));
+                cliCombo.Items.Add(L.CliLocationLabel(PetSettings.CliLocations[i].Id, OperatingSystem.IsMacOS()));
                 if (PetSettings.CliLocations[i].Id == settings.CliPlacement) cliIdx = i;
             }
             cliCombo.SelectedIndex = cliIdx;
@@ -302,12 +329,12 @@ namespace AgyPet
             };
             bodyPanel.Children.Add(cliCombo);
 
-            bodyPanel.Children.Add(SectionLabel("Placement Transition Animation"));
+            bodyPanel.Children.Add(SectionLabel(L.T("ob.section.trans")));
             var transCombo = new ComboBox { Margin = new Thickness(0, 6, 0, 12), HorizontalAlignment = HorizontalAlignment.Stretch };
             int transIdx = 0;
             for (int i = 0; i < PetSettings.TransitionOptions.Length; i++)
             {
-                transCombo.Items.Add(PetSettings.TransitionOptions[i].Label);
+                transCombo.Items.Add(L.TransitionLabel(PetSettings.TransitionOptions[i].Id));
                 if (PetSettings.TransitionOptions[i].Id == settings.TransitionStyle) transIdx = i;
             }
             transCombo.SelectedIndex = transIdx;
@@ -319,29 +346,29 @@ namespace AgyPet
             };
             bodyPanel.Children.Add(transCombo);
 
-            bodyPanel.Children.Add(ToggleRow(PlatformLabel("Pin Above Taskbar"), "Keep Agy resting right above your " + (OperatingSystem.IsMacOS() ? "Dock" : "taskbar"), settings.PinAboveTaskbar, v => ownerPet.SetPinAboveTaskbar(v)));
-            bodyPanel.Children.Add(ToggleRow("Lock Position", "Prevent accidental dragging of the mascot", settings.LockPosition, v => ownerPet.SetLockPosition(v)));
+            bodyPanel.Children.Add(ToggleRow(PlatformLabel(L.T("ob.toggle.pin.title")), PlatformLabel(L.T("ob.toggle.pin.desc")), settings.PinAboveTaskbar, v => ownerPet.SetPinAboveTaskbar(v)));
+            bodyPanel.Children.Add(ToggleRow(L.T("ob.toggle.lock.title"), L.T("ob.toggle.lock.desc"), settings.LockPosition, v => ownerPet.SetLockPosition(v)));
         }
 
         void RenderBehaviorStep()
         {
-            titleText.Text = "Customize reactions & behavior";
-            subtitleText.Text = "Tailor notifications, audio reactions, visibility, and startup preferences to match your workflow.";
+            titleText.Text = L.T("ob.step2.title");
+            subtitleText.Text = L.T("ob.step2.sub");
 
-            bodyPanel.Children.Add(ToggleRow("Show Hover Status Card", "Display live task progress & model info when hovering Agy", settings.ShowHoverCard, v => ownerPet.SetShowHoverCard(v)));
-            bodyPanel.Children.Add(ToggleRow("Show Progress Chat Bubble (When Away)", "Pop up brief milestone bubbles when Antigravity finishes steps in the background", settings.ShowProgressBubble, v => ownerPet.SetShowProgressBubble(v)));
-            bodyPanel.Children.Add(ToggleRow("Headphones (Music Notes)", "Put headphones on Agy and float music notes when audio plays", settings.Headphones, v => ownerPet.SetHeadphones(v)));
-            bodyPanel.Children.Add(ToggleRow("Hide in Fullscreen Apps", "Automatically step aside during fullscreen videos or games", settings.HideInFullscreen, v => ownerPet.SetHideInFullscreen(v)));
-            bodyPanel.Children.Add(ToggleRow("Hide When Antigravity Is Inactive", "Only appear while Antigravity is running", settings.HideWhenInactive, v => ownerPet.SetHideWhenInactive(v)));
-            bodyPanel.Children.Add(ToggleRow("Auto-Switch to Gemini Skin in Gemini App", "Automatically wear the Gemini Sparkle skin when perched on the Gemini desktop app", settings.AutoGeminiSkin, v => ownerPet.SetAutoGeminiSkin(v)));
-            bodyPanel.Children.Add(ToggleRow("Start at Login", "Launch AgyPet automatically when you sign in", settings.StartWithWindows, v => ownerPet.SetStartWithWindows(v)));
-            bodyPanel.Children.Add(ToggleRow("Auto-Update", "Download and apply AgyPet updates automatically", settings.AutoUpdate, v => ownerPet.SetAutoUpdate(v)));
+            bodyPanel.Children.Add(ToggleRow(L.T("ob.toggle.hover.title"), L.T("ob.toggle.hover.desc"), settings.ShowHoverCard, v => ownerPet.SetShowHoverCard(v)));
+            bodyPanel.Children.Add(ToggleRow(L.T("ob.toggle.bubble.title"), L.T("ob.toggle.bubble.desc"), settings.ShowProgressBubble, v => ownerPet.SetShowProgressBubble(v)));
+            bodyPanel.Children.Add(ToggleRow(L.T("ob.toggle.headphones.title"), L.T("ob.toggle.headphones.desc"), settings.Headphones, v => ownerPet.SetHeadphones(v)));
+            bodyPanel.Children.Add(ToggleRow(L.T("ob.toggle.fullscreen.title"), L.T("ob.toggle.fullscreen.desc"), settings.HideInFullscreen, v => ownerPet.SetHideInFullscreen(v)));
+            bodyPanel.Children.Add(ToggleRow(L.T("ob.toggle.inactive.title"), L.T("ob.toggle.inactive.desc"), settings.HideWhenInactive, v => ownerPet.SetHideWhenInactive(v)));
+            bodyPanel.Children.Add(ToggleRow(L.T("ob.toggle.autogemini.title"), L.T("ob.toggle.autogemini.desc"), settings.AutoGeminiSkin, v => ownerPet.SetAutoGeminiSkin(v)));
+            bodyPanel.Children.Add(ToggleRow(L.T("ob.toggle.startup.login.title"), L.T("ob.toggle.startup.desc"), settings.StartWithWindows, v => ownerPet.SetStartWithWindows(v)));
+            bodyPanel.Children.Add(ToggleRow(L.T("ob.toggle.autoupdate.title"), L.T("ob.toggle.autoupdate.desc"), settings.AutoUpdate, v => ownerPet.SetAutoUpdate(v)));
         }
 
         void RenderFinishStep()
         {
-            titleText.Text = "You're all set!";
-            subtitleText.Text = "Agy is ready to perch above your Antigravity chats and react in real time.";
+            titleText.Text = L.T("ob.step3.title");
+            subtitleText.Text = L.T("ob.step3.sub");
 
             var tipCard = new Border
             {
@@ -354,7 +381,7 @@ namespace AgyPet
             var tipStack = new StackPanel();
             tipStack.Children.Add(new TextBlock
             {
-                Text = "How to change settings anytime",
+                Text = L.T("ob.tip.title"),
                 Foreground = PetTheme.FrozenRgb(0x93, 0xC5, 0xFD),
                 FontSize = 12.5,
                 FontWeight = FontWeight.SemiBold,
@@ -362,7 +389,7 @@ namespace AgyPet
             });
             tipStack.Children.Add(new TextBlock
             {
-                Text = "• On macOS: Click the monochrome AgyPet icon in your top Menu Bar to configure skins, placement, and toggles.\n• On Windows & Linux: Right-click the mascot (or system tray icon) anytime to open all settings.",
+                Text = L.T("ob.tip.body"),
                 Foreground = PetTheme.FrozenRgb(0xE2, 0xE8, 0xF0),
                 FontSize = 11.8,
                 FontFamily = PetTheme.UiFont,

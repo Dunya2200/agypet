@@ -1390,6 +1390,18 @@ namespace AgyPet
             public DateTime Updated;
         }
 
+        const string RecentSessionsFilteredSql =
+            "SELECT conversation_id, title, status, not_fully_idle, last_modified_time " +
+            "FROM conversation_summaries WHERE killed = 0 " +
+            "AND (parent_conversation_id IS NULL OR parent_conversation_id = '') " +
+            "AND (nesting_depth IS NULL OR nesting_depth = 0) " +
+            "AND (agent_name IS NULL OR agent_name = '') " +
+            "ORDER BY last_modified_time DESC LIMIT 40;";
+
+        const string RecentSessionsFallbackSql =
+            "SELECT conversation_id, title, status, not_fully_idle, last_modified_time " +
+            "FROM conversation_summaries WHERE killed = 0 ORDER BY last_modified_time DESC LIMIT 40;";
+
         static List<SessionRow> QueryRecentSessions(string source, string dbPath, string brainRoot)
         {
             var list = new List<SessionRow>();
@@ -1399,11 +1411,17 @@ namespace AgyPet
                 using (var conn = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=" + dbPath + ";Mode=ReadOnly"))
                 {
                     conn.Open();
+                    Microsoft.Data.Sqlite.SqliteDataReader reader = null;
                     using (var cmd = conn.CreateCommand())
                     {
-                        cmd.CommandText = "SELECT conversation_id, title, status, not_fully_idle, last_modified_time " +
-                                          "FROM conversation_summaries WHERE killed = 0 ORDER BY last_modified_time DESC LIMIT 40;";
-                        using (var reader = cmd.ExecuteReader())
+                        cmd.CommandText = RecentSessionsFilteredSql;
+                        try { reader = cmd.ExecuteReader(); }
+                        catch
+                        {
+                            cmd.CommandText = RecentSessionsFallbackSql;
+                            reader = cmd.ExecuteReader();
+                        }
+                        using (reader)
                         {
                             while (reader.Read())
                             {
@@ -1446,12 +1464,14 @@ namespace AgyPet
 
             try
             {
-                string query = "SELECT conversation_id, title, status, not_fully_idle, last_modified_time " +
-                               "FROM conversation_summaries WHERE killed = 0 ORDER BY last_modified_time DESC LIMIT 40;\0";
-                byte[] sqlBytes = Encoding.UTF8.GetBytes(query);
+                byte[] sqlBytes = Encoding.UTF8.GetBytes(RecentSessionsFilteredSql + "\0");
                 IntPtr stmt;
                 if (SqliteNative.Prepare(db, sqlBytes, sqlBytes.Length, out stmt, IntPtr.Zero) != SqliteNative.SQLITE_OK)
-                    return list;
+                {
+                    sqlBytes = Encoding.UTF8.GetBytes(RecentSessionsFallbackSql + "\0");
+                    if (SqliteNative.Prepare(db, sqlBytes, sqlBytes.Length, out stmt, IntPtr.Zero) != SqliteNative.SQLITE_OK)
+                        return list;
+                }
 
                 try
                 {

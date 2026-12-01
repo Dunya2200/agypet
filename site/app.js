@@ -459,9 +459,9 @@
       dot(cell.fill, cell.x, cell.y, cell.w, cell.h, true);
     }
 
-    const closed = !hurt && (tick % 58 >= 56);
-    const lowUsageFace = !hurt && !!(state && state.lowUsage) && mood !== 'QuotaExhausted' && mood !== 'LowUsage';
-    const faceBlocked = hurt || lowUsageFace;
+    const closed = !hurt && !pressed && (tick % 58 >= 56);
+    const lowUsageFace = !hurt && !pressed && !!(state && state.lowUsage) && mood !== 'QuotaExhausted' && mood !== 'LowUsage';
+    const faceBlocked = hurt || pressed || lowUsageFace;
     if (mood === 'Idle' || mood === 'Listening' || mood === 'Speaking' || mood === 'Searching' || mood === 'Browsing' || mood === 'Background') {
       if (dancing) {
         const leftHigh = hopStep === 0 || hopStep === 1;
@@ -950,17 +950,12 @@
       }
     }
 
-    if (hurt) {
+    if (hurt || pressed) {
       const ey = (compact ? 3.85 : 3.05) + gemShiftY;
       dot(eyeMain, 3.65, ey, 0.4, 0.35); dot(eyeMain, 4.05, ey + 0.32, 0.45, 0.35); dot(eyeMain, 3.65, ey + 0.64, 0.4, 0.35);
       dot(eyeMain, 6.75, ey, 0.4, 0.35); dot(eyeMain, 6.3, ey + 0.32, 0.45, 0.35); dot(eyeMain, 6.75, ey + 0.64, 0.4, 0.35);
-      if (hurtT >= 4) {
-        const markCol = isDark ? '#F4F4F5' : (isLight ? '#202124' : '#F59E0B');
-        const ay = compact ? 0.0 : -1.9;
-        dot(markCol, 5.2, ay, 0.6, 1.15, false);
-        dot(markCol, 5.2, ay + 1.35, 0.6, 0.48, false);
-      }
-    } else if (pressed) {
+    }
+    if (pressed) {
       const dy = (6 - Math.min(6, pressT)) * 0.16;
       const leftStar = isDark ? '#F4F4F5' : (isLight ? '#202124' : '#FFF6D6');
       const rightStar = isDark ? '#A1A1AA' : (isLight ? '#5E5E55' : '#38BDF8');
@@ -1550,8 +1545,8 @@
       setHeroMood('Idle');
       clickStreak = 0;
       danceTicks = 0;
-      hurtTicks = 0;
-      pressTicks = 6;
+      pressTicks = 0;
+      hurtTicks = 8;
       lastClickMood = 'Idle';
       if (chatStatus) chatStatus.textContent = 'Woke up · Ready';
       showSimToast('Woke up from nap!');
@@ -1877,7 +1872,7 @@
 
   function renderAllOnce() {
     const navMood = performance.now() < celebrateUntilMs ? 'Done' : 'Idle';
-    drawMascot(navMeta.ctx, navMeta.w, navMeta.h, 2.0, currentSkin, navMood, globalTick, { centerY: true, oyOffset: -1.4 }, navMeta.dpr, 3, simLookX, simLookY);
+    drawMascot(navMeta.ctx, navMeta.w, navMeta.h, 2.0, currentSkin, navMood, globalTick, { centerY: true, oyOffset: 0 }, navMeta.dpr, 3, simLookX, simLookY);
     if (tbAppMeta) drawMascot(tbAppMeta.ctx, tbAppMeta.w, tbAppMeta.h, 1.35, currentSkin === 'gemini' ? userPreferredSkin : currentSkin, 'Idle', globalTick, { centerY: true }, tbAppMeta.dpr);
     if (tbGemMeta) drawMascot(tbGemMeta.ctx, tbGemMeta.w, tbGemMeta.h, 1.35, 'gemini', 'Idle', globalTick, { centerY: true }, tbGemMeta.dpr);
     if (macTrayMeta) drawMascot(macTrayMeta.ctx, macTrayMeta.w, macTrayMeta.h, 1.15, 'light', 'Idle', 0, { centerY: true }, macTrayMeta.dpr);
