@@ -2609,13 +2609,14 @@ namespace AgyPet
 
             var headerCard = new Border
             {
-                Width = 236,
+                MinWidth = 236,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
                 Background = isLightTheme ? FrozenArgb(0x0A, 0x20, 0x21, 0x24) : FrozenRgb(0x0D, 0x0F, 0x16),
                 BorderBrush = theme.BorderSubtle,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(12),
                 Padding = new Thickness(7, 8, 7, 8),
-                Margin = new Thickness(2, 2, 2, 2),
+                Margin = new Thickness(0, 2, 0, 2),
                 Child = cardPanel,
             };
 
@@ -2835,7 +2836,7 @@ namespace AgyPet
 
             var rowGrid = new FrameworkElementFactory(typeof(Grid));
             var col0 = new FrameworkElementFactory(typeof(ColumnDefinition));
-            col0.SetValue(ColumnDefinition.WidthProperty, new GridLength(18));
+            col0.SetValue(ColumnDefinition.WidthProperty, GridLength.Auto);
             var col1 = new FrameworkElementFactory(typeof(ColumnDefinition));
             col1.SetValue(ColumnDefinition.WidthProperty, new GridLength(1, GridUnitType.Star));
             var col2 = new FrameworkElementFactory(typeof(ColumnDefinition));
@@ -2850,8 +2851,11 @@ namespace AgyPet
             check.SetValue(TextBlock.FontSizeProperty, 11.0);
             check.SetValue(TextBlock.FontWeightProperty, FontWeights.Bold);
             check.SetValue(TextBlock.ForegroundProperty, theme.Accent);
+            check.SetValue(FrameworkElement.WidthProperty, 16.0);
+            check.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 4, 0));
             check.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
             check.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            check.SetValue(UIElement.OpacityProperty, 0.0);
             check.SetValue(UIElement.VisibilityProperty, Visibility.Collapsed);
 
             var header = new FrameworkElementFactory(typeof(ContentPresenter));
@@ -2913,8 +2917,13 @@ namespace AgyPet
             trHi.Setters.Add(new Setter(Border.BorderBrushProperty, theme.BorderSubtle, "RowBg"));
             miTpl.Triggers.Add(trHi);
 
+            var trChkable = new Trigger { Property = MenuItem.IsCheckableProperty, Value = true };
+            trChkable.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Visible, "CheckMark"));
+            miTpl.Triggers.Add(trChkable);
+
             var trChk = new Trigger { Property = MenuItem.IsCheckedProperty, Value = true };
             trChk.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Visible, "CheckMark"));
+            trChk.Setters.Add(new Setter(UIElement.OpacityProperty, 1.0, "CheckMark"));
             miTpl.Triggers.Add(trChk);
 
             var trSub = new Trigger { Property = MenuItem.HasItemsProperty, Value = true };
@@ -2932,7 +2941,7 @@ namespace AgyPet
             var sepLine = new FrameworkElementFactory(typeof(Border));
             sepLine.SetValue(FrameworkElement.HeightProperty, 1.0);
             sepLine.SetValue(Border.BackgroundProperty, theme.BorderSubtle);
-            sepLine.SetValue(FrameworkElement.MarginProperty, new Thickness(8, 4, 8, 4));
+            sepLine.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 5, 4, 5));
             sepTpl.VisualTree = sepLine;
             var sepStyle = new Style(typeof(Separator));
             sepStyle.Setters.Add(new Setter(Control.TemplateProperty, sepTpl));
@@ -3066,7 +3075,7 @@ namespace AgyPet
 
         static MenuItem CheckItem(string text, bool isChecked, Action onClick)
         {
-            var item = new MenuItem { Header = text, IsChecked = isChecked };
+            var item = new MenuItem { Header = text, IsCheckable = true, IsChecked = isChecked };
             item.Click += (s, e) => onClick();
             return item;
         }

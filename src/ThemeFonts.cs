@@ -120,5 +120,131 @@ namespace AgyPet
             }
             return new Font(SystemFonts.MenuFont != null ? SystemFonts.MenuFont.FontFamily : FontFamily.GenericSansSerif, sizePt, style);
         }
+
+        // Applies website-matched dark/light WPF styles for ComboBox, ComboBoxItem, and CheckBox.
+        public static void ApplyDialogControlStyles(System.Windows.ResourceDictionary resources, bool isLight = false)
+        {
+            if (resources == null) return;
+            string bg = isLight ? "#EEF2F7" : "#13161F";
+            string bgHover = isLight ? "#E2E8F0" : "#1B2030";
+            string popupBg = isLight ? "#F8FAFC" : "#0D0F16";
+            string border = isLight ? "#28202124" : "#2AFFFFFF";
+            string borderHover = isLight ? "#44202124" : "#48FFFFFF";
+            string fg = isLight ? "#202124" : "#F8FAFC";
+            string muted = isLight ? "#64748B" : "#94A3B8";
+            string accent = "#3186FF";
+            string itemSel = isLight ? "#223186FF" : "#2A3186FF";
+
+            string xaml = string.Format(@"
+<ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
+                    xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>
+  <Style TargetType='ComboBoxItem'>
+    <Setter Property='Foreground' Value='{0}'/>
+    <Setter Property='Padding' Value='10,6'/>
+    <Setter Property='Cursor' Value='Hand'/>
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='ComboBoxItem'>
+          <Border x:Name='Bd' Background='Transparent' CornerRadius='7' Padding='{{TemplateBinding Padding}}' Margin='2,1'>
+            <ContentPresenter VerticalAlignment='Center'/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property='IsHighlighted' Value='True'>
+              <Setter TargetName='Bd' Property='Background' Value='{1}'/>
+            </Trigger>
+            <Trigger Property='IsSelected' Value='True'>
+              <Setter TargetName='Bd' Property='Background' Value='{2}'/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType='ComboBox'>
+    <Setter Property='Foreground' Value='{0}'/>
+    <Setter Property='Background' Value='{3}'/>
+    <Setter Property='BorderBrush' Value='{4}'/>
+    <Setter Property='BorderThickness' Value='1'/>
+    <Setter Property='Padding' Value='10,7,28,7'/>
+    <Setter Property='Cursor' Value='Hand'/>
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='ComboBox'>
+          <Grid>
+            <ToggleButton x:Name='ToggleButton' Focusable='False'
+                          IsChecked='{{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={{RelativeSource TemplatedParent}}}}'
+                          ClickMode='Press'>
+              <ToggleButton.Template>
+                <ControlTemplate TargetType='ToggleButton'>
+                  <Border x:Name='Box' Background='{3}' BorderBrush='{4}' BorderThickness='1' CornerRadius='9'>
+                    <TextBlock Text='▾' Foreground='{5}' FontSize='11' HorizontalAlignment='Right' VerticalAlignment='Center' Margin='0,0,10,0'/>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property='IsMouseOver' Value='True'>
+                      <Setter TargetName='Box' Property='Background' Value='{1}'/>
+                      <Setter TargetName='Box' Property='BorderBrush' Value='{6}'/>
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </ToggleButton.Template>
+            </ToggleButton>
+            <ContentPresenter IsHitTestVisible='False'
+                              Content='{{TemplateBinding SelectionBoxItem}}'
+                              ContentTemplate='{{TemplateBinding SelectionBoxItemTemplate}}'
+                              Margin='11,7,28,7' VerticalAlignment='Center' HorizontalAlignment='Left'/>
+            <Popup x:Name='Popup' Placement='Bottom' IsOpen='{{TemplateBinding IsDropDownOpen}}'
+                   AllowsTransparency='True' Focusable='False' PopupAnimation='Fade'>
+              <Border Margin='0,4,0,0' MinWidth='{{TemplateBinding ActualWidth}}' MaxHeight='240'
+                      Background='{7}' BorderBrush='{6}' BorderThickness='1' CornerRadius='10' Padding='3'>
+                <ScrollViewer VerticalScrollBarVisibility='Auto' HorizontalScrollBarVisibility='Disabled'>
+                  <StackPanel IsItemsHost='True'/>
+                </ScrollViewer>
+              </Border>
+            </Popup>
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType='CheckBox'>
+    <Setter Property='Foreground' Value='{0}'/>
+    <Setter Property='Cursor' Value='Hand'/>
+    <Setter Property='Template'>
+      <Setter.Value>
+        <ControlTemplate TargetType='CheckBox'>
+          <StackPanel Orientation='Horizontal' Background='Transparent'>
+            <Border x:Name='CheckBoxBorder' Width='17' Height='17' CornerRadius='5'
+                    Background='{3}' BorderBrush='{6}' BorderThickness='1'
+                    VerticalAlignment='Top' Margin='0,2,10,0'>
+              <TextBlock x:Name='CheckGlyph' Text='✓' Foreground='#FFFFFF' FontSize='11' FontWeight='Bold'
+                         HorizontalAlignment='Center' VerticalAlignment='Center' Visibility='Collapsed'/>
+            </Border>
+            <ContentPresenter VerticalAlignment='Top'/>
+          </StackPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property='IsChecked' Value='True'>
+              <Setter TargetName='CheckBoxBorder' Property='Background' Value='{8}'/>
+              <Setter TargetName='CheckBoxBorder' Property='BorderBrush' Value='{8}'/>
+              <Setter TargetName='CheckGlyph' Property='Visibility' Value='Visible'/>
+            </Trigger>
+            <Trigger Property='IsMouseOver' Value='True'>
+              <Setter TargetName='CheckBoxBorder' Property='BorderBrush' Value='{8}'/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>", fg, bgHover, itemSel, bg, border, muted, borderHover, popupBg, accent);
+
+            try
+            {
+                var parsed = (System.Windows.ResourceDictionary)System.Windows.Markup.XamlReader.Parse(xaml);
+                resources.MergedDictionaries.Add(parsed);
+            }
+            catch { }
+        }
     }
 }

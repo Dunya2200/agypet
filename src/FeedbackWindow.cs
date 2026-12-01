@@ -42,6 +42,7 @@ namespace AgyPet
             diagnosticSummary = string.Format("Skin: {0} | Size: {1} | OS: {2}", skin, size, Environment.OSVersion.VersionString);
 
             FontFamily = ThemeFonts.WpfFont;
+            ThemeFonts.ApplyDialogControlStyles(Resources, isLight: isLight);
             var logoRainbow = new LinearGradientBrush(new GradientStopCollection
             {
                 new GradientStop(Color.FromRgb(0xFA, 0x44, 0x41), 0.00),
@@ -203,7 +204,7 @@ namespace AgyPet
 
             // Action Buttons
             var pillStyle = new Style(typeof(Border));
-            pillStyle.Setters.Add(new Setter(Border.CornerRadiusProperty, new CornerRadius(999)));
+            pillStyle.Setters.Add(new Setter(Border.CornerRadiusProperty, new CornerRadius(8)));
 
             var btnRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
 

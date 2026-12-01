@@ -47,6 +47,7 @@ namespace AgyPet
 
             Title = L.T("ob.window_title");
             FontFamily = ThemeFonts.WpfFont;
+            ThemeFonts.ApplyDialogControlStyles(Resources, isLight: false);
             Width = 480;
             SizeToContent = SizeToContent.Height;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -468,7 +469,7 @@ namespace AgyPet
                 Cursor = Cursors.Hand,
             };
             var res = new Style(typeof(Border));
-            res.Setters.Add(new Setter(Border.CornerRadiusProperty, new CornerRadius(999)));
+            res.Setters.Add(new Setter(Border.CornerRadiusProperty, new CornerRadius(8)));
             btn.Resources[typeof(Border)] = res;
             btn.Click += (s, e) => onClick();
             return btn;
