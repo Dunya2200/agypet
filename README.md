@@ -148,4 +148,11 @@ dotnet build cross/AgyPet.Cross.csproj -c Release                       # Releas
 ## Feedback & Credits
 
 - **Bug reports or reaction ideas**: **[Open a GitHub Issue](https://github.com/yvs1n/agypet/issues/new/choose)**, use **Send Feedback...** in the tray menu, or submit from the **[landing page](site/index.html#feedback)**.
-- Made by **[Yassin Ragab](https://yassinr.me)** for **[Google Antigravity](https://antigravity.google)**, built with Antigravity · **[MIT License](LICENSE)** *(see [CHANGELOG.md](CHANGELOG.md) for historical `0.2.0`–`0.2.3` attribution)*.
+- Made by **[Yassin Ragab](https://yassinr.me)** for **[Google Antigravity](https://antigravity.google)**, built with Antigravity · **[MIT License](LICENSE)**.
+
+### Contributors
+
+- **[@Dunya2200](https://github.com/Dunya2200)** — Inner prompt box bounds, Pin Above Taskbar & Lock Position (`PR #8`), plus headphones music foundation, Z-order perch persistence, and startup path sync (`PR #10`)
+- **[@s6-r1](https://github.com/s6-r1)** — macOS Menu Bar status item, Universal `lipo` packaging & above-Dock default (`PR #9`, `PR #12`)
+- **[@Bobdo-b](https://github.com/Bobdo-b)** — Taskbar left/middle/right & bottom-middle docking (`#1`) and Auto-Hide when inactive or minimized (`PR #7`)
+- **[@Manufacturing-Downtime](https://github.com/Manufacturing-Downtime)** — Requested Auto-Hide when inactive or minimized (`#3`)

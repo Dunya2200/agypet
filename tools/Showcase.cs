@@ -132,7 +132,7 @@ namespace AgyPet.Tools
                 Margin = new Thickness(0, 0, 0, 20),
                 Child = new TextBlock
                 {
-                    Text = "AgyPet · Windows, macOS & Linux Companion",
+                    Text = "AgyPet v1.0 · Windows, macOS & Linux Companion",
                     Foreground = BrushHex(0x93, 0xC5, 0xFD),
                     FontSize = 14,
                     FontWeight = FontWeights.SemiBold,
@@ -143,22 +143,22 @@ namespace AgyPet.Tools
 
             left.Children.Add(new TextBlock
             {
-                Text = "A live pixel companion\ninside Antigravity.",
+                Text = "Live pixel companion for\nAntigravity & Gemini.",
                 Foreground = BrushHex(0xF8, 0xFA, 0xFC),
-                FontSize = 46,
+                FontSize = 42,
                 FontWeight = FontWeights.Bold,
-                LineHeight = 54,
+                LineHeight = 49,
                 FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
             });
 
             left.Children.Add(new TextBlock
             {
-                Text = "20 live reactions, App & CLI terminal perching, taskbar docking, voice sync, and multi-session tracking.",
+                Text = "20 live reactions, Google Gemini Desktop integration, agy CLI perching, 4 SVG-matched 1.55x skins, and reversible placement jumps.",
                 Foreground = BrushHex(0x94, 0xA3, 0xB8),
-                FontSize = 19,
-                LineHeight = 28,
+                FontSize = 17.5,
+                LineHeight = 25,
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 18, 0, 28),
+                Margin = new Thickness(0, 14, 0, 22),
                 FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
             });
 
@@ -246,7 +246,7 @@ namespace AgyPet.Tools
                 Padding = new Thickness(14, 9, 14, 9),
                 Child = new TextBlock
                 {
-                    Text = "Perching above App chatboxes & agy CLI terminals with 20 live reactions.",
+                    Text = "Perching cleanly across Antigravity App, Google Gemini Desktop & agy CLI.",
                     Foreground = BrushHex(0x94, 0xA3, 0xB8),
                     FontSize = 13.5,
                     TextWrapping = TextWrapping.Wrap,
@@ -278,7 +278,7 @@ namespace AgyPet.Tools
             });
             compStack.Children.Add(new TextBlock
             {
-                Text = "Antigravity 2.0 · Live Chatbox Perch",
+                Text = "Antigravity · Gemini Desktop · agy CLI Perch",
                 Foreground = BrushHex(0x64, 0x74, 0x8B),
                 FontSize = 12,
                 Margin = new Thickness(0, 18, 0, 0),
@@ -423,7 +423,7 @@ namespace AgyPet.Tools
                 Margin = new Thickness(0, 0, 0, 14),
                 Child = new TextBlock
                 {
-                    Text = "AgyPet · Windows, macOS & Linux Companion",
+                    Text = "AgyPet v1.0.0 · Windows, macOS & Linux Companion",
                     Foreground = BrushHex(0x60, 0xA5, 0xFA),
                     FontSize = 12.5,
                     FontWeight = FontWeights.SemiBold,
@@ -433,44 +433,51 @@ namespace AgyPet.Tools
 
             left.Children.Add(new TextBlock
             {
-                Text = "Live pixel companion\ninside Antigravity.",
+                Text = "Live pixel companion for\nAntigravity & Gemini.",
                 Foreground = BrushHex(0xF8, 0xFA, 0xFC),
-                FontSize = 40,
+                FontSize = 38,
                 FontWeight = FontWeights.Bold,
-                LineHeight = 46,
+                LineHeight = 44,
                 FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
             });
 
             left.Children.Add(new TextBlock
             {
-                Text = "Single-file overlay across Windows, macOS & Linux: 20 reactions, App & agy CLI terminal perching, taskbar docking, and multi-session tracking.",
+                Text = "Google Gemini Desktop integration & auto-switching skin, 1.55x SVG-matched pixel art, 5 reversible jump transitions, agy CLI perching, and First-Run Walkthrough.",
                 Foreground = BrushHex(0x94, 0xA3, 0xB8),
-                FontSize = 15.5,
-                LineHeight = 22,
+                FontSize = 14.5,
+                LineHeight = 20.5,
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 12, 0, 18),
+                Margin = new Thickness(0, 10, 0, 14),
                 FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
             });
 
-            var skinsRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16) };
+            var skinsRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
             var classicMini = new Mascot(3.5, Mascot.ClassicSkin) { Mood = MascotMood.Done };
             classicMini.Snap(4);
             var darkMini = new Mascot(3.5, Mascot.DarkSkin) { Mood = MascotMood.Thinking };
             darkMini.Snap(12);
             var lightMini = new Mascot(3.5, Mascot.LightSkin) { Mood = MascotMood.Typing };
             lightMini.Snap(6);
-            skinsRow.Children.Add(MakeOgChip("Classic Official", classicMini, compact: true));
+            var geminiMini = new Mascot(3.5, Mascot.GeminiSkin) { Mood = MascotMood.Working };
+            geminiMini.Snap(8);
+            var classicChip = MakeOgChip("Classic Official", classicMini, compact: true);
+            classicChip.Margin = new Thickness(0, 0, 8, 8);
             var darkChip = MakeOgChip("Dark Remake", darkMini, compact: true);
-            darkChip.Margin = new Thickness(10, 0, 0, 0);
-            skinsRow.Children.Add(darkChip);
+            darkChip.Margin = new Thickness(0, 0, 8, 8);
             var lightChip = MakeOgChip("Light Frost", lightMini, compact: true, isLightChip: true);
-            lightChip.Margin = new Thickness(10, 0, 0, 0);
+            lightChip.Margin = new Thickness(0, 0, 8, 8);
+            var geminiChip = MakeOgChip("Gemini Sparkle", geminiMini, compact: true);
+            geminiChip.Margin = new Thickness(0, 0, 8, 8);
+            skinsRow.Children.Add(classicChip);
+            skinsRow.Children.Add(darkChip);
             skinsRow.Children.Add(lightChip);
+            skinsRow.Children.Add(geminiChip);
             left.Children.Add(skinsRow);
 
             left.Children.Add(new TextBlock
             {
-                Text = "agypet.pages.dev   ·   github.com/yvs1n/agypet   ·   Open Source (MIT)",
+                Text = "agypet.pages.dev   ·   github.com/yvs1n/agypet   ·   v1.0.0 (MIT)",
                 Foreground = BrushHex(0xCB, 0xD5, 0xE1),
                 FontSize = 13.5,
                 FontWeight = FontWeights.SemiBold,
@@ -530,7 +537,7 @@ namespace AgyPet.Tools
                 Padding = new Thickness(13, 7, 13, 7),
                 Child = new TextBlock
                 {
-                    Text = "Perched cleanly above your composer with zero side-panel clutter.",
+                    Text = "Perches across Antigravity App, Google Gemini Desktop & agy CLI.",
                     Foreground = BrushHex(0xCB, 0xD5, 0xE1),
                     FontSize = 12.5,
                     FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
@@ -560,7 +567,7 @@ namespace AgyPet.Tools
             });
             compStack.Children.Add(new TextBlock
             {
-                Text = "Antigravity 2.0 · Live Chatbox Perch  (Small · Medium · Large)",
+                Text = "Antigravity · Gemini Desktop · 5 Reversible Transitions",
                 Foreground = BrushHex(0x64, 0x74, 0x8B),
                 FontSize = 11,
                 Margin = new Thickness(0, 12, 0, 0),
@@ -596,7 +603,7 @@ namespace AgyPet.Tools
             });
             bandHdr.Children.Add(new TextBlock
             {
-                Text = "Works on Antigravity App, IDE, and agy CLI terminals · Bottom & Taskbar Docking",
+                Text = "Antigravity App, IDE, Gemini Desktop & agy CLI · Bottom & Taskbar Docking",
                 Foreground = BrushHex(0x88, 0x92, 0xA6),
                 FontSize = 11.5,
                 HorizontalAlignment = HorizontalAlignment.Right,
@@ -657,7 +664,7 @@ namespace AgyPet.Tools
             var footerRow = new Grid { Margin = new Thickness(0, 12, 0, 0) };
             footerRow.Children.Add(new TextBlock
             {
-                Text = "Made by Yassin Ragab (yassinr.me) for Antigravity · Built with Antigravity",
+                Text = "Made by Yassin Ragab (yassinr.me) · Contributors: @Dunya2200, @s6-r1, @Bobdo-b, @Manufacturing-Downtime",
                 Foreground = BrushHex(0x64, 0x74, 0x8B),
                 FontSize = 11.5,
                 HorizontalAlignment = HorizontalAlignment.Left,
@@ -665,7 +672,7 @@ namespace AgyPet.Tools
             });
             footerRow.Children.Add(new TextBlock
             {
-                Text = "Interactive demo & Windows download: agypet.pages.dev",
+                Text = "Interactive demo & v1.0.0 download: agypet.pages.dev",
                 Foreground = BrushHex(0x60, 0xA5, 0xFA),
                 FontSize = 11.5,
                 FontWeight = FontWeights.SemiBold,
