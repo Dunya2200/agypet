@@ -383,9 +383,10 @@
     const dancing = isIdle && typeof state === 'object' && (state.dance > 0) && !hurt;
 
     const centerY = !!(state && typeof state === 'object' && state.centerY);
+    const oyOffset = (state && typeof state === 'object' && typeof state.oyOffset === 'number') ? state.oyOffset : 0;
     const shiftLeftProp = (mood === 'Working' || mood === 'Terminal') ? 1.4 * px : 0;
     const ox = (w - 11 * px) * 0.5 + shiftLeftProp;
-    const oy = (h - 9 * px) * 0.5 + (centerY ? 0 : 1.3 * px);
+    const oy = (h - 9 * px) * 0.5 + (centerY ? 0 : 1.3 * px) + oyOffset;
 
     const hopStep = Math.floor(tick / 3) % 4;
     const danceBob = dancing ? ((hopStep === 1 || hopStep === 3) ? -0.48 * px : -0.1 * px) : 0;
@@ -399,15 +400,31 @@
       : (mood === 'Error' && tick % 6 < 2) ? ((tick % 2 === 0 ? -0.4 : 0.4) * px)
       : (wiggles && tick % 12 < 4 ? (tick % 2 === 0 ? -px * 0.4 : px * 0.4) : danceShift);
 
+    let spriteSx = 1.0, spriteSy = 1.0;
+    if (hurt) {
+      spriteSx = hurtT >= 6 ? 1.07 : (hurtT >= 4 ? 0.98 : (hurtT >= 2 ? 1.02 : 1.0));
+      spriteSy = hurtT >= 6 ? 0.90 : (hurtT >= 4 ? 1.03 : (hurtT >= 2 ? 0.98 : 1.0));
+    } else if (pressed) {
+      spriteSx = pressT >= 5 ? 1.07 : (pressT === 4 ? 0.97 : (pressT >= 2 ? 1.02 : 1.0));
+      spriteSy = pressT >= 5 ? 0.89 : (pressT === 4 ? 1.05 : (pressT >= 2 ? 0.98 : 1.0));
+    } else if (mood === 'QuotaExhausted') {
+      spriteSx = 1.04;
+      spriteSy = 0.90;
+    }
+
     // Edge-to-edge physical pixel rounding guarantees zero transparent 1px seams through any mascot!
     const dot = (fill, x, y, dw = 1, dh = 1, inSprite = true) => {
       ctx.fillStyle = fill;
-      const bx = ox + (inSprite ? wigX : 0) + x * px;
-      const by = oy + (inSprite ? bobY : 0) + y * px;
+      const rx = inSprite ? 5.5 + (x - 5.5) * spriteSx : x;
+      const ry = inSprite ? 9.0 + (y - 9.0) * spriteSy : y;
+      const rw = inSprite ? dw * spriteSx : dw;
+      const rh = inSprite ? dh * spriteSy : dh;
+      const bx = ox + (inSprite ? wigX : 0) + rx * px;
+      const by = oy + (inSprite ? bobY : 0) + ry * px;
       const x1 = Math.round(bx * dpr);
       const y1 = Math.round(by * dpr);
-      const x2 = Math.round((bx + dw * px) * dpr);
-      const y2 = Math.round((by + dh * px) * dpr);
+      const x2 = Math.round((bx + rw * px) * dpr);
+      const y2 = Math.round((by + rh * px) * dpr);
       ctx.fillRect(x1, y1, Math.max(1, x2 - x1), Math.max(1, y2 - y1));
     };
 
@@ -434,32 +451,6 @@
     const armRL = bodyColorAt(safeSkin, 9.4, 5.4);
     const armRaisedL = bodyColorAt(safeSkin, 2.0, 3.7);
     const armRaisedR = bodyColorAt(safeSkin, 9.0, 3.7);
-
-    ctx.save();
-    if (hurt) {
-      const sx = hurtT >= 6 ? 1.07 : (hurtT >= 4 ? 0.98 : (hurtT >= 2 ? 1.02 : 1.0));
-      const sy = hurtT >= 6 ? 0.90 : (hurtT >= 4 ? 1.03 : (hurtT >= 2 ? 0.98 : 1.0));
-      if (sx !== 1 || sy !== 1) {
-        const cx = (ox + 5.5 * px) * dpr, cy = (oy + 9.0 * px) * dpr;
-        ctx.translate(cx, cy);
-        ctx.scale(sx, sy);
-        ctx.translate(-cx, -cy);
-      }
-    } else if (pressed) {
-      const sx = pressT >= 5 ? 1.07 : (pressT === 4 ? 0.97 : (pressT >= 2 ? 1.02 : 1.0));
-      const sy = pressT >= 5 ? 0.89 : (pressT === 4 ? 1.05 : (pressT >= 2 ? 0.98 : 1.0));
-      if (sx !== 1 || sy !== 1) {
-        const cx = (ox + 5.5 * px) * dpr, cy = (oy + 9.0 * px) * dpr;
-        ctx.translate(cx, cy);
-        ctx.scale(sx, sy);
-        ctx.translate(-cx, -cy);
-      }
-    } else if (mood === 'QuotaExhausted') {
-      const cx = (ox + 5.5 * px) * dpr, cy = (oy + 9.0 * px) * dpr;
-      ctx.translate(cx, cy);
-      ctx.scale(1.04, 0.90);
-      ctx.translate(-cx, -cy);
-    }
 
     const maskKey = compact ? 'compact' : (dancing && hopStep === 0 ? 'danceL' : (dancing && hopStep === 2 ? 'danceR' : 'normal'));
     const cells = CACHE[safeSkin][maskKey];
@@ -982,8 +973,6 @@
         dot(isMono ? mWhite : '#FFF6D6', 8.85, -0.55 - dy * 0.5, 0.35, 0.35, false);
       }
     }
-
-    ctx.restore();
   }
 
   // ---- 2. OS-Screen Desktop Simulation (Windows / macOS / Linux + Centered 3-App Taskbar) ----
@@ -1089,6 +1078,7 @@
   let danceTicks = 0;
   let clickStreak = 0;
   let lastClickMs = 0;
+  let lastClickMood = 'Idle';
   let simLookX = 0;
   let simLookY = 0;
   let autoStep = 0;
@@ -1559,18 +1549,20 @@
     if (heroMood === 'Sleeping') {
       setHeroMood('Idle');
       clickStreak = 0;
-      pressTicks = 0;
       danceTicks = 0;
-      hurtTicks = 8;
-      if (chatStatus) chatStatus.textContent = 'Woke up (annoyed poke)';
+      hurtTicks = 0;
+      pressTicks = 6;
+      lastClickMood = 'Idle';
+      if (chatStatus) chatStatus.textContent = 'Woke up · Ready';
       showSimToast('Woke up from nap!');
       renderAllOnce();
       return;
     }
     const nowMs = performance.now();
-    if (nowMs - lastClickMs > 1100) clickStreak = 0;
+    if (nowMs - lastClickMs > 1100 || lastClickMood !== heroMood) clickStreak = 0;
     clickStreak++;
     lastClickMs = nowMs;
+    lastClickMood = heroMood;
     if (clickStreak >= 3) {
       clickStreak = 0;
       pressTicks = 0;
@@ -1885,7 +1877,7 @@
 
   function renderAllOnce() {
     const navMood = performance.now() < celebrateUntilMs ? 'Done' : 'Idle';
-    drawMascot(navMeta.ctx, navMeta.w, navMeta.h, 2.1, currentSkin, navMood, globalTick, { centerY: true }, navMeta.dpr, 3, simLookX, simLookY);
+    drawMascot(navMeta.ctx, navMeta.w, navMeta.h, 2.0, currentSkin, navMood, globalTick, { centerY: true, oyOffset: -1.4 }, navMeta.dpr, 3, simLookX, simLookY);
     if (tbAppMeta) drawMascot(tbAppMeta.ctx, tbAppMeta.w, tbAppMeta.h, 1.35, currentSkin === 'gemini' ? userPreferredSkin : currentSkin, 'Idle', globalTick, { centerY: true }, tbAppMeta.dpr);
     if (tbGemMeta) drawMascot(tbGemMeta.ctx, tbGemMeta.w, tbGemMeta.h, 1.35, 'gemini', 'Idle', globalTick, { centerY: true }, tbGemMeta.dpr);
     if (macTrayMeta) drawMascot(macTrayMeta.ctx, macTrayMeta.w, macTrayMeta.h, 1.15, 'light', 'Idle', 0, { centerY: true }, macTrayMeta.dpr);
