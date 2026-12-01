@@ -685,12 +685,13 @@ namespace AgyPet
         void DrawErrorGlitchFace()
         {
             IBrush col = IsMono ? InkBright : EyeWhite;
-            Dot(gear, col, 3.55, 2.95, 0.45, 0.35);
-            Dot(gear, col, 4.0, 3.3, 0.45, 0.35);
-            Dot(gear, col, 3.55, 3.65, 0.45, 0.35);
-            Dot(gear, col, 6.85, 2.95, 0.45, 0.35);
-            Dot(gear, col, 6.4, 3.3, 0.45, 0.35);
-            Dot(gear, col, 6.85, 3.65, 0.45, 0.35);
+            double dy = GeminiEyeShiftY;
+            Dot(gear, col, 3.55, 2.95 + dy, 0.45, 0.35);
+            Dot(gear, col, 4.0, 3.3 + dy, 0.45, 0.35);
+            Dot(gear, col, 3.55, 3.65 + dy, 0.45, 0.35);
+            Dot(gear, col, 6.85, 2.95 + dy, 0.45, 0.35);
+            Dot(gear, col, 6.4, 3.3 + dy, 0.45, 0.35);
+            Dot(gear, col, 6.85, 3.65 + dy, 0.45, 0.35);
         }
 
         void DrawThinkingEyes(double gx, double gy)
@@ -1172,8 +1173,9 @@ namespace AgyPet
         void DrawErrorLightning()
         {
             if (tick % 8 < 2) return;
-            Shape(air, IsMono ? InkBright : ErrorRedBrush, 4.3, -2.7, "..##", ".##.", "###.", ".##.", ".#..");
-            Dot(air, IsMono ? InkMid : Spark, 5.2, -1.1, 0.45, 0.45);
+            IBrush mark = IsMono ? InkBright : ErrorRedBrush;
+            Dot(air, mark, 5.0, -3.4, 1.0, 2.2);
+            Dot(air, mark, 5.0, -0.8, 1.0, 0.85);
         }
 
         void DrawPressSparkle()

@@ -1109,32 +1109,27 @@ namespace AgyPet
             Dot(air, IsMono ? InkBright : AgyGoldBrush, pxP, pyP, 0.65, 0.65);
         }
 
-        // Error: glitch squint eyes + flashing Coral Red lightning bolt
+        // Error: glitch squint eyes + flashing Coral Red exclamation mark
         void DrawErrorGlitchFace()
         {
             Brush col = IsMono ? InkBright : EyeWhite;
+            double dy = GeminiEyeShiftY;
             // Left dizzy ">", Right dizzy "<"
-            Dot(gear, col, 3.55, 2.95, 0.45, 0.35);
-            Dot(gear, col, 4.0, 3.3, 0.45, 0.35);
-            Dot(gear, col, 3.55, 3.65, 0.45, 0.35);
+            Dot(gear, col, 3.55, 2.95 + dy, 0.45, 0.35);
+            Dot(gear, col, 4.0, 3.3 + dy, 0.45, 0.35);
+            Dot(gear, col, 3.55, 3.65 + dy, 0.45, 0.35);
 
-            Dot(gear, col, 6.85, 2.95, 0.45, 0.35);
-            Dot(gear, col, 6.4, 3.3, 0.45, 0.35);
-            Dot(gear, col, 6.85, 3.65, 0.45, 0.35);
+            Dot(gear, col, 6.85, 2.95 + dy, 0.45, 0.35);
+            Dot(gear, col, 6.4, 3.3 + dy, 0.45, 0.35);
+            Dot(gear, col, 6.85, 3.65 + dy, 0.45, 0.35);
         }
 
         void DrawErrorLightning()
         {
             if (tick % 8 < 2) return;
-            Brush bolt = IsMono ? InkBright : ErrorRedBrush;
-            Brush core = IsMono ? InkMid : Spark;
-            Shape(air, bolt, 4.3, -2.7,
-                "..##",
-                ".##.",
-                "###.",
-                ".##.",
-                ".#..");
-            Dot(air, core, 5.2, -1.1, 0.45, 0.45);
+            Brush mark = IsMono ? InkBright : ErrorRedBrush;
+            Dot(air, mark, 5.0, -3.4, 1.0, 2.2);
+            Dot(air, mark, 5.0, -0.8, 1.0, 0.85);
         }
 
         void DrawPressSparkle()

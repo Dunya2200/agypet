@@ -382,9 +382,10 @@
     const pressT = pressed ? (state.press || 0) : 0;
     const dancing = isIdle && typeof state === 'object' && (state.dance > 0) && !hurt;
 
+    const centerY = !!(state && typeof state === 'object' && state.centerY);
     const shiftLeftProp = (mood === 'Working' || mood === 'Terminal') ? 1.4 * px : 0;
     const ox = (w - 11 * px) * 0.5 + shiftLeftProp;
-    const oy = (h - 9 * px) * 0.5 + 1.3 * px;
+    const oy = (h - 9 * px) * 0.5 + (centerY ? 0 : 1.3 * px);
 
     const hopStep = Math.floor(tick / 3) % 4;
     const danceBob = dancing ? ((hopStep === 1 || hopStep === 3) ? -0.48 * px : -0.1 * px) : 0;
@@ -579,7 +580,7 @@
         }
         if (!hurt) {
           const wideMouth = tick % 4 < 2;
-          dot(eyeMain, wideMouth ? 5.12 : 5.19, wideMouth ? 4.24 : 4.34, wideMouth ? 0.86 : 0.72, wideMouth ? 0.42 : 0.24);
+          dot(eyeMain, wideMouth ? 5.12 : 5.19, (wideMouth ? 4.24 : 4.34) + gemShiftY, wideMouth ? 0.86 : 0.72, wideMouth ? 0.42 : 0.24);
         }
         if ((Math.floor(tick / 3) % 4) >= 1) dot(isMono ? mWhite : '#F8FAFC', 10.3, 3.8, 0.9, 0.9, false);
         if ((Math.floor(tick / 3) % 4) >= 2) dot(isMono ? mSilver : '#38BDF8', 11.4, 2.9, 0.9, 0.9, false);
@@ -627,7 +628,7 @@
       }
       case 'Working': {
         if (!faceBlocked) {
-          drawEyes(3.6, 3.4, 6.0, 3.4, false, -0.72 + Math.sin(tick * 0.22) * 0.28, Math.sin(tick * 0.11) * 0.45, true);
+          drawEyes(3.65, 3.45, 5.95, 3.45, false, -0.72 + Math.sin(tick * 0.22) * 0.28, Math.sin(tick * 0.11) * 0.45, true);
         }
         const ox = -4.2;
         const wTyping = (tick % 90) < 72;
@@ -654,7 +655,7 @@
       }
       case 'Terminal': {
         if (!faceBlocked) {
-          drawEyes(3.6, 3.4, 6.0, 3.4, false, -0.72 + Math.sin(tick * 0.22) * 0.28, Math.sin(tick * 0.11) * 0.45, true);
+          drawEyes(3.65, 3.45, 5.95, 3.45, false, -0.72 + Math.sin(tick * 0.22) * 0.28, Math.sin(tick * 0.11) * 0.45, true);
         }
         const tx = -4.3;
         dot(isMono ? mSilver : '#3F4A5C', tx, 1.7, 5.4, 6.4, false);
@@ -712,8 +713,8 @@
         if (!faceBlocked) {
           const ax = Math.sin(tick * 0.65);
           const ay = Math.cos(tick * 0.45) * 0.65;
-          dot(eyeMain, 3.65, 2.95, 1.12, 1.12); drawPupilDot(3.65, 2.95, 1.12, 1.12, ax, ay, 0.48, 0.07, 0.07, eyePupil);
-          dot(eyeMain, 6.12, 2.95, 1.12, 1.12); drawPupilDot(6.12, 2.95, 1.12, 1.12, ax, ay, 0.48, 0.07, 0.07, eyePupil);
+          dot(eyeMain, 3.65, 2.95 + gemShiftY, 1.12, 1.12); drawPupilDot(3.65, 2.95 + gemShiftY, 1.12, 1.12, ax, ay, 0.48, 0.07, 0.07, eyePupil);
+          dot(eyeMain, 6.12, 2.95 + gemShiftY, 1.12, 1.12); drawPupilDot(6.12, 2.95 + gemShiftY, 1.12, 1.12, ax, ay, 0.48, 0.07, 0.07, eyePupil);
         }
         dot(armRaisedL, 1.1, 3.7, 0.5, 1.0); dot(armRaisedR, 9.4, 3.7, 0.5, 1.0);
         if (tick % 10 >= 2) {
@@ -725,11 +726,15 @@
         if (!faceBlocked) {
           const qx = Math.sin(tick * 0.12) * 0.7;
           const qy = -0.45 + Math.cos(tick * 0.12) * 0.35;
-          dot(eyeMain, 3.75, 3.22, 0.78, 0.78);
-          drawPupilDot(3.75, 3.22, 0.78, 0.78, qx, qy, 0.30, 0.05, 0.05, eyePupil);
-          dot(eyeMain, 6.02, 2.86, 1.24, 1.24);
-          drawPupilDot(6.02, 2.86, 1.24, 1.24, qx, qy, 0.48, 0.09, 0.09, eyePupil);
+          dot(eyeMain, 3.75, 3.22 + gemShiftY, 0.78, 0.78);
+          drawPupilDot(3.75, 3.22 + gemShiftY, 0.78, 0.78, qx, qy, 0.30, 0.05, 0.05, eyePupil);
+          dot(eyeMain, 6.02, 2.86 + gemShiftY, 1.24, 1.24);
+          drawPupilDot(6.02, 2.86 + gemShiftY, 1.24, 1.24, qx, qy, 0.48, 0.09, 0.09, eyePupil);
         }
+        dot(armLL, 1.5, 4.8, 0.5, 0.5); dot(armLU, 1.1, 5.3, 0.5, 0.5); dot(armLL, 1.5, 5.8, 0.5, 0.5);
+        dot(bodyColorAt(safeSkin, 9.0, 4.7), 9.0, 4.7, 0.5, 0.6);
+        dot(bodyColorAt(safeSkin, 9.0, 3.7), 9.5, 3.7, 0.5, 1.1);
+        dot(bodyColorAt(safeSkin, 9.0, 3.3), 8.8, 3.3, 0.7, 0.5);
         if (tick % 16 >= 2) {
           shape(isMono ? mWhite : '#38BDF8', 4.0, -2.3, [".##.", "...#", "..#."]);
           dot(isMono ? mWhite : '#38BDF8', 6.0, 0.5, 0.9, 0.9, false);
@@ -759,13 +764,14 @@
       case 'Error': {
         if (!faceBlocked) {
           const xEye = isMono ? mWhite : '#F8FAFC';
-          dot(xEye, 3.55, 2.95, 0.45, 0.35); dot(xEye, 4.0, 3.3, 0.45, 0.35); dot(xEye, 3.55, 3.65, 0.45, 0.35);
-          dot(xEye, 6.85, 2.95, 0.45, 0.35); dot(xEye, 6.4, 3.3, 0.45, 0.35); dot(xEye, 6.85, 3.65, 0.45, 0.35);
+          dot(xEye, 3.55, 2.95 + gemShiftY, 0.45, 0.35); dot(xEye, 4.0, 3.3 + gemShiftY, 0.45, 0.35); dot(xEye, 3.55, 3.65 + gemShiftY, 0.45, 0.35);
+          dot(xEye, 6.85, 2.95 + gemShiftY, 0.45, 0.35); dot(xEye, 6.4, 3.3 + gemShiftY, 0.45, 0.35); dot(xEye, 6.85, 3.65 + gemShiftY, 0.45, 0.35);
         }
         dot(armRaisedL, 1.1, 3.7, 0.5, 1.0); dot(armRaisedR, 9.4, 3.7, 0.5, 1.0);
         if (tick % 8 >= 2) {
-          shape(isMono ? mWhite : '#EF4444', 4.3, -2.7, ["..##", ".##.", "###.", ".##.", ".#.."]);
-          dot(isMono ? mSilver : '#FFD24A', 5.2, -1.1, 0.45, 0.45, false);
+          const errCol = isMono ? mWhite : '#EF4444';
+          dot(errCol, 5.0, -3.4, 1.0, 2.2, false);
+          dot(errCol, 5.0, -0.8, 1.0, 0.85, false);
         }
         break;
       }
@@ -814,8 +820,8 @@
         };
         const drawLowUsageFaceAndSweat = (shiftedLeft, drawMouth, gx, gy, isClosed) => {
           const eyeShiftX = shiftedLeft ? -0.25 : 0;
-          const eyeY = compact ? 4.15 : 3.45;
-          const mouthY = compact ? 5.05 : 4.45;
+          const eyeY = (compact ? 4.15 : 3.45) + gemShiftY;
+          const mouthY = (compact ? 5.05 : 4.45) + gemShiftY;
           if (isClosed) {
             dot(eyeMain, 3.90 + eyeShiftX, eyeY + 0.22, 0.80, 0.32);
             dot(eyeMain, 6.22 + eyeShiftX, eyeY + 0.22, 0.80, 0.32);
@@ -849,8 +855,8 @@
           dot(armLU, 1.6, 5.4, 0.5, 0.9); dot(armLL, 1.2, 6.0, 0.5, 0.45);
           dot(armRU, 8.9, 5.4, 0.5, 0.9); dot(armRL, 9.3, 6.0, 0.5, 0.45);
           if (!faceBlocked) {
-            if (tick % 14 < 12) { dot(eyeMain, 3.90, 3.72, 0.82, 0.28); dot(eyeMain, 6.22, 3.72, 0.82, 0.28); }
-            dot(eyeMain, 5.2, 4.55, 0.62, 0.24);
+            if (tick % 14 < 12) { dot(eyeMain, 3.90, 3.72 + gemShiftY, 0.82, 0.28); dot(eyeMain, 6.22, 3.72 + gemShiftY, 0.82, 0.28); }
+            dot(eyeMain, 5.2, 4.55 + gemShiftY, 0.62, 0.24);
           }
           dot(isLight ? 'rgba(244, 244, 245, 0.4)' : 'rgba(7, 7, 9, 0.53)', 2.4, 8.75, 6.2, 0.4, false);
           const bx = 8.2, by = 0.0;
@@ -881,8 +887,8 @@
     if (lowUsageFace) {
       const shiftedLeft = mood === 'Working' || mood === 'Terminal';
       const eyeShiftX = shiftedLeft ? -0.25 : 0;
-      const eyeY = compact ? 4.15 : 3.45;
-      const mouthY = compact ? 5.05 : 4.45;
+      const eyeY = (compact ? 4.15 : 3.45) + gemShiftY;
+      const mouthY = (compact ? 5.05 : 4.45) + gemShiftY;
       let luGx = lookX, luGy = lookY, luClosed = false;
       if (mood === 'Idle') luClosed = closed;
       else if (mood === 'Listening') { luGx = lookX * 0.65; luGy = lookY * 0.55; }
@@ -954,7 +960,7 @@
     }
 
     if (hurt) {
-      const ey = compact ? 3.85 : 3.05;
+      const ey = (compact ? 3.85 : 3.05) + gemShiftY;
       dot(eyeMain, 3.65, ey, 0.4, 0.35); dot(eyeMain, 4.05, ey + 0.32, 0.45, 0.35); dot(eyeMain, 3.65, ey + 0.64, 0.4, 0.35);
       dot(eyeMain, 6.75, ey, 0.4, 0.35); dot(eyeMain, 6.3, ey + 0.32, 0.45, 0.35); dot(eyeMain, 6.75, ey + 0.64, 0.4, 0.35);
       if (hurtT >= 4) {
@@ -1879,10 +1885,10 @@
 
   function renderAllOnce() {
     const navMood = performance.now() < celebrateUntilMs ? 'Done' : 'Idle';
-    drawMascot(navMeta.ctx, navMeta.w, navMeta.h, 2.1, currentSkin, navMood, globalTick, 0, navMeta.dpr, 3, simLookX, simLookY);
-    if (tbAppMeta) drawMascot(tbAppMeta.ctx, tbAppMeta.w, tbAppMeta.h, 1.35, currentSkin === 'gemini' ? userPreferredSkin : currentSkin, 'Idle', globalTick, 0, tbAppMeta.dpr);
-    if (tbGemMeta) drawMascot(tbGemMeta.ctx, tbGemMeta.w, tbGemMeta.h, 1.35, 'gemini', 'Idle', globalTick, 0, tbGemMeta.dpr);
-    if (macTrayMeta) drawMascot(macTrayMeta.ctx, macTrayMeta.w, macTrayMeta.h, 1.15, 'light', 'Idle', 0, 0, macTrayMeta.dpr);
+    drawMascot(navMeta.ctx, navMeta.w, navMeta.h, 2.1, currentSkin, navMood, globalTick, { centerY: true }, navMeta.dpr, 3, simLookX, simLookY);
+    if (tbAppMeta) drawMascot(tbAppMeta.ctx, tbAppMeta.w, tbAppMeta.h, 1.35, currentSkin === 'gemini' ? userPreferredSkin : currentSkin, 'Idle', globalTick, { centerY: true }, tbAppMeta.dpr);
+    if (tbGemMeta) drawMascot(tbGemMeta.ctx, tbGemMeta.w, tbGemMeta.h, 1.35, 'gemini', 'Idle', globalTick, { centerY: true }, tbGemMeta.dpr);
+    if (macTrayMeta) drawMascot(macTrayMeta.ctx, macTrayMeta.w, macTrayMeta.h, 1.15, 'light', 'Idle', 0, { centerY: true }, macTrayMeta.dpr);
     drawMascot(heroMeta.ctx, heroMeta.w, heroMeta.h, renderHeroPx, currentSkin, heroMood, globalTick, { hurt: hurtTicks, press: pressTicks, dance: danceTicks, headphones: headphonesOn }, heroMeta.dpr, 3, simLookX, simLookY);
     moodTiles.forEach((t, i) => {
       const trackEyes = t.mood === 'Idle' || t.mood === 'LowUsage';
