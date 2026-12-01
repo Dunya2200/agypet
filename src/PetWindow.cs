@@ -452,7 +452,14 @@ namespace AgyPet
             };
             ApplyWebsiteMenuTheme(contextMenu, settings.Skin);
             PopulateContextMenu();
-            stage.ContextMenu = contextMenu;
+
+            stage.MouseRightButtonUp += (s, e) =>
+            {
+                e.Handled = true;
+                contextMenu.PlacementTarget = stage;
+                contextMenu.Placement = PlacementMode.Custom;
+                contextMenu.IsOpen = true;
+            };
 
             stage.MouseLeftButtonDown += OnPetMouseDown;
             stage.MouseMove += OnPetMouseMove;
@@ -2836,36 +2843,42 @@ namespace AgyPet
 
             var rowGrid = new FrameworkElementFactory(typeof(Grid));
             var col0 = new FrameworkElementFactory(typeof(ColumnDefinition));
-            col0.SetValue(ColumnDefinition.WidthProperty, GridLength.Auto);
+            col0.SetValue(ColumnDefinition.WidthProperty, new GridLength(1, GridUnitType.Star));
             var col1 = new FrameworkElementFactory(typeof(ColumnDefinition));
-            col1.SetValue(ColumnDefinition.WidthProperty, new GridLength(1, GridUnitType.Star));
-            var col2 = new FrameworkElementFactory(typeof(ColumnDefinition));
-            col2.SetValue(ColumnDefinition.WidthProperty, GridLength.Auto);
+            col1.SetValue(ColumnDefinition.WidthProperty, GridLength.Auto);
             rowGrid.AppendChild(col0);
             rowGrid.AppendChild(col1);
-            rowGrid.AppendChild(col2);
-
-            var check = new FrameworkElementFactory(typeof(TextBlock), "CheckMark");
-            check.SetValue(Grid.ColumnProperty, 0);
-            check.SetValue(TextBlock.TextProperty, "✓");
-            check.SetValue(TextBlock.FontSizeProperty, 11.0);
-            check.SetValue(TextBlock.FontWeightProperty, FontWeights.Bold);
-            check.SetValue(TextBlock.ForegroundProperty, theme.Accent);
-            check.SetValue(FrameworkElement.WidthProperty, 16.0);
-            check.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 4, 0));
-            check.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-            check.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            check.SetValue(UIElement.OpacityProperty, 0.0);
-            check.SetValue(UIElement.VisibilityProperty, Visibility.Collapsed);
 
             var header = new FrameworkElementFactory(typeof(ContentPresenter));
-            header.SetValue(Grid.ColumnProperty, 1);
+            header.SetValue(Grid.ColumnProperty, 0);
             header.SetValue(ContentPresenter.ContentSourceProperty, "Header");
             header.SetValue(ContentPresenter.RecognizesAccessKeyProperty, true);
             header.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
 
+            var toggleTrack = new FrameworkElementFactory(typeof(Border), "ToggleTrack");
+            toggleTrack.SetValue(Grid.ColumnProperty, 1);
+            toggleTrack.SetValue(FrameworkElement.WidthProperty, 28.0);
+            toggleTrack.SetValue(FrameworkElement.HeightProperty, 16.0);
+            toggleTrack.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
+            toggleTrack.SetValue(Border.BackgroundProperty, theme.PillHover);
+            toggleTrack.SetValue(Border.BorderBrushProperty, theme.BorderStrong);
+            toggleTrack.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+            toggleTrack.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            toggleTrack.SetValue(FrameworkElement.MarginProperty, new Thickness(14, 0, 0, 0));
+            toggleTrack.SetValue(UIElement.VisibilityProperty, Visibility.Collapsed);
+
+            var toggleKnob = new FrameworkElementFactory(typeof(Border), "ToggleKnob");
+            toggleKnob.SetValue(FrameworkElement.WidthProperty, 10.0);
+            toggleKnob.SetValue(FrameworkElement.HeightProperty, 10.0);
+            toggleKnob.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
+            toggleKnob.SetValue(Border.BackgroundProperty, theme.InkMuted);
+            toggleKnob.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left);
+            toggleKnob.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            toggleKnob.SetValue(FrameworkElement.MarginProperty, new Thickness(2, 0, 2, 0));
+            toggleTrack.AppendChild(toggleKnob);
+
             var arrow = new FrameworkElementFactory(typeof(TextBlock), "SubArrow");
-            arrow.SetValue(Grid.ColumnProperty, 2);
+            arrow.SetValue(Grid.ColumnProperty, 1);
             arrow.SetValue(TextBlock.TextProperty, "›");
             arrow.SetValue(TextBlock.FontSizeProperty, 14.0);
             arrow.SetValue(TextBlock.ForegroundProperty, theme.InkMuted);
@@ -2873,8 +2886,8 @@ namespace AgyPet
             arrow.SetValue(FrameworkElement.MarginProperty, new Thickness(12, -1, 0, 0));
             arrow.SetValue(UIElement.VisibilityProperty, Visibility.Collapsed);
 
-            rowGrid.AppendChild(check);
             rowGrid.AppendChild(header);
+            rowGrid.AppendChild(toggleTrack);
             rowGrid.AppendChild(arrow);
             pill.AppendChild(rowGrid);
             root.AppendChild(pill);
@@ -2918,12 +2931,15 @@ namespace AgyPet
             miTpl.Triggers.Add(trHi);
 
             var trChkable = new Trigger { Property = MenuItem.IsCheckableProperty, Value = true };
-            trChkable.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Visible, "CheckMark"));
+            trChkable.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Visible, "ToggleTrack"));
             miTpl.Triggers.Add(trChkable);
 
             var trChk = new Trigger { Property = MenuItem.IsCheckedProperty, Value = true };
-            trChk.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Visible, "CheckMark"));
-            trChk.Setters.Add(new Setter(UIElement.OpacityProperty, 1.0, "CheckMark"));
+            trChk.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Visible, "ToggleTrack"));
+            trChk.Setters.Add(new Setter(Border.BackgroundProperty, FrozenRgb(0x31, 0x86, 0xFF), "ToggleTrack"));
+            trChk.Setters.Add(new Setter(Border.BorderBrushProperty, FrozenRgb(0x31, 0x86, 0xFF), "ToggleTrack"));
+            trChk.Setters.Add(new Setter(Border.BackgroundProperty, FrozenRgb(0xFF, 0xFF, 0xFF), "ToggleKnob"));
+            trChk.Setters.Add(new Setter(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right, "ToggleKnob"));
             miTpl.Triggers.Add(trChk);
 
             var trSub = new Trigger { Property = MenuItem.HasItemsProperty, Value = true };
@@ -2948,6 +2964,7 @@ namespace AgyPet
 
             menu.Resources[typeof(MenuItem)] = miStyle;
             menu.Resources[typeof(Separator)] = sepStyle;
+            menu.Resources[MenuItem.SeparatorStyleKey] = sepStyle;
         }
 
         MenuItem BuildSizeSliderItem(MenuItem parentMenu)
