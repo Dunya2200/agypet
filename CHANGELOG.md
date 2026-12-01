@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 (2026-12-02)
+- **Independent Menu & Popup Theme**: Added **Menu & Popup Theme** setting (`Automatic (Match Skin)`, `Classic`, `Dark Remake`, `Light Frost`, `Gemini`) across Windows, macOS, and Linux so popups and menus can follow your preferred palette independently of the mascot skin.
+- **NativeAOT Cross-Platform Releases & Compressed Windows Assets**: Moved macOS (`osx-arm64` / `osx-x64`) and Linux (`linux-x64` / `linux-arm64`) builds to single-file NativeAOT and GZip-compressed Windows font resources for much smaller binaries and faster launch.
+- **Progress Card & Test Reliability Fixes**: Fixed progress card pill border radius, Linux NativeAOT status header wrapping, tar staging race during Linux packaging, and deterministic blink state resets inside `Snap()`.
+
 ## 1.0.0 (2026-12-01)
 - **Google Gemini Desktop App Integration**: Added native detection & live UI tracking for **Google Gemini** (`Gemini.exe` on Windows, `Gemini.app` / `Google Gemini` on macOS & Linux), composer & mini-chat bar perching with anti-flash settling, live activity classification (`Thinking`, `Searching`, `Browsing`, `Working` in Canvas/Code, `Listening` in Gemini Live, `Error`, plus smooth `Working` fallback while streaming), and automatic Antigravity quota suppression when in Gemini.
 - **Gemini Sparkle Skin & Auto-Syncing Menus**: Added the 4th official pixel skin **Gemini Sparkle (`28×28`)** matched directly to `oglogo/google-gemini.svg`, plus **`Auto-Switch to Gemini in Gemini App`** which automatically switches the mascot, context menus, tray theme, and hover cards into Gemini's sapphire palette and back when switching between Antigravity and Gemini.
