@@ -35,9 +35,9 @@ Grab the single executable for your OS from [`yvs1n/agypet` Latest Release](http
 
 | Platform | Download | Notes |
 | :--- | :--- | :--- |
-| **Windows 10 / 11** | **[`AgyPet.exe`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet.exe)** | ~256 KB portable WPF binary (built-in `.NET 4.x`; click *More info → Run anyway* if SmartScreen prompts) |
-| **macOS (Apple Silicon & Intel)** | **[`AgyPet-macOS.dmg`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet-macOS.dmg)** | True `lipo` Universal `.app` (~34 MB `.dmg`) with monochrome Menu Bar controls (runs cleanly without a Dock icon) |
-| **Linux (`x64` / `arm64`)** | **[`AgyPet-linux-x64`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet-linux-x64)** · **[`AgyPet-linux-arm64`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet-linux-arm64)** | Self-contained trimmed binary (~19–20 MB), zero FUSE or extra libraries required |
+| **Windows 10 / 11** | **[`AgyPet.exe`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet.exe)** | ~429 KB portable WPF binary with GZip-compressed website typography (built-in `.NET 4.x`; click *More info → Run anyway* if SmartScreen prompts) |
+| **macOS (Apple Silicon & Intel)** | **[`AgyPet-macOS.dmg`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet-macOS.dmg)** | True `lipo` Universal `.app` compiled with `.NET 8` NativeAOT & monochrome Menu Bar controls (runs cleanly without a Dock icon) |
+| **Linux (`x64` / `arm64`)** | **[`AgyPet-linux-x64`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet-linux-x64)** · **[`AgyPet-linux-arm64`](https://github.com/yvs1n/agypet/releases/latest/download/AgyPet-linux-arm64)** | Self-extracting `.NET 8` NativeAOT binary, zero `.NET` runtime or FUSE required |
 
 ```bash
 # Linux quick run

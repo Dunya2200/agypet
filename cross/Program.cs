@@ -36,7 +36,7 @@ namespace AgyPet
                 desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
                 settings = PetSettings.Load();
-                try { settings.SyncStartupIfEnabled(Environment.ProcessPath ?? ""); } catch { }
+                try { settings.SyncStartupIfEnabled(Updater.ResolveExecutablePath()); } catch { }
                 monitor = new ActivityMonitor();
                 monitor.Start();
                 updater = new Updater(
@@ -103,7 +103,7 @@ namespace AgyPet
         {
             try
             {
-                string exe = Environment.ProcessPath ?? (Process.GetCurrentProcess().MainModule != null ? Process.GetCurrentProcess().MainModule.FileName : "");
+                string exe = Updater.ResolveExecutablePath();
                 ReleaseSingleInstance();
                 if (!string.IsNullOrEmpty(exe))
                     Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });

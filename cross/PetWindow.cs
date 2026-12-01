@@ -668,7 +668,7 @@ namespace AgyPet
         public void SetStartWithWindows(bool enabled)
         {
             settings.StartWithWindows = enabled;
-            PetSettings.ApplyStartup(enabled, Environment.ProcessPath ?? "");
+            PetSettings.ApplyStartup(enabled, Updater.ResolveExecutablePath());
             settings.Save();
             NotifyStateChanged();
         }
@@ -2157,7 +2157,7 @@ namespace AgyPet
                 var prevRows = new List<Control>();
                 prevRows.Add(CheckRow(L.T("menu.preview.live"), !previewMode, () => SetPreviewMood(null)));
                 prevRows.Add(MenuSeparator());
-                foreach (MascotMood m in Enum.GetValues(typeof(MascotMood)))
+                foreach (MascotMood m in Enum.GetValues<MascotMood>())
                 {
                     var captured = m;
                     prevRows.Add(CheckRow(L.MoodName(captured), previewMode && previewMood == captured, () => SetPreviewMood(captured)));
@@ -2185,7 +2185,7 @@ namespace AgyPet
                     {
                         settings.StartWithWindows = !settings.StartWithWindows;
                         settings.Save();
-                        PetSettings.ApplyStartup(settings.StartWithWindows, Environment.ProcessPath ?? "");
+                        PetSettings.ApplyStartup(settings.StartWithWindows, Updater.ResolveExecutablePath());
                         NotifyStateChanged();
                     }),
                     CheckRow(L.T("menu.autoupdate"), settings.AutoUpdate, () => { settings.AutoUpdate = !settings.AutoUpdate; settings.Save(); NotifyStateChanged(); }),

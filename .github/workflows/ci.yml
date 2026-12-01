@@ -31,16 +31,21 @@ jobs:
 
   linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      - name: Install NativeAOT build prerequisites
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
       - name: Run cross-platform tests on Linux
         run: dotnet run --project cross/tests/AgyPet.Cross.Tests.csproj -c Release
-      - name: Build single-file AgyPet-linux-x64
-        run: dotnet publish cross/AgyPet.Cross.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -o out/linux-x64 && mv out/linux-x64/AgyPet out/linux-x64/AgyPet-linux-x64
+      - name: Build NativeAOT AgyPet-linux-x64
+        run: |
+          dotnet publish cross/AgyPet.Cross.csproj -c Release -r linux-x64 -p:PublishAot=true -o out/linux-x64
+          chmod +x tools/package-linux-aot.sh
+          ./tools/package-linux-aot.sh out/linux-x64 out/linux-x64/AgyPet-linux-x64
       - uses: actions/upload-artifact@v4
         with:
           name: AgyPet-linux-x64
@@ -57,10 +62,10 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Run cross-platform tests on macOS
         run: dotnet run --project cross/tests/AgyPet.Cross.Tests.csproj -c Release
-      - name: Build Universal macOS DMG
+      - name: Build NativeAOT Universal macOS DMG
         run: |
-          dotnet publish cross/AgyPet.Cross.csproj -c Release -r osx-arm64 --self-contained true -p:PublishSingleFile=true -o out/osx-arm64
-          dotnet publish cross/AgyPet.Cross.csproj -c Release -r osx-x64 --self-contained true -p:PublishSingleFile=true -o out/osx-x64
+          dotnet publish cross/AgyPet.Cross.csproj -c Release -r osx-arm64 -p:PublishAot=true -o out/osx-arm64
+          dotnet publish cross/AgyPet.Cross.csproj -c Release -r osx-x64 -p:PublishAot=true -o out/osx-x64
           chmod +x tools/package-macos.sh
           ./tools/package-macos.sh "0.0.0" out/osx-arm64/AgyPet out/osx-x64/AgyPet bin/AgyPet-macOS.dmg
       - uses: actions/upload-artifact@v4

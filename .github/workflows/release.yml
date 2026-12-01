@@ -71,22 +71,41 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Run cross-platform tests on Linux
+      - name: Install NativeAOT build prerequisites
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+      - name: Run cross-platform tests on Linux (x64)
         run: dotnet run --project cross/tests/AgyPet.Cross.Tests.csproj -c Release
-      - name: Publish single-file Linux x64 & arm64 binaries
+      - name: Publish NativeAOT Linux x64 binary
         run: |
-          dotnet publish cross/AgyPet.Cross.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=true -p:TrimMode=partial -o out/linux-x64
-          dotnet publish cross/AgyPet.Cross.csproj -c Release -r linux-arm64 --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=true -p:TrimMode=partial -o out/linux-arm64
-          mkdir -p dist
-          cp out/linux-x64/AgyPet dist/AgyPet-linux-x64
-          cp out/linux-arm64/AgyPet dist/AgyPet-linux-arm64
-          chmod +x dist/AgyPet-linux-x64 dist/AgyPet-linux-arm64
+          dotnet publish cross/AgyPet.Cross.csproj -c Release -r linux-x64 -p:PublishAot=true -o out/linux-x64
+          chmod +x tools/package-linux-aot.sh
+          ./tools/package-linux-aot.sh out/linux-x64 dist/AgyPet-linux-x64
       - uses: actions/upload-artifact@v4
         with:
-          name: dist-linux
-          path: |
-            dist/AgyPet-linux-x64
-            dist/AgyPet-linux-arm64
+          name: dist-linux-x64
+          path: dist/AgyPet-linux-x64
+
+  build-linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install NativeAOT build prerequisites
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+      - name: Run cross-platform tests on Linux (arm64)
+        run: dotnet run --project cross/tests/AgyPet.Cross.Tests.csproj -c Release
+      - name: Publish NativeAOT Linux arm64 binary
+        run: |
+          dotnet publish cross/AgyPet.Cross.csproj -c Release -r linux-arm64 -p:PublishAot=true -o out/linux-arm64
+          chmod +x tools/package-linux-aot.sh
+          ./tools/package-linux-aot.sh out/linux-arm64 dist/AgyPet-linux-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux-arm64
+          path: dist/AgyPet-linux-arm64
 
   build-macos:
     needs: version
@@ -99,10 +118,10 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Run cross-platform tests on macOS
         run: dotnet run --project cross/tests/AgyPet.Cross.Tests.csproj -c Release
-      - name: Publish Universal macOS DMG
+      - name: Publish NativeAOT Universal macOS DMG
         run: |
-          dotnet publish cross/AgyPet.Cross.csproj -c Release -r osx-arm64 --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=true -p:TrimMode=partial -o out/osx-arm64
-          dotnet publish cross/AgyPet.Cross.csproj -c Release -r osx-x64 --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=true -p:TrimMode=partial -o out/osx-x64
+          dotnet publish cross/AgyPet.Cross.csproj -c Release -r osx-arm64 -p:PublishAot=true -o out/osx-arm64
+          dotnet publish cross/AgyPet.Cross.csproj -c Release -r osx-x64 -p:PublishAot=true -o out/osx-x64
           chmod +x tools/package-macos.sh
           ./tools/package-macos.sh "${{ needs.version.outputs.version }}" out/osx-arm64/AgyPet out/osx-x64/AgyPet dist/AgyPet-macOS.dmg
       - uses: actions/upload-artifact@v4
@@ -111,7 +130,7 @@ jobs:
           path: dist/AgyPet-macOS.dmg
 
   publish:
-    needs: [version, build-windows, build-linux, build-macos]
+    needs: [version, build-windows, build-linux, build-linux-arm64, build-macos]
     runs-on: windows-latest
     timeout-minutes: 10
     steps:

@@ -14,10 +14,32 @@ trap 'rm -rf "$STAGE"' EXIT
 APP="$STAGE/AgyPet.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$STAGE/icon.iconset"
 
-# Combine arm64 & x86_64 .NET 8 single-file binaries into one true Universal Mach-O
-# executable (avoids execv pidversion mismatch with macOS MenuBarAgent / RunningBoard).
+# Combine arm64 & x86_64 .NET 8 NativeAOT (or single-file) binaries & native .dylibs
+# into one true Universal Mach-O .app bundle.
 lipo -create "$ARM64_BIN" "$X64_BIN" -output "$APP/Contents/MacOS/AgyPet"
 chmod +x "$APP/Contents/MacOS/AgyPet"
+
+ARM64_DIR="$(dirname "$ARM64_BIN")"
+X64_DIR="$(dirname "$X64_BIN")"
+for dylib in "$ARM64_DIR"/*.dylib; do
+  [ -e "$dylib" ] || continue
+  fname="$(basename "$dylib")"
+  x64_dylib="$X64_DIR/$fname"
+  if [ -e "$x64_dylib" ]; then
+    archs_a="$(lipo -archs "$dylib" 2>/dev/null || echo "")"
+    archs_b="$(lipo -archs "$x64_dylib" 2>/dev/null || echo "")"
+    if echo "$archs_a" | grep -q "arm64" && echo "$archs_a" | grep -q "x86_64"; then
+      cp -a "$dylib" "$APP/Contents/MacOS/$fname"
+    elif echo "$archs_b" | grep -q "arm64" && echo "$archs_b" | grep -q "x86_64"; then
+      cp -a "$x64_dylib" "$APP/Contents/MacOS/$fname"
+    else
+      lipo -create "$dylib" "$x64_dylib" -output "$APP/Contents/MacOS/$fname"
+    fi
+  else
+    cp -a "$dylib" "$APP/Contents/MacOS/$fname"
+  fi
+  chmod +x "$APP/Contents/MacOS/$fname"
+done
 
 # Render multi-size Antigravity icon PNGs & assemble AgyPet.icns
 python3 - "$STAGE/icon.iconset" << 'PYEOF'

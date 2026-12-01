@@ -26,9 +26,23 @@ $refs = @(
 ) | ForEach-Object { "/r:$_" }
 
 $sources = @(Get-ChildItem (Join-Path $PSScriptRoot 'src') -Filter *.cs -Recurse | ForEach-Object FullName)
+$gzFontDir = Join-Path $out 'fonts-gz'
+New-Item -ItemType Directory -Force $gzFontDir | Out-Null
 $fontRes = @(
-    Get-ChildItem (Join-Path $PSScriptRoot 'assets\fonts') -Filter *.ttf -ErrorAction SilentlyContinue |
-        ForEach-Object { "/res:$($_.FullName),$($_.Name)" }
+    Get-ChildItem (Join-Path $PSScriptRoot 'assets\fonts') -Filter *.ttf -ErrorAction SilentlyContinue | ForEach-Object {
+        $gzPath = Join-Path $gzFontDir ($_.Name + '.gz')
+        if (-not (Test-Path $gzPath) -or (Get-Item $gzPath).LastWriteTimeUtc -lt $_.LastWriteTimeUtc) {
+            $rawFs = [IO.File]::OpenRead($_.FullName)
+            try {
+                $outFs = [IO.File]::Create($gzPath)
+                try {
+                    $gzStream = New-Object IO.Compression.GZipStream($outFs, [IO.Compression.CompressionLevel]::Optimal)
+                    try { $rawFs.CopyTo($gzStream) } finally { $gzStream.Dispose() }
+                } finally { $outFs.Dispose() }
+            } finally { $rawFs.Dispose() }
+        }
+        "/res:$gzPath,$($_.Name).gz"
+    }
 )
 
 if ($Test) {

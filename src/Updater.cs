@@ -185,7 +185,7 @@ namespace AgyPet
         public void ApplyReadyUpdate()
         {
             if (string.IsNullOrEmpty(readyExe) || !File.Exists(readyExe)) return;
-            string currentExe = EnvironmentProcessPath();
+            string currentExe = ResolveExecutablePath();
             string exe = readyExe;
             readyExe = null;
             try
@@ -204,11 +204,15 @@ namespace AgyPet
                 }
 #endif
                 SetStatus("Installing " + readyTag + "...");
-                Process.Start(new ProcessStartInfo(exe, "--update \"" + currentExe + "\"")
+                var psi = new ProcessStartInfo(exe, "--update \"" + currentExe + "\"")
                 {
                     UseShellExecute = false,
                     WorkingDirectory = Path.GetDirectoryName(currentExe) ?? PetSettings.DataDir
-                });
+                };
+#if NET8_0_OR_GREATER
+                psi.Environment.Remove("AGYPET_SELF_PATH");
+#endif
+                Process.Start(psi);
 #if NET8_0_OR_GREATER
                 if (shutdownApp != null) shutdownApp();
 #else
@@ -221,9 +225,12 @@ namespace AgyPet
             }
         }
 
-        static string EnvironmentProcessPath()
+        public static string ResolveExecutablePath()
         {
 #if NET8_0_OR_GREATER
+            string selfOverride = Environment.GetEnvironmentVariable("AGYPET_SELF_PATH");
+            if (!string.IsNullOrEmpty(selfOverride) && File.Exists(selfOverride))
+                return selfOverride;
             return Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule.FileName;
 #else
             return Process.GetCurrentProcess().MainModule.FileName;
@@ -234,7 +241,7 @@ namespace AgyPet
         public static void RunSelfUpdate(string targetPath)
         {
             if (string.IsNullOrWhiteSpace(targetPath)) return;
-            string self = EnvironmentProcessPath();
+            string self = ResolveExecutablePath();
             if (string.Equals(Path.GetFullPath(self), Path.GetFullPath(targetPath), StringComparison.OrdinalIgnoreCase))
                 return;
 
@@ -257,11 +264,15 @@ namespace AgyPet
                     if (File.Exists(targetPath)) File.Replace(tmp, targetPath, null);
                     else File.Move(tmp, targetPath);
 
-                    Process.Start(new ProcessStartInfo(targetPath)
+                    var launchPsi = new ProcessStartInfo(targetPath)
                     {
                         UseShellExecute = false,
                         WorkingDirectory = dir ?? PetSettings.DataDir
-                    });
+                    };
+#if NET8_0_OR_GREATER
+                    launchPsi.Environment.Remove("AGYPET_SELF_PATH");
+#endif
+                    Process.Start(launchPsi);
                     return;
                 }
                 catch
@@ -275,7 +286,7 @@ namespace AgyPet
         {
             try
             {
-                string currentExe = EnvironmentProcessPath();
+                string currentExe = ResolveExecutablePath();
                 string staged = Path.Combine(UpdateFolder, AssetName);
                 if (File.Exists(staged) && !string.Equals(Path.GetFullPath(currentExe), Path.GetFullPath(staged), StringComparison.OrdinalIgnoreCase))
                     File.Delete(staged);

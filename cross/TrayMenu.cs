@@ -200,7 +200,7 @@ namespace AgyPet
             liveModeItem = Check(L.T("menu.preview.live"), () => { window.SetPreviewMood(null); SyncChecks(); });
             previewMenu.Add(liveModeItem);
             previewMenu.Add(new NativeMenuItemSeparator());
-            foreach (MascotMood m in Enum.GetValues(typeof(MascotMood)))
+            foreach (MascotMood m in Enum.GetValues<MascotMood>())
             {
                 var captured = m;
                 var item = new NativeMenuItem(L.MoodName(captured)) { ToggleType = NativeMenuItemToggleType.CheckBox };
@@ -230,7 +230,7 @@ namespace AgyPet
             {
                 settings.StartWithWindows = !settings.StartWithWindows;
                 settings.Save();
-                PetSettings.ApplyStartup(settings.StartWithWindows, Environment.ProcessPath ?? "");
+                PetSettings.ApplyStartup(settings.StartWithWindows, Updater.ResolveExecutablePath());
                 SyncChecks();
             });
             autoUpdateItem = Check(L.T("menu.autoupdate"), () => { settings.AutoUpdate = !settings.AutoUpdate; settings.Save(); SyncChecks(); });

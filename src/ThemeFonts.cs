@@ -2,11 +2,12 @@ using System;
 using System.Drawing;
 using System.Drawing.Text;
 using System.IO;
+using System.IO.Compression;
 using System.Reflection;
 
 namespace AgyPet
 {
-    // Extracts and loads the website's bundled Plus Jakarta Sans font files into WPF and WinForms.
+    // Extracts and loads the website's bundled Plus Jakarta Sans font files (GZip-compressed in EXE) into WPF and WinForms.
     static class ThemeFonts
     {
         static readonly string[] FontNames =
@@ -35,10 +36,32 @@ namespace AgyPet
                     var asm = Assembly.GetExecutingAssembly();
                     foreach (string name in FontNames)
                     {
+                        string target = Path.Combine(dir, name);
+                        using (var gz = asm.GetManifestResourceStream(name + ".gz"))
+                        {
+                            if (gz != null)
+                            {
+                                long expectedLen = -1;
+                                if (gz.CanSeek && gz.Length >= 4)
+                                {
+                                    gz.Seek(-4, SeekOrigin.End);
+                                    int b0 = gz.ReadByte(), b1 = gz.ReadByte(), b2 = gz.ReadByte(), b3 = gz.ReadByte();
+                                    expectedLen = (uint)(b0 | (b1 << 8) | (b2 << 16) | (b3 << 24));
+                                    gz.Seek(0, SeekOrigin.Begin);
+                                }
+                                if (expectedLen <= 0 || !File.Exists(target) || new FileInfo(target).Length != expectedLen)
+                                {
+                                    using (var dec = new GZipStream(gz, CompressionMode.Decompress))
+                                    using (var fs = File.Create(target))
+                                        dec.CopyTo(fs);
+                                }
+                                continue;
+                            }
+                        }
+
                         using (var s = asm.GetManifestResourceStream(name))
                         {
                             if (s == null) continue;
-                            string target = Path.Combine(dir, name);
                             if (!File.Exists(target) || new FileInfo(target).Length != s.Length)
                             {
                                 using (var fs = File.Create(target))
