@@ -246,11 +246,12 @@ html.js .nav-bar {
 .nav-item {
   position: relative;
   z-index: 1;
-  padding: 8px 12px;
+  padding: 8px 10px;
+  white-space: nowrap;
   border-radius: var(--r-nav);
   color: var(--ink-secondary);
   text-decoration: none;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   transition:
     color 160ms ease-out,
@@ -285,10 +286,11 @@ html.js .nav-bar {
   background: transparent;
   color: var(--ink-secondary);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
-  padding: 4px 12px;
+  padding: 4px 10px;
   border-radius: var(--r-nav);
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 160ms ease-out,
@@ -957,6 +959,31 @@ html.js .nav-bar {
   grid-template-columns: 224px minmax(0, 1fr);
 }
 
+/* Google Gemini Desktop App Layout inside OS Window */
+.gemini-shell.is-active {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background:
+    radial-gradient(62% 55% at 86% 12% in oklch, oklch(0.58 0.19 258 / 0.12), transparent),
+    radial-gradient(45% 45% at 15% 88% in oklch, oklch(0.65 0.18 152 / 0.08), transparent),
+    var(--bg-canvas);
+}
+
+.gemini-shell .agy-thread {
+  flex: 1;
+}
+
+.sim-trans-switch {
+  gap: 4px;
+  padding: 3px;
+}
+
+.sim-trans-switch .chip-btn {
+  padding: 3px 9px;
+  font-size: 11.5px;
+}
+
 /* Antigravity IDE 4-pane Layout inside OS Window */
 .ide-shell.is-active {
   display: grid;
@@ -1221,6 +1248,15 @@ html.js .nav-bar {
 .tb-ico-ide {
   background: oklch(0.46 0.18 256 / 0.28);
   color: oklch(0.76 0.14 252);
+}
+
+.tb-ico-gemini {
+  background: oklch(0.24 0.04 258);
+}
+
+.tb-ico-gemini canvas {
+  display: block;
+  image-rendering: pixelated;
 }
 
 .tb-ico-cli {
@@ -2062,10 +2098,10 @@ html.js .stage-hover-card.is-open {
   margin-top: 4px;
 }
 
-/* ---- Three Skins Showcase ---- */
+/* ---- Four Skins Showcase (1.55x) ---- */
 .skins-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--grid-gap);
 }
 
@@ -2080,6 +2116,21 @@ html.js .stage-hover-card.is-open {
     radial-gradient(60% 60% at 88% 20% in oklch, oklch(0.55 0.20 29 / 0.22), transparent),
     radial-gradient(70% 70% at 60% 88% in oklch, oklch(0.52 0.20 256 / 0.26), transparent),
     var(--bg-skin-plate);
+}
+
+.skin-preview-gemini {
+  background:
+    radial-gradient(58% 58% at 50% 10% in oklch, oklch(0.62 0.22 25 / 0.24), transparent),
+    radial-gradient(58% 58% at 12% 52% in oklch, oklch(0.82 0.16 86 / 0.20), transparent),
+    radial-gradient(64% 64% at 82% 58% in oklch, oklch(0.60 0.20 258 / 0.28), transparent),
+    var(--bg-skin-plate);
+}
+
+.stage-hover-card[data-skin="gemini"] {
+  background:
+    linear-gradient(145deg in oklch, oklch(0.16 0.04 258 / 0.96), oklch(0.20 0.06 254 / 0.96));
+  border-color: oklch(0.66 0.16 254 / 0.40);
+  color: oklch(0.96 0.005 250);
 }
 
 .stage-hover-card[data-skin="light"] {

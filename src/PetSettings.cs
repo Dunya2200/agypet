@@ -71,6 +71,17 @@ namespace AgyPet
             new LocationOption("off", "Off (Corner / Taskbar Only)"),
         };
 
+        public string TransitionStyle { get; set; }
+
+        public static readonly LocationOption[] TransitionOptions =
+        {
+            new LocationOption(MascotCore.GlideTransition, "Smooth Glide (Default)"),
+            new LocationOption(MascotCore.HopTransition, "Arc Hop"),
+            new LocationOption(MascotCore.SpringTransition, "Spring Bounce"),
+            new LocationOption(MascotCore.FloatTransition, "Gentle Float"),
+            new LocationOption(MascotCore.InstantTransition, "Snap (Instant)"),
+        };
+
         public const double MinPixelSize = 2.4;
         public const double MaxPixelSize = 7.2;
         public const double DefaultPixelSize = 4.2;
@@ -99,6 +110,8 @@ namespace AgyPet
         public bool Headphones { get; set; }
         public bool StartWithWindows { get; set; }
         public bool AutoUpdate { get; set; }
+        public bool AutoGeminiSkin { get; set; }
+        public bool HasCompletedOnboarding { get; set; }
 
         public static string DefaultMinimizedCornerFor(bool isMacOs)
         {
@@ -138,6 +151,9 @@ namespace AgyPet
             Headphones = false;
             StartWithWindows = false;
             AutoUpdate = true;
+            AutoGeminiSkin = true;
+            TransitionStyle = MascotCore.GlideTransition;
+            HasCompletedOnboarding = false;
         }
 
         public static double PixelSizeFor(string size)
@@ -187,7 +203,15 @@ namespace AgyPet
 #else
                     var s = new JavaScriptSerializer().Deserialize<PetSettings>(raw);
 #endif
-                    if (s != null) { s.Normalize(); return s; }
+                    if (s != null)
+                    {
+                        if (raw.IndexOf("HasCompletedOnboarding", StringComparison.OrdinalIgnoreCase) < 0)
+                            s.HasCompletedOnboarding = true;
+                        if (raw.IndexOf("AutoGeminiSkin", StringComparison.OrdinalIgnoreCase) < 0)
+                            s.AutoGeminiSkin = true;
+                        s.Normalize();
+                        return s;
+                    }
                 }
             }
             catch { }
@@ -256,6 +280,7 @@ namespace AgyPet
             PlacementMode = PlacementMode == "free" ? "free" : "pin-chat";
             MinimizedCorner = NormalizeCorner(MinimizedCorner);
             CliPlacement = NormalizeCliPlacement(CliPlacement);
+            TransitionStyle = MascotCore.NormalizeTransitionStyle(TransitionStyle);
             if (Size != "small" && Size != "medium" && Size != "large") Size = "medium";
             if (double.IsNaN(PixelSize) || PixelSize <= 0)
                 PixelSize = PixelSizeFor(Size);

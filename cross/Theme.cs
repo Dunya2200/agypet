@@ -127,11 +127,50 @@ namespace AgyPet
             ActiveSliceFill = FrozenArgb(0x77, 0x42, 0x7A, 0xF2),
         };
 
+        static readonly SkinPalette GeminiPalette = new SkinPalette
+        {
+            PopoverBg = new LinearGradientBrush
+            {
+                StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
+                EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
+                GradientStops = new GradientStops
+                {
+                    new GradientStop(Color.FromArgb(0xF5, 0x10, 0x18, 0x30), 0.0),
+                    new GradientStop(Color.FromArgb(0xF5, 0x16, 0x26, 0x4A), 0.55),
+                    new GradientStop(Color.FromArgb(0xF5, 0x1E, 0x1E, 0x3E), 1.0),
+                },
+            },
+            CardBg = FrozenRgb(0x10, 0x18, 0x2F),
+            InputBg = FrozenRgb(0x0D, 0x14, 0x26),
+            ButtonBg = FrozenRgb(0x1B, 0x2A, 0x4B),
+            BorderStrong = FrozenArgb(0x46, 0x60, 0xA5, 0xFA),
+            BorderSubtle = FrozenArgb(0x24, 0x60, 0xA5, 0xFA),
+            PillHover = FrozenArgb(0x1E, 0x60, 0xA5, 0xFA),
+            InkPrimary = FrozenRgb(0xF8, 0xFA, 0xFC),
+            InkSecondary = FrozenRgb(0xCB, 0xD5, 0xE1),
+            InkMuted = FrozenRgb(0x94, 0xA3, 0xB8),
+            Accent = FrozenRgb(0x60, 0xA5, 0xFA),
+            ProgressFill = new LinearGradientBrush
+            {
+                StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
+                EndPoint = new Avalonia.RelativePoint(1, 0, Avalonia.RelativeUnit.Relative),
+                GradientStops = new GradientStops
+                {
+                    new GradientStop(Color.FromRgb(0xFA, 0x44, 0x41), 0.0),
+                    new GradientStop(Color.FromRgb(0xF8, 0xBF, 0x12), 0.35),
+                    new GradientStop(Color.FromRgb(0x12, 0xBA, 0x62), 0.65),
+                    new GradientStop(Color.FromRgb(0x32, 0x87, 0xFE), 1.0),
+                },
+            },
+            ActiveSliceFill = FrozenArgb(0x70, 0x32, 0x87, 0xFE),
+        };
+
         public static SkinPalette ForSkin(string skin)
         {
             string norm = MascotCore.NormalizeSkin(skin);
             if (norm == MascotCore.DarkSkin) return DarkPalette;
             if (norm == MascotCore.LightSkin) return LightPalette;
+            if (norm == MascotCore.GeminiSkin) return GeminiPalette;
             return ClassicPalette;
         }
 
@@ -239,25 +278,29 @@ namespace AgyPet
             string norm = MascotCore.NormalizeSkin(skin);
             byte[] rgba = new byte[size * size * 4];
             var mask = MascotCore.AgyArchMask;
-            double cellW = size / 20.0;
-            double cellH = (size - 4.0) / 18.0;
+            int rows = mask.Length;
+            int cols = mask[0].Length;
+            double cellW = size / (double)cols;
+            double cellH = (size - 4.0) / rows;
             double yOff = 2.0;
 
-            for (int r = 0; r < mask.Length; r++)
+            for (int r = 0; r < rows; r++)
             {
                 string row = mask[r];
-                for (int c = 0; c < row.Length; c++)
+                for (int c = 0; c < cols; c++)
                 {
                     if (row[c] != '#') continue;
                     bool hasTop = r > 0 && mask[r - 1][c] == '#';
-                    bool hasBottom = r + 1 < mask.Length && mask[r + 1][c] == '#';
+                    bool hasBottom = r + 1 < rows && mask[r + 1][c] == '#';
                     bool hasLeft = c > 0 && row[c - 1] == '#';
-                    bool hasRight = c + 1 < row.Length && row[c + 1] == '#';
+                    bool hasRight = c + 1 < cols && row[c + 1] == '#';
+                    double u = cols > 1 ? c / (double)(cols - 1) : 0.5;
+                    double v = rows > 1 ? r / (double)(rows - 1) : 0.5;
                     RgbColor rgb = norm == MascotCore.DarkSkin
-                        ? MascotCore.DarkArchPixel(c / 19.0, r / 17.0, false, !hasTop, !hasLeft || !hasRight, !hasBottom)
+                        ? MascotCore.DarkArchPixel(u, v, false, !hasTop, !hasLeft || !hasRight, !hasBottom)
                         : norm == MascotCore.LightSkin
-                            ? MascotCore.LightArchPixel(c / 19.0, r / 17.0, false, !hasTop, !hasLeft || !hasRight, !hasBottom)
-                            : MascotCore.OfficialArchPixel(c / 19.0, r / 17.0, false, !hasTop, !hasBottom && r >= 8 && r <= 12 && c >= 6 && c <= 13);
+                            ? MascotCore.LightArchPixel(u, v, false, !hasTop, !hasLeft || !hasRight, !hasBottom)
+                            : MascotCore.OfficialArchPixel(u, v, false, !hasTop, !hasBottom && v >= 0.44 && v <= 0.72 && u >= 0.30 && u <= 0.70);
 
                     int x0 = Math.Max(0, (int)Math.Floor(c * cellW));
                     int x1 = Math.Min(size - 1, (int)Math.Ceiling((c + 1) * cellW) - 1);
@@ -277,12 +320,15 @@ namespace AgyPet
                 }
             }
 
-            // Cute eyes so tray/app icon reads crisply even at 16px
-            byte er = norm == MascotCore.DarkSkin ? (byte)248 : (byte)32;
-            byte eg = norm == MascotCore.DarkSkin ? (byte)250 : (byte)33;
-            byte eb = norm == MascotCore.DarkSkin ? (byte)252 : (byte)36;
-            FillRect(rgba, size, (int)(size * 0.34), (int)(size * 0.34), Math.Max(2, size / 10), Math.Max(2, size / 10), er, eg, eb);
-            FillRect(rgba, size, (int)(size * 0.56), (int)(size * 0.34), Math.Max(2, size / 10), Math.Max(2, size / 10), er, eg, eb);
+            // Cute white eyeballs + dark pupils (inverted on Light Frost) so tray/app icon reads crisply
+            bool inv = norm == MascotCore.LightSkin;
+            byte er = inv ? (byte)11 : (byte)248;
+            byte eg = inv ? (byte)18 : (byte)250;
+            byte eb = inv ? (byte)32 : (byte)252;
+            int eyeW = Math.Max(2, size / 11);
+            int eyeH = Math.Max(2, size / 11);
+            FillRect(rgba, size, (int)(size * 0.35), (int)(size * 0.35), eyeW, eyeH, er, eg, eb);
+            FillRect(rgba, size, (int)(size * 0.56), (int)(size * 0.35), eyeW, eyeH, er, eg, eb);
 
             return EncodeUncompressedPng(size, size, rgba);
         }

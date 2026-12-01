@@ -1,68 +1,155 @@
 (() => {
   'use strict';
 
-  // ---- 1. Exact 20x18 Antigravity Pixel Mascot Engine (18 Reactions + Classic & Dark Remake) ----
+  // ---- 1. 1.55x Antigravity (30x27) & Gemini Sparkle (28x28) Pixel Mascot Engine ----
   const ARCH_MASK = [
-    "........####........",
-    ".......######.......",
-    "......########......",
-    "......########......",
-    ".....##########.....",
-    ".....##########.....",
-    ".....##########.....",
-    "....############....",
-    "....############....",
-    "....############....",
-    "....####....####....",
-    "...####......####...",
-    "...###........###...",
-    "...###........###...",
-    "..###..........###..",
-    ".###............###.",
-    ".##..............##.",
-    "##................##",
+    ".............####.............",
+    "...........########...........",
+    "..........##########..........",
+    "..........##########..........",
+    ".........############.........",
+    ".........############.........",
+    "........##############........",
+    "........##############........",
+    "........##############........",
+    "........##############........",
+    ".......################.......",
+    ".......################.......",
+    ".......################.......",
+    "......##################......",
+    "......#######....#######......",
+    "......######......######......",
+    ".....######........######.....",
+    ".....#####..........#####.....",
+    ".....####............####.....",
+    "....#####............#####....",
+    "....####..............####....",
+    "...#####..............#####...",
+    "...####................####...",
+    "..####..................####..",
+    ".####....................####.",
+    "####......................####",
+    "###........................###",
   ];
 
-  // Alternating leg-hop masks for Idle click dance
+  // Alternating leg-hop masks for Idle click dance (30x27)
   const DANCE_LEFT_MASK = [
-    ...ARCH_MASK.slice(0, 12),
-    "...###........###...",
-    "...###.......####...",
-    "..###........###....",
-    ".###................",
-    ".##.................",
-    "##..................",
+    ...ARCH_MASK.slice(0, 22),
+    "...####................######.",
+    "..####..................#####.",
+    ".####.........................",
+    "####..........................",
+    "###...........................",
   ];
 
   const DANCE_RIGHT_MASK = [
-    ...ARCH_MASK.slice(0, 12),
-    "...###........###...",
-    "..####........###...",
-    "....###........###..",
-    "................###.",
-    ".................##.",
-    "..................##",
+    ...ARCH_MASK.slice(0, 22),
+    ".######................####...",
+    ".#####..................####..",
+    ".........................####.",
+    "..........................####",
+    "...........................###",
   ];
 
   const COMPACT_MASK = [
-    "....................",
-    "....................",
-    "....................",
-    "....................",
-    "......########......",
-    ".....##########.....",
-    "....############....",
-    "....############....",
-    "....############....",
-    "....############....",
-    "....############....",
-    "....############....",
-    ".....##########.....",
-    "......########......",
-    "....................",
-    "....................",
-    "....................",
-    "....................",
+    ...Array(6).fill(".............................."),
+    ".........############.........",
+    "........##############........",
+    ".......################.......",
+    ...Array(9).fill("......##################......"),
+    ".......################.......",
+    "........##############........",
+    ".........############.........",
+    ...Array(6).fill(".............................."),
+  ];
+
+  const GEMINI_MASK = [
+    ".............##.............",
+    ".............##.............",
+    ".............##.............",
+    "............####............",
+    "............####............",
+    "...........######...........",
+    "..........########..........",
+    "..........########..........",
+    ".........##########.........",
+    "........############........",
+    "......################......",
+    ".....##################.....",
+    "...######################...",
+    "############################",
+    "############################",
+    "...######################...",
+    ".....##################.....",
+    "......################......",
+    "........############........",
+    ".........##########.........",
+    "..........########..........",
+    "..........########..........",
+    "...........######...........",
+    "............####............",
+    "............####............",
+    ".............##.............",
+    ".............##.............",
+    ".............##.............",
+  ];
+
+  const GEMINI_DANCE_LEFT = [
+    "............##..............",
+    "............##..............",
+    "............##..............",
+    "...........####.............",
+    "...........####.............",
+    "..........######............",
+    ".........########...........",
+    ".........########...........",
+    "........##########..........",
+    ".......############.........",
+    "......################......",
+    ".....##################.....",
+    "...######################...",
+    "############################",
+    "############################",
+    "...######################...",
+    ".....##################.....",
+    "......################......",
+    ".........############.......",
+    "..........##########........",
+    "...........########.........",
+    "...........########.........",
+    "............######..........",
+    "............####............",
+    "............####............",
+    "..............##............",
+    "..............##............",
+    "..............##............",
+  ];
+
+  const GEMINI_DANCE_RIGHT = GEMINI_DANCE_LEFT.map((r) => [...r].reverse().join(''));
+
+  const GEMINI_COMPACT = [
+    ...Array(4).fill("............................"),
+    ".............##.............",
+    "............####............",
+    "...........######...........",
+    "..........########..........",
+    ".........##########.........",
+    "........############........",
+    "......################......",
+    ".....##################.....",
+    "....####################....",
+    "...######################...",
+    "...######################...",
+    "....####################....",
+    ".....##################.....",
+    "......################......",
+    "........############........",
+    ".........##########.........",
+    "..........########..........",
+    "...........######...........",
+    "............####............",
+    ".............##.............",
+    ...Array(4).fill("............................"),
   ];
 
   const MOODS = [
@@ -133,18 +220,32 @@
     return `rgb(${c[0]} ${c[1]} ${c[2]})`;
   }
 
-  // Restore exact vivid Classic Antigravity gradient field
+  // Exact premultiplied SVG color field matched to Google-Antigravity-Icon-Full-Color.svg
   function officialPixelColor(u, v, compact, topEdge, innerArch) {
     if (compact) v = Math.max(0.04, Math.min(0.96, (v - 0.16) / 0.68));
-    let c = lerpRgb([30, 120, 255], [44, 134, 255], Math.min(1, Math.max(0, (v - 0.35) / 0.65)));
-    c = lerpRgb(c, [78, 196, 70], Math.min(1, gauss(u, v, 0.23, 0.34, 0.18, 0.22) * 1.15));
-    c = lerpRgb(c, [31, 168, 216], Math.min(0.85, gauss(u, v, 0.20, 0.54, 0.14, 0.16) * 0.85));
-    c = lerpRgb(c, [248, 198, 24], Math.min(1, gauss(u, v, 0.40, 0.06, 0.17, 0.17) * 1.25));
-    c = lerpRgb(c, [250, 116, 32], Math.min(1, gauss(u, v, 0.54, 0.08, 0.16, 0.16) * 1.2));
-    c = lerpRgb(c, [239, 68, 58], Math.min(1, gauss(u, v, 0.65, 0.21, 0.16, 0.19) * 1.18));
-    c = lerpRgb(c, [123, 97, 236], Math.min(0.85, gauss(u, v, 0.72, 0.44, 0.14, 0.16) * 0.9));
-    if (topEdge && u < 0.6) c = shiftLight(c, 0.08);
-    else if (innerArch) c = shiftLight(c, -0.14);
+    const svgBlue = [0x31, 0x86, 0xFF];
+    let c = svgBlue;
+    c = lerpRgb(c, [0x00, 0xC4, 0x62], Math.min(0.92, gauss(u, v, 0.24, 0.36, 0.14, 0.21) * 0.92));
+    c = lerpRgb(c, [0xF8, 0xCE, 0x16], Math.min(0.92, gauss(u, v, 0.34, 0.14, 0.15, 0.15) * 0.88));
+    c = lerpRgb(c, [0xFB, 0xBC, 0x04], Math.min(0.95, gauss(u, v, 0.45, 0.04, 0.14, 0.14) * 0.90));
+    c = lerpRgb(c, [0xFC, 0x41, 0x3D], Math.min(0.96, gauss(u, v, 0.64, 0.16, 0.15, 0.22) * 0.96));
+    c = lerpRgb(c, [0x6D, 0x8A, 0xF8], Math.min(0.70, gauss(u, v, 0.72, 0.44, 0.11, 0.15) * 0.68));
+    c = lerpRgb(c, svgBlue, Math.min(0.75, gauss(u, v, 0.50, 0.72, 0.38, 0.26) * 0.65));
+    if (topEdge && u < 0.6) c = shiftLight(c, 0.05);
+    return rgbCss(c);
+  }
+
+  // Exact Google Gemini SVG color distribution (google-gemini.svg)
+  function geminiPixelColor(u, v, compact, topEdge, sideEdge, bottomEdge) {
+    if (compact) v = Math.max(0.06, Math.min(0.94, (v - 0.14) / 0.72));
+    let c = lerpRgb([0x41, 0x93, 0xE8], [0x32, 0x87, 0xFE], Math.max(0, Math.min(1, (u - 0.45) / 0.45)));
+    c = lerpRgb(c, [0xEC, 0x7A, 0x45], Math.min(1, gauss(u, v, 0.30, 0.32, 0.12, 0.13) * 0.85));
+    c = lerpRgb(c, [0x7E, 0xCA, 0x58], Math.min(1, gauss(u, v, 0.30, 0.68, 0.12, 0.13) * 0.85));
+    c = lerpRgb(c, [0xFA, 0x44, 0x41], Math.min(1, gauss(u, v, 0.46, 0.04, 0.19, 0.18) * 1.12));
+    c = lerpRgb(c, [0xF8, 0xBF, 0x12], Math.min(1, gauss(u, v, 0.04, 0.50, 0.22, 0.18) * 1.14));
+    c = lerpRgb(c, [0x12, 0xBA, 0x62], Math.min(1, gauss(u, v, 0.46, 0.96, 0.19, 0.18) * 1.12));
+    if (topEdge && u > 0.52) c = shiftLight(c, 0.05);
+    else if (bottomEdge && v > 0.85) c = shiftLight(c, -0.04);
     return rgbCss(c);
   }
 
@@ -173,30 +274,41 @@
     const v = Math.max(0.0, Math.min(1.0, y / 8.5));
     if (skin === 'dark') return darkPixelColor(u, v, false, false, true, false);
     if (skin === 'light') return lightPixelColor(u, v, false, false, true, false);
+    if (skin === 'gemini') return geminiPixelColor(u, v, false, false, false, false);
     return officialPixelColor(u, v, false, false, false);
   }
 
   function buildMaskCache(skin, variant) {
     const compact = variant === 'compact';
-    const mask = compact ? COMPACT_MASK : (variant === 'danceL' ? DANCE_LEFT_MASK : (variant === 'danceR' ? DANCE_RIGHT_MASK : ARCH_MASK));
+    const isGem = skin === 'gemini';
+    const mask = isGem
+      ? (compact ? GEMINI_COMPACT : (variant === 'danceL' ? GEMINI_DANCE_LEFT : (variant === 'danceR' ? GEMINI_DANCE_RIGHT : GEMINI_MASK)))
+      : (compact ? COMPACT_MASK : (variant === 'danceL' ? DANCE_LEFT_MASK : (variant === 'danceR' ? DANCE_RIGHT_MASK : ARCH_MASK)));
+    const rows = mask.length;
+    const cols = mask[0].length;
+    const originX = isGem ? 1.0 : 0.5;
+    const cellW = (isGem ? 9.0 : 10.0) / cols;
+    const cellH = 9.0 / rows;
     const cells = [];
-    for (let r = 0; r < mask.length; r++) {
+    for (let r = 0; r < rows; r++) {
       const row = mask[r];
-      for (let c = 0; c < row.length; c++) {
+      for (let c = 0; c < cols; c++) {
         if (row[c] !== '#') continue;
         const hasLeft = c > 0 && row[c - 1] === '#';
-        const hasRight = c + 1 < row.length && row[c + 1] === '#';
+        const hasRight = c + 1 < cols && row[c + 1] === '#';
         const hasTop = r > 0 && mask[r - 1][c] === '#';
-        const hasBottom = r + 1 < mask.length && mask[r + 1][c] === '#';
-        const u = c / 19;
-        const v = r / 17;
-        const innerArch = !hasBottom && r >= 8 && r <= 12 && c >= 6 && c <= 13;
+        const hasBottom = r + 1 < rows && mask[r + 1][c] === '#';
+        const u = cols > 1 ? c / (cols - 1) : 0.5;
+        const v = rows > 1 ? r / (rows - 1) : 0.5;
+        const innerArch = !hasBottom && v >= 0.44 && v <= 0.72 && u >= 0.30 && u <= 0.70;
         const fill = skin === 'dark'
           ? darkPixelColor(u, v, compact, !hasTop, !hasLeft || !hasRight, !hasBottom)
           : (skin === 'light'
             ? lightPixelColor(u, v, compact, !hasTop, !hasLeft || !hasRight, !hasBottom)
-            : officialPixelColor(u, v, compact, !hasTop, innerArch));
-        cells.push({ x: 0.5 + c * 0.5, y: r * 0.5, w: 0.5, h: 0.5, fill });
+            : (isGem
+              ? geminiPixelColor(u, v, compact, !hasTop, !hasLeft || !hasRight, !hasBottom)
+              : officialPixelColor(u, v, compact, !hasTop, innerArch)));
+        cells.push({ x: originX + c * cellW, y: r * cellH, w: cellW, h: cellH, fill });
       }
     }
     return cells;
@@ -234,6 +346,12 @@
       danceL: buildMaskCache('light', 'danceL'),
       danceR: buildMaskCache('light', 'danceR'),
     },
+    gemini: {
+      normal: buildMaskCache('gemini', 'normal'),
+      compact: buildMaskCache('gemini', 'compact'),
+      danceL: buildMaskCache('gemini', 'danceL'),
+      danceR: buildMaskCache('gemini', 'danceR'),
+    },
   };
 
   function setupHiDpiCanvas(canvas) {
@@ -252,9 +370,10 @@
   function drawMascot(ctx, w, h, px, skin, mood, tick, state = 0, dpr = 1, orbCount = 3, lookX = 0, lookY = 0) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, Math.round(w * dpr), Math.round(h * dpr));
-    const safeSkin = (skin === 'dark' || skin === 'light') ? skin : 'classic';
+    const safeSkin = (skin === 'dark' || skin === 'light' || skin === 'gemini') ? skin : 'classic';
     const isDark = safeSkin === 'dark';
     const isLight = safeSkin === 'light';
+    const isGemini = safeSkin === 'gemini';
     const compact = mood === 'Sleeping';
     const isIdle = mood === 'Idle';
     const hurt = !compact && (typeof state === 'object' ? (state.hurt > 0) : state > 0);
@@ -299,7 +418,9 @@
       }
     };
 
-    const eyeMain = isDark ? '#F8FAFC' : '#0B1220';
+    const eyeMain = isLight ? '#0B1220' : '#F8FAFC';
+    const eyePupil = isLight ? '#F8FAFC' : '#0B1220';
+    const gemShiftY = isGemini ? 0.55 : 0;
     const isMono = isDark || isLight;
     const mWhite = isLight ? '#0B0B0A' : '#F4F4F5';
     const mSilver = isLight ? '#5E5E55' : '#A1A1AA';
@@ -374,24 +495,23 @@
 
     const drawEyes = (lx, ly, rx, ry, isClosed, gx = 0, gy = 0, shortH = false) => {
       if (isClosed) {
-        dot(eyeMain, lx, ly + 0.4, 0.9, 0.35);
-        dot(eyeMain, rx, ry + 0.4, 0.9, 0.35);
+        dot(eyeMain, lx, ly + gemShiftY + 0.36, 0.80, 0.32);
+        dot(eyeMain, rx, ry + gemShiftY + 0.36, 0.80, 0.32);
         return;
       }
-      const ew = 0.90;
-      const eh = shortH ? 0.55 : 0.92;
-      const pSize = shortH ? 0.28 : 0.36;
-      const padY = shortH ? 0.05 : 0.06;
-      const pupilFill = isDark ? '#0B1220' : '#F8FAFC';
-      dot(eyeMain, lx, ly, ew, eh);
-      dot(eyeMain, rx, ry, ew, eh);
-      drawPupilDot(lx, ly, ew, eh, gx, gy, pSize, 0.06, padY, pupilFill);
-      drawPupilDot(rx, ry, ew, eh, gx, gy, pSize, 0.06, padY, pupilFill);
+      const ew = 0.80;
+      const eh = shortH ? 0.49 : 0.82;
+      const pSize = shortH ? 0.25 : 0.32;
+      const padY = shortH ? 0.04 : 0.05;
+      dot(eyeMain, lx, ly + gemShiftY, ew, eh);
+      dot(eyeMain, rx, ry + gemShiftY, ew, eh);
+      drawPupilDot(lx, ly + gemShiftY, ew, eh, gx, gy, pSize, 0.05, padY, eyePupil);
+      drawPupilDot(rx, ry + gemShiftY, ew, eh, gx, gy, pSize, 0.05, padY, eyePupil);
     };
 
     const drawHappyEyes = () => {
-      dot(eyeMain, 3.7, 3.4, 0.4, 0.4); dot(eyeMain, 4.1, 3.0, 0.5, 0.4); dot(eyeMain, 4.6, 3.4, 0.4, 0.4);
-      dot(eyeMain, 6.0, 3.4, 0.4, 0.4); dot(eyeMain, 6.4, 3.0, 0.5, 0.4); dot(eyeMain, 6.9, 3.4, 0.4, 0.4);
+      dot(eyeMain, 3.75, 3.4 + gemShiftY, 0.36, 0.36); dot(eyeMain, 4.10, 3.04 + gemShiftY, 0.45, 0.36); dot(eyeMain, 4.55, 3.4 + gemShiftY, 0.36, 0.36);
+      dot(eyeMain, 6.05, 3.4 + gemShiftY, 0.36, 0.36); dot(eyeMain, 6.40, 3.04 + gemShiftY, 0.45, 0.36); dot(eyeMain, 6.85, 3.4 + gemShiftY, 0.36, 0.36);
     };
 
     switch (mood) {
@@ -416,7 +536,7 @@
         }
         break;
       case 'Sleeping':
-        if (!faceBlocked) { dot(eyeMain, 4.0, 4.3, 0.9, 0.35); dot(eyeMain, 6.2, 4.3, 0.9, 0.35); }
+        if (!faceBlocked) { dot(eyeMain, 4.0, 4.3 + gemShiftY, 0.80, 0.32); dot(eyeMain, 6.2, 4.3 + gemShiftY, 0.80, 0.32); }
         if ((Math.floor(tick / 10) % 4) >= 1) shape(isMono ? mDim : '#64748B', 8.6, -1.1, ["###", "..#", ".#.", "###"]);
         if ((Math.floor(tick / 10) % 4) >= 2) shape(isMono ? mWhite : '#38BDF8', 11.4, -2.5, ["####", "..#.", ".#..", "####"]);
         break;
@@ -431,12 +551,11 @@
         break;
       case 'Thinking': {
         if (!faceBlocked) {
-          dot(eyeMain, 3.9, 2.75, 0.88, 0.60);
-          dot(eyeMain, 6.3, 2.75, 0.88, 0.84);
+          dot(eyeMain, 3.95, 2.80 + gemShiftY, 0.78, 0.54);
+          dot(eyeMain, 6.25, 2.80 + gemShiftY, 0.78, 0.76);
           const tg = Math.sin(tick * 0.08) * 0.78;
-          const pupilFill = isDark ? '#0B1220' : '#F8FAFC';
-          drawPupilDot(3.9, 2.75, 0.88, 0.60, tg, -0.72, 0.30, 0.06, 0.05, pupilFill);
-          drawPupilDot(6.3, 2.75, 0.88, 0.84, tg, -0.72, 0.34, 0.06, 0.06, pupilFill);
+          drawPupilDot(3.95, 2.80 + gemShiftY, 0.78, 0.54, tg, -0.72, 0.27, 0.05, 0.04, eyePupil);
+          drawPupilDot(6.25, 2.80 + gemShiftY, 0.78, 0.76, tg, -0.72, 0.30, 0.05, 0.05, eyePupil);
         }
         dot(armLU, 1.5, 4.8, 0.5, 1.0); dot(armLL, 1.1, 5.4, 0.5, 0.5);
         dot(bodyColorAt(safeSkin, 8.5, 4.6), 8.6, 4.6, 0.55, 0.85); dot(bodyColorAt(safeSkin, 8.5, 4.2), 7.6, 4.2, 1.05, 0.5);
@@ -593,10 +712,8 @@
         if (!faceBlocked) {
           const ax = Math.sin(tick * 0.65);
           const ay = Math.cos(tick * 0.45) * 0.65;
-          const eyeShell = isLight ? '#0B1220' : '#F8FAFC';
-          const eyeCore = isLight ? '#F8FAFC' : '#0B1220';
-          dot(eyeShell, 3.6, 2.9, 1.25, 1.25); drawPupilDot(3.6, 2.9, 1.25, 1.25, ax, ay, 0.55, 0.08, 0.08, eyeCore);
-          dot(eyeShell, 6.1, 2.9, 1.25, 1.25); drawPupilDot(6.1, 2.9, 1.25, 1.25, ax, ay, 0.55, 0.08, 0.08, eyeCore);
+          dot(eyeMain, 3.65, 2.95, 1.12, 1.12); drawPupilDot(3.65, 2.95, 1.12, 1.12, ax, ay, 0.48, 0.07, 0.07, eyePupil);
+          dot(eyeMain, 6.12, 2.95, 1.12, 1.12); drawPupilDot(6.12, 2.95, 1.12, 1.12, ax, ay, 0.48, 0.07, 0.07, eyePupil);
         }
         dot(armRaisedL, 1.1, 3.7, 0.5, 1.0); dot(armRaisedR, 9.4, 3.7, 0.5, 1.0);
         if (tick % 10 >= 2) {
@@ -608,12 +725,10 @@
         if (!faceBlocked) {
           const qx = Math.sin(tick * 0.12) * 0.7;
           const qy = -0.45 + Math.cos(tick * 0.12) * 0.35;
-          const eyeShell = isLight ? '#0B1220' : '#F8FAFC';
-          const eyeCore = isLight ? '#F8FAFC' : '#0B1220';
-          dot(eyeMain, 3.7, 3.2, 0.88, 0.88);
-          drawPupilDot(3.7, 3.2, 0.88, 0.88, qx, qy, 0.34, 0.06, 0.06, isDark ? '#0B1220' : '#F8FAFC');
-          dot(eyeShell, 6.0, 2.8, 1.4, 1.4);
-          drawPupilDot(6.0, 2.8, 1.4, 1.4, qx, qy, 0.55, 0.10, 0.10, eyeCore);
+          dot(eyeMain, 3.75, 3.22, 0.78, 0.78);
+          drawPupilDot(3.75, 3.22, 0.78, 0.78, qx, qy, 0.30, 0.05, 0.05, eyePupil);
+          dot(eyeMain, 6.02, 2.86, 1.24, 1.24);
+          drawPupilDot(6.02, 2.86, 1.24, 1.24, qx, qy, 0.48, 0.09, 0.09, eyePupil);
         }
         if (tick % 16 >= 2) {
           shape(isMono ? mWhite : '#38BDF8', 4.0, -2.3, [".##.", "...#", "..#."]);
@@ -702,14 +817,13 @@
           const eyeY = compact ? 4.15 : 3.45;
           const mouthY = compact ? 5.05 : 4.45;
           if (isClosed) {
-            dot(eyeMain, 3.85 + eyeShiftX, eyeY + 0.25, 0.9, 0.35);
-            dot(eyeMain, 6.25 + eyeShiftX, eyeY + 0.25, 0.9, 0.35);
+            dot(eyeMain, 3.90 + eyeShiftX, eyeY + 0.22, 0.80, 0.32);
+            dot(eyeMain, 6.22 + eyeShiftX, eyeY + 0.22, 0.80, 0.32);
           } else {
-            const pupil = isDark ? '#0B1220' : '#F8FAFC';
-            dot(eyeMain, 3.85 + eyeShiftX, eyeY, 0.92, 0.58);
-            dot(eyeMain, 6.25 + eyeShiftX, eyeY, 0.92, 0.58);
-            drawPupilDot(3.85 + eyeShiftX, eyeY, 0.92, 0.58, gx, gy, 0.30, 0.06, 0.05, pupil);
-            drawPupilDot(6.25 + eyeShiftX, eyeY, 0.92, 0.58, gx, gy, 0.30, 0.06, 0.05, pupil);
+            dot(eyeMain, 3.90 + eyeShiftX, eyeY, 0.82, 0.52);
+            dot(eyeMain, 6.22 + eyeShiftX, eyeY, 0.82, 0.52);
+            drawPupilDot(3.90 + eyeShiftX, eyeY, 0.82, 0.52, gx, gy, 0.27, 0.05, 0.04, eyePupil);
+            drawPupilDot(6.22 + eyeShiftX, eyeY, 0.82, 0.52, gx, gy, 0.27, 0.05, 0.04, eyePupil);
           }
           if (drawMouth && !compact) dot(eyeMain, 5.15 + eyeShiftX, mouthY, 0.72, 0.25);
           const drop = tick % 12;
@@ -735,7 +849,7 @@
           dot(armLU, 1.6, 5.4, 0.5, 0.9); dot(armLL, 1.2, 6.0, 0.5, 0.45);
           dot(armRU, 8.9, 5.4, 0.5, 0.9); dot(armRL, 9.3, 6.0, 0.5, 0.45);
           if (!faceBlocked) {
-            if (tick % 14 < 12) { dot(eyeMain, 3.85, 3.7, 0.92, 0.30); dot(eyeMain, 6.25, 3.7, 0.92, 0.30); }
+            if (tick % 14 < 12) { dot(eyeMain, 3.90, 3.72, 0.82, 0.28); dot(eyeMain, 6.22, 3.72, 0.82, 0.28); }
             dot(eyeMain, 5.2, 4.55, 0.62, 0.24);
           }
           dot(isLight ? 'rgba(244, 244, 245, 0.4)' : 'rgba(7, 7, 9, 0.53)', 2.4, 8.75, 6.2, 0.4, false);
@@ -783,14 +897,13 @@
       else if (mood === 'Multitasking') { luGx = Math.sin(tick * 0.32); luGy = -0.75 + Math.cos(tick * 0.32) * 0.25; }
       else if (mood === 'Sleeping') { luClosed = true; }
       if (luClosed) {
-        dot(eyeMain, 3.85 + eyeShiftX, eyeY + 0.25, 0.9, 0.35);
-        dot(eyeMain, 6.25 + eyeShiftX, eyeY + 0.25, 0.9, 0.35);
+        dot(eyeMain, 3.90 + eyeShiftX, eyeY + 0.22, 0.80, 0.32);
+        dot(eyeMain, 6.22 + eyeShiftX, eyeY + 0.22, 0.80, 0.32);
       } else {
-        const pupil = isDark ? '#0B1220' : '#F8FAFC';
-        dot(eyeMain, 3.85 + eyeShiftX, eyeY, 0.92, 0.58);
-        dot(eyeMain, 6.25 + eyeShiftX, eyeY, 0.92, 0.58);
-        drawPupilDot(3.85 + eyeShiftX, eyeY, 0.92, 0.58, luGx, luGy, 0.30, 0.06, 0.05, pupil);
-        drawPupilDot(6.25 + eyeShiftX, eyeY, 0.92, 0.58, luGx, luGy, 0.30, 0.06, 0.05, pupil);
+        dot(eyeMain, 3.90 + eyeShiftX, eyeY, 0.82, 0.52);
+        dot(eyeMain, 6.22 + eyeShiftX, eyeY, 0.82, 0.52);
+        drawPupilDot(3.90 + eyeShiftX, eyeY, 0.82, 0.52, luGx, luGy, 0.27, 0.05, 0.04, eyePupil);
+        drawPupilDot(6.22 + eyeShiftX, eyeY, 0.82, 0.52, luGx, luGy, 0.27, 0.05, 0.04, eyePupil);
       }
       if (mood !== 'Speaking' && !compact) dot(eyeMain, 5.15 + eyeShiftX, mouthY, 0.72, 0.25);
       const drop = tick % 12;
@@ -926,12 +1039,12 @@
     app: [
       { mood: 'Thinking', msg: 'Planning OS-screen simulator & skin-themed blurred glass menus…', status: 'Planning steps' },
       { mood: 'Reading', msg: 'Inspecting MascotCore.cs & Google-Antigravity-Icon-Full-Color.svg…', status: 'Scanning files' },
-      { mood: 'Working', msg: 'Syncing Light Frost and SVG gradient weights across Windows, macOS & Linux…', status: 'Editing code' },
-      { mood: 'Done', msg: 'All checks passed cleanly — ready to ship!', status: 'Task complete!' },
+      { mood: 'Working', msg: 'Syncing 1.55x pixel art, Light Frost eyes & reversible transitions…', status: 'Editing code' },
+      { mood: 'Done', msg: '28 Windows & 12 Cross tests passed cleanly!', status: 'Task complete!' },
     ],
     ide: [
       { mood: 'Reading', msg: 'Scanning MascotCore.OfficialArchPixel and Theme.cs palette tokens…', status: 'Reading MascotCore.cs' },
-      { mood: 'Working', msg: 'Editing OfficialArchPixel Gaussian weights & Light skin contrast rules…', status: 'Editing MascotCore.cs' },
+      { mood: 'Working', msg: 'Editing OfficialArchPixel 30x27 mask & linear size interpolation…', status: 'Editing MascotCore.cs' },
       { mood: 'Terminal', msg: 'Running .\\build.ps1 -Test && dotnet run CrossTests…', status: 'Running tests in IDE' },
       { mood: 'Done', msg: 'Build & all tests passed!', status: 'Task complete!' },
     ],
@@ -940,15 +1053,25 @@
       { mood: 'Terminal', msg: 'Running .\\build.ps1 -Test', status: 'agy · run_command' },
       { mood: 'Done', msg: 'Tests passed!', status: 'agy · complete' },
     ],
+    gemini: [
+      { mood: 'Thinking', msg: 'Thinking in Google Gemini Desktop…', status: 'Thinking · Auto-skin synced' },
+      { mood: 'Searching', msg: 'Searching sources across the web…', status: 'Searching web · Sapphire menu' },
+      { mood: 'Working', msg: 'Writing Canvas summary & code blocks…', status: 'Canvas / Code active' },
+      { mood: 'Idle', msg: 'Done — Gemini Sparkle stays perched cleanly above composer.', status: 'Ready' },
+    ],
   };
 
   let currentSkin = 'classic';
+  let userPreferredSkin = 'classic';
+  let simTransitionStyle = 'hop';
   let activeOsScreen = 'win'; // 'win' | 'mac' | 'linux'
-  let activeDesktopApp = 'app'; // 'app' | 'ide' | 'cli'
+  let activeDesktopApp = 'app'; // 'app' | 'ide' | 'cli' | 'gemini'
   let activeChat = 'overlay';
   let isMinimized = false;
   let heroMood = 'Working';
   let heroPx = 4.2;
+  let renderHeroPx = 4.2;
+  let targetHeroPx = 4.2;
   let dictationOn = false;
   let headphonesOn = false;
   let manualHoldUntil = 0;
@@ -969,6 +1092,7 @@
 
   const navCanvas = document.getElementById('nav-mascot');
   const tbAppCanvas = document.getElementById('tb-app-logo');
+  const tbGemCanvas = document.getElementById('tb-gem-logo');
   const macTrayCanvas = document.getElementById('mac-tray-mascot');
   const heroCanvas = document.getElementById('hero-mascot');
   const bentoVisCanvas = document.getElementById('bento-vis-canvas');
@@ -976,6 +1100,7 @@
   const bentoCliCanvas = document.getElementById('bento-cli-canvas');
   const navMeta = setupHiDpiCanvas(navCanvas);
   const tbAppMeta = tbAppCanvas ? setupHiDpiCanvas(tbAppCanvas) : null;
+  const tbGemMeta = tbGemCanvas ? setupHiDpiCanvas(tbGemCanvas) : null;
   const macTrayMeta = macTrayCanvas ? setupHiDpiCanvas(macTrayCanvas) : null;
   const heroMeta = setupHiDpiCanvas(heroCanvas);
   const bentoVisMeta = bentoVisCanvas ? setupHiDpiCanvas(bentoVisCanvas) : null;
@@ -999,6 +1124,11 @@
   const paneApp = document.getElementById('pane-app');
   const paneIde = document.getElementById('pane-ide');
   const paneCli = document.getElementById('pane-cli');
+  const paneGemini = document.getElementById('pane-gemini');
+  const geminiComposer = document.getElementById('gemini-composer');
+  const geminiComposerInput = document.getElementById('gemini-composer-input');
+  const geminiAgentMsg = document.getElementById('gemini-agent-msg');
+  const geminiStatus = document.getElementById('gemini-status');
   const composerCard = document.getElementById('composer-card');
   const ideComposer = document.getElementById('ide-composer');
   const ideComposerInput = document.getElementById('ide-composer-input');
@@ -1045,7 +1175,9 @@
 
   function syncDesktopLabels() {
     const osName = activeOsScreen === 'mac' ? 'macOS' : (activeOsScreen === 'linux' ? 'Linux' : 'Windows 11');
-    const appName = activeDesktopApp === 'ide' ? 'Antigravity IDE' : (activeDesktopApp === 'cli' ? 'agy CLI' : 'Antigravity App');
+    const appName = activeDesktopApp === 'ide' ? 'Antigravity IDE'
+      : (activeDesktopApp === 'cli' ? 'agy CLI'
+        : (activeDesktopApp === 'gemini' ? 'Google Gemini' : 'Antigravity App'));
     if (simFrame) simFrame.dataset.osScreen = activeOsScreen;
     if (simContextPill) simContextPill.textContent = `${osName} · ${appName}${isMinimized ? ' (Minimized)' : ''}`;
     if (winTitleLabel) winTitleLabel.textContent = appName === 'agy CLI' ? (activeOsScreen === 'win' ? 'Windows Terminal · agy' : (activeOsScreen === 'mac' ? 'iTerm2 · agy' : 'Terminal · agy')) : appName;
@@ -1085,10 +1217,15 @@
     if (paneApp) paneApp.classList.toggle('is-active', appId === 'app');
     if (paneIde) paneIde.classList.toggle('is-active', appId === 'ide');
     if (paneCli) paneCli.classList.toggle('is-active', appId === 'cli');
+    if (paneGemini) paneGemini.classList.toggle('is-active', appId === 'gemini');
+    // Auto-switch skin & menu to Gemini Sparkle in Gemini App and back seamlessly
+    const desiredSkin = appId === 'gemini' ? 'gemini' : userPreferredSkin;
+    if (currentSkin !== desiredSkin) applySkin(desiredSkin, false);
     syncDesktopLabels();
     if (!isMinimized) {
       if (appId === 'app') setHeroMood(CHATS[activeChat].mood);
       else if (appId === 'ide') setHeroMood('Working');
+      else if (appId === 'gemini') setHeroMood('Thinking');
       else setHeroMood('Terminal');
     }
     computeStageTarget();
@@ -1099,6 +1236,7 @@
     isMinimized = Boolean(next);
     if (mockApp) mockApp.classList.toggle('is-minimized', isMinimized);
     if (awayBanner) awayBanner.classList.toggle('is-shown', isMinimized);
+    targetHeroPx = isMinimized ? Math.min(heroPx, 3.6) : heroPx;
     if (isMinimized) {
       renderHoverSessions(3);
       setHeroMood('Multitasking');
@@ -1107,6 +1245,7 @@
       if (hoverCard) hoverCard.classList.remove('is-open');
       if (activeDesktopApp === 'app') setHeroMood(CHATS[activeChat].mood);
       else if (activeDesktopApp === 'ide') setHeroMood('Working');
+      else if (activeDesktopApp === 'gemini') setHeroMood('Thinking');
       else setHeroMood('Terminal');
     }
     syncDesktopLabels();
@@ -1138,6 +1277,9 @@
       chatStatus.textContent = beat.status;
     } else if (activeDesktopApp === 'ide' && ideAgentMsg) {
       ideAgentMsg.textContent = beat.msg;
+    } else if (activeDesktopApp === 'gemini' && geminiAgentMsg && geminiStatus) {
+      geminiAgentMsg.textContent = beat.msg;
+      geminiStatus.textContent = beat.status;
     }
     setHeroMood(beat.mood);
   }
@@ -1387,6 +1529,10 @@
       const box = ideComposer.getBoundingClientRect();
       targetX = (box.right - vp.left - 18) - spriteW - canvasOffsetX - 8;
       targetY = (box.top - vp.top + 1) - spriteH - canvasOffsetY - 8;
+    } else if (activeDesktopApp === 'gemini' && geminiComposer) {
+      const box = geminiComposer.getBoundingClientRect();
+      targetX = (box.right - vp.left - 24) - spriteW - canvasOffsetX - 8;
+      targetY = (box.top - vp.top + 1) - spriteH - canvasOffsetY - 8;
     } else if (activeDesktopApp === 'app' && activeChat !== 'settings' && composerCard && !composerCard.hidden) {
       const box = composerCard.getBoundingClientRect();
       targetX = (box.right - vp.left - 24) - spriteW - canvasOffsetX - 8;
@@ -1477,6 +1623,8 @@
   if (sizeSlider) {
     const syncSlider = () => {
       heroPx = Math.max(2.4, Math.min(7.2, parseFloat(sizeSlider.value) || 4.2));
+      targetHeroPx = isMinimized ? Math.min(heroPx, 3.6) : heroPx;
+      renderHeroPx = targetHeroPx;
       if (sizeReadout) sizeReadout.textContent = `${Math.round((heroPx / 4.2) * 100)}%`;
       computeStageTarget();
       renderAllOnce();
@@ -1646,23 +1794,54 @@
     });
   });
 
-  function applySkin(skin) {
-    currentSkin = (skin === 'dark' || skin === 'light') ? skin : 'classic';
-    try { localStorage.setItem('agypet-skin', currentSkin); } catch {}
+  function applySkin(skin, persistPreferred = true) {
+    currentSkin = (skin === 'dark' || skin === 'light' || skin === 'gemini') ? skin : 'classic';
+    if (persistPreferred && currentSkin !== 'gemini') userPreferredSkin = currentSkin;
+    else if (persistPreferred) userPreferredSkin = currentSkin;
+    try { localStorage.setItem('agypet-skin', userPreferredSkin); } catch {}
     document.querySelectorAll('.skin-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.skin === currentSkin)));
     if (hoverCard) hoverCard.dataset.skin = currentSkin;
     renderAllOnce();
   }
   try {
     const savedSkin = localStorage.getItem('agypet-skin');
-    if (savedSkin === 'classic' || savedSkin === 'dark' || savedSkin === 'light') applySkin(savedSkin);
-    else applySkin('classic');
-  } catch { applySkin('classic'); }
-  document.querySelectorAll('.skin-btn').forEach((b) => b.addEventListener('click', () => applySkin(b.dataset.skin)));
+    if (savedSkin === 'classic' || savedSkin === 'dark' || savedSkin === 'light' || savedSkin === 'gemini') applySkin(savedSkin, true);
+    else applySkin('classic', true);
+  } catch { applySkin('classic', true); }
+  document.querySelectorAll('.skin-btn').forEach((b) => b.addEventListener('click', () => applySkin(b.dataset.skin, true)));
   document.querySelectorAll('.try-skin-btn').forEach((b) => b.addEventListener('click', () => {
-    applySkin(b.dataset.trySkin);
+    applySkin(b.dataset.trySkin, true);
     document.getElementById('demo').scrollIntoView({ behavior: motionPaused ? 'auto' : 'smooth' });
   }));
+  document.querySelectorAll('.trans-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      simTransitionStyle = btn.dataset.trans || 'hop';
+      document.querySelectorAll('.trans-btn').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    });
+  });
+  document.querySelectorAll('.gem-act-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const m = btn.dataset.gemMood || 'Thinking';
+      manualHoldUntil = performance.now() + 7000;
+      document.querySelectorAll('.gem-act-btn').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      if (isMinimized) setMinimized(false);
+      if (activeDesktopApp !== 'gemini') selectDesktopApp('gemini');
+      setHeroMood(m);
+      if (geminiAgentMsg) {
+        geminiAgentMsg.textContent = m === 'Searching' ? 'Searching sources across the web…'
+          : (m === 'Working' ? 'Writing Canvas summary & code blocks…'
+            : (m === 'Listening' ? 'Gemini Live listening…' : 'Thinking in Google Gemini Desktop…'));
+      }
+    });
+  });
+  if (geminiComposerInput) {
+    geminiComposerInput.addEventListener('input', () => {
+      if (activeDesktopApp === 'gemini' && !isMinimized) {
+        manualHoldUntil = performance.now() + 2400;
+        setHeroMood('Typing');
+      }
+    });
+  }
 
   // Pause / Play motion toggle (WCAG 2.2.2)
   const motionBtn = document.getElementById('motion-toggle');
@@ -1701,9 +1880,10 @@
   function renderAllOnce() {
     const navMood = performance.now() < celebrateUntilMs ? 'Done' : 'Idle';
     drawMascot(navMeta.ctx, navMeta.w, navMeta.h, 2.1, currentSkin, navMood, globalTick, 0, navMeta.dpr, 3, simLookX, simLookY);
-    if (tbAppMeta) drawMascot(tbAppMeta.ctx, tbAppMeta.w, tbAppMeta.h, 1.35, currentSkin, 'Idle', globalTick, 0, tbAppMeta.dpr);
+    if (tbAppMeta) drawMascot(tbAppMeta.ctx, tbAppMeta.w, tbAppMeta.h, 1.35, currentSkin === 'gemini' ? userPreferredSkin : currentSkin, 'Idle', globalTick, 0, tbAppMeta.dpr);
+    if (tbGemMeta) drawMascot(tbGemMeta.ctx, tbGemMeta.w, tbGemMeta.h, 1.35, 'gemini', 'Idle', globalTick, 0, tbGemMeta.dpr);
     if (macTrayMeta) drawMascot(macTrayMeta.ctx, macTrayMeta.w, macTrayMeta.h, 1.15, 'light', 'Idle', 0, 0, macTrayMeta.dpr);
-    drawMascot(heroMeta.ctx, heroMeta.w, heroMeta.h, heroPx, currentSkin, heroMood, globalTick, { hurt: hurtTicks, press: pressTicks, dance: danceTicks, headphones: headphonesOn }, heroMeta.dpr, 3, simLookX, simLookY);
+    drawMascot(heroMeta.ctx, heroMeta.w, heroMeta.h, renderHeroPx, currentSkin, heroMood, globalTick, { hurt: hurtTicks, press: pressTicks, dance: danceTicks, headphones: headphonesOn }, heroMeta.dpr, 3, simLookX, simLookY);
     moodTiles.forEach((t, i) => {
       const trackEyes = t.mood === 'Idle' || t.mood === 'LowUsage';
       if (!t.btn.hidden) drawMascot(t.ctx, t.w, t.h, 3.6, currentSkin, t.mood, globalTick + i * 3, 0, t.dpr, 3, trackEyes ? simLookX : 0, trackEyes ? simLookY : 0);
@@ -1721,16 +1901,78 @@
     }
   }
 
+  // Immediate reversible placement transition (Arc Hop / Spring / Glide) with linear size interpolation
+  let simHop = { active: false, sx: 0, sy: 0, ex: 0, ey: 0, spx: 4.2, epx: 4.2, dir: 1, t: 0, dur: 0.72, vx: 0, vy: 0, lastTs: 0 };
+
   function frame(now) {
+    const dt = simHop.lastTs > 0 ? Math.min(0.05, Math.max(0.001, (now - simHop.lastTs) / 1000)) : 0.016;
+    simHop.lastTs = now;
     computeStageTarget();
-    if (motionPaused) {
+
+    let dispX = targetX, dispY = targetY;
+    if (motionPaused || !posReady) {
       petX = targetX;
       petY = targetY;
+      renderHeroPx = targetHeroPx;
+      simHop.active = false;
+      posReady = true;
+    } else if (simTransitionStyle === 'hop') {
+      const distToTarget = Math.hypot(targetX - petX, targetY - petY);
+      if (simHop.active) {
+        const curGoal = simHop.dir > 0 ? [simHop.ex, simHop.ey] : [simHop.sx, simHop.sy];
+        const altGoal = simHop.dir > 0 ? [simHop.sx, simHop.sy] : [simHop.ex, simHop.ey];
+        if (Math.hypot(targetX - altGoal[0], targetY - altGoal[1]) < 48) {
+          simHop.dir = -simHop.dir;
+        } else if (Math.hypot(targetX - curGoal[0], targetY - curGoal[1]) > 48) {
+          simHop.sx = petX; simHop.sy = petY; simHop.ex = targetX; simHop.ey = targetY;
+          simHop.spx = renderHeroPx; simHop.epx = targetHeroPx; simHop.dir = 1; simHop.t = 0;
+        }
+        simHop.t += dt * simHop.dir;
+        const p = Math.max(0, Math.min(1, simHop.t / simHop.dur));
+        if ((simHop.dir > 0 && p >= 1) || (simHop.dir < 0 && p <= 0)) {
+          petX = targetX; petY = targetY; renderHeroPx = targetHeroPx;
+          simHop.active = false;
+        } else {
+          const travel = 0.5 - 0.5 * Math.cos(Math.PI * p);
+          const arcH = Math.min(82, Math.max(28, Math.hypot(simHop.ex - simHop.sx, simHop.ey - simHop.sy) * 0.24));
+          petX = simHop.sx + (simHop.ex - simHop.sx) * travel;
+          petY = simHop.sy + (simHop.ey - simHop.sy) * travel;
+          dispX = petX;
+          dispY = petY - Math.sin(Math.PI * p) * arcH;
+          renderHeroPx = simHop.spx + (simHop.epx - simHop.spx) * travel;
+        }
+      } else if (distToTarget > 32) {
+        simHop.active = true;
+        simHop.sx = petX; simHop.sy = petY;
+        simHop.ex = targetX; simHop.ey = targetY;
+        simHop.spx = renderHeroPx; simHop.epx = targetHeroPx;
+        simHop.dir = 1; simHop.t = 0;
+        simHop.dur = Math.max(0.56, Math.min(0.92, 0.48 + distToTarget / 1100));
+        dispX = petX; dispY = petY;
+      } else {
+        petX += (targetX - petX) * 0.28;
+        petY += (targetY - petY) * 0.28;
+        renderHeroPx += (targetHeroPx - renderHeroPx) * 0.28;
+        dispX = petX; dispY = petY;
+      }
+    } else if (simTransitionStyle === 'spring') {
+      simHop.active = false;
+      const dx = targetX - petX, dy = targetY - petY;
+      const damp = Math.exp(-10 * dt);
+      simHop.vx = (simHop.vx + dx * 180 * dt) * damp;
+      simHop.vy = (simHop.vy + dy * 180 * dt) * damp;
+      petX += simHop.vx * dt;
+      petY += simHop.vy * dt;
+      renderHeroPx += (targetHeroPx - renderHeroPx) * 0.22;
+      dispX = petX; dispY = petY;
     } else {
+      simHop.active = false;
       petX += (targetX - petX) * 0.22;
       petY += (targetY - petY) * 0.22;
+      renderHeroPx += (targetHeroPx - renderHeroPx) * 0.22;
+      dispX = petX; dispY = petY;
     }
-    stagePet.style.transform = `translate3d(${petX.toFixed(1)}px, ${petY.toFixed(1)}px, 0)`;
+    stagePet.style.transform = `translate3d(${dispX.toFixed(1)}px, ${dispY.toFixed(1)}px, 0)`;
 
     if (!motionPaused && now - lastTickAt >= 85) {
       lastTickAt = now;

@@ -10,9 +10,9 @@
       document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("color-scheme") ?? "light dark";
     } catch {}
   </script>
-  <title>AgyPet: Live Pixel Companion for Google Antigravity</title>
-  <meta name="description" content="A lightweight single-file pixel-art companion by Yassin Ragab for Google Antigravity App, Antigravity IDE, and agy CLI across Windows, macOS, and Linux. Features 20 live reactions, system-audio headphones, fullscreen auto-hide, and multi-session tracking." />
-  <meta name="keywords" content="AgyPet, Google Antigravity, Antigravity IDE, Antigravity mascot, desktop pet, pixel companion, AI coding assistant overlay, Yassin Ragab" />
+  <title>AgyPet: Live Pixel Companion for Google Antigravity &amp; Gemini</title>
+  <meta name="description" content="A lightweight single-file pixel-art companion by Yassin Ragab for Google Antigravity App, Antigravity IDE, agy CLI, and Google Gemini Desktop App across Windows, macOS, and Linux. Features 20 live reactions, 1.55x SVG-matched skins, reversible transitions, system-audio headphones, and multi-session tracking." />
+  <meta name="keywords" content="AgyPet, Google Antigravity, Google Gemini App, Antigravity IDE, Antigravity mascot, Gemini desktop pet, pixel companion, AI coding assistant overlay, Yassin Ragab" />
   <meta name="author" content="Yassin Ragab" />
   <meta name="creator" content="Yassin Ragab" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -54,18 +54,17 @@
         "name": "AgyPet",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows 10, Windows 11, macOS 11+, Linux",
-        "softwareVersion": "0.4.14",
+        "softwareVersion": "0.4.15",
         "license": "https://opensource.org/licenses/MIT",
-        "description": "A single-file install-and-play pixel companion overlay for Google Antigravity App, Antigravity IDE, and Antigravity CLI across Windows, macOS, and Linux.",
+        "description": "A single-file install-and-play pixel companion overlay for Google Antigravity App, Antigravity IDE, Antigravity CLI, and Google Gemini Desktop App across Windows, macOS, and Linux.",
         "featureList": [
           "20 live reactions: Typing, Thinking, Working, Terminal, Browsing, Delegating, Reading, Searching, Listening, Speaking, Multitasking, Background, Alert, Question, Done, LowUsage, QuotaExhausted, Error, Idle, Sleeping",
+          "Four 1.55x SVG-matched pixel skins: Classic Official (30x27), Dark Remake (30x27), Light Frost (30x27 with inverted dark eyes), and Gemini Sparkle Star (28x28) with auto-syncing menus and tray themes",
+          "Google Gemini Desktop App integration (Gemini.exe / Gemini.app) with automatic Gemini Sparkle skin & menu switching, composer/mini-chat bar perching, and activity classification",
+          "5 selectable placement transition styles (Smooth Glide, Arc Hop, Bouncy Spring, Slow Float, Instant Snap) with mid-flight path reversal and linear size scaling between chatbox and taskbar",
+          "First-run interactive Setup Walkthrough onboarding dialog plus strict banner/status-bar quota detection and away-only milestone progress bubbles",
           "Optional Headphones (Music Notes) synced to system audio across Windows, macOS, and Linux",
-          "Continuous Size slider (2.4 to 7.2 px) and anchored cursor-following pupils",
-          "Antigravity App and Antigravity IDE inner prompt box perch with side-by-side Z-order awareness",
-          "Native agy CLI terminal perching across Windows Terminal, PowerShell, pwsh, CMD, Alacritty, WezTerm, Warp, Hyper, Tabby, iTerm2, and Ghostty",
-          "Per-chat awareness matching the currently focused Antigravity App, IDE, or CLI conversation",
-          "macOS Universal Menu Bar controls (LSUIElement), Taskbar/Dock placement, Pin, Fullscreen Auto-Hide, toggleable Progress Chat Bubbles, and Wake-on-Nudge from Sleep",
-          "Live Voice Mode and dictation sync (Listening vs Speaking) plus Classic Official, Dark Remake, and Light Frost pixel skins"
+          "Continuous Size slider (2.4 to 7.2 px), anchored cursor-following pupils, fullscreen auto-hide, and native agy CLI terminal perching"
         ],
         "screenshot": "./og-screen.png",
         "offers": {
@@ -143,6 +142,7 @@
           <button type="button" class="skin-btn" data-skin="classic" aria-pressed="true">Classic</button>
           <button type="button" class="skin-btn" data-skin="dark" aria-pressed="false">Dark</button>
           <button type="button" class="skin-btn" data-skin="light" aria-pressed="false">Light</button>
+          <button type="button" class="skin-btn" data-skin="gemini" aria-pressed="false">Gemini</button>
         </div>
 
         <button type="button" class="icon-btn" id="theme-toggle" title="Switch color scheme">
@@ -186,6 +186,7 @@
         <button type="button" class="skin-btn" data-skin="classic" aria-pressed="true">Classic</button>
         <button type="button" class="skin-btn" data-skin="dark" aria-pressed="false">Dark</button>
         <button type="button" class="skin-btn" data-skin="light" aria-pressed="false">Light</button>
+        <button type="button" class="skin-btn" data-skin="gemini" aria-pressed="false">Gemini</button>
       </div>
     </div>
     <a class="btn-primary mobile-dl-btn" href="https://github.com/yvs1n/agypet/releases/latest/download/AgyPet.exe" target="_blank" rel="noopener noreferrer">Download AgyPet.exe</a>
@@ -197,8 +198,8 @@
       <div class="container">
         <div class="hero-top">
           <div class="hero-copy">
-            <h1 class="hero-title">A live pixel companion inside Antigravity.</h1>
-            <p class="hero-sub">Single-file companion for Antigravity App, Antigravity IDE, and <code class="inline-code">agy</code> CLI across Windows, macOS, and Linux.</p>
+            <h1 class="hero-title">A live pixel companion for Antigravity &amp; Gemini.</h1>
+            <p class="hero-sub">Single-file companion for Antigravity App, IDE, <code class="inline-code">agy</code> CLI, and Gemini Desktop across Windows, macOS, and Linux.</p>
           </div>
           <div class="hero-actions-wrap" id="install">
             <div class="hero-actions">
@@ -237,6 +238,11 @@
             <div class="sim-group">
               <span class="sim-context-pill" id="sim-context-pill">Windows 11 · Antigravity App</span>
               <button type="button" class="chip-btn" id="btn-toggle-minimize" aria-pressed="false">Minimize window</button>
+              <div class="skin-switch sim-trans-switch" role="group" aria-label="Transition animation style">
+                <button type="button" class="chip-btn trans-btn" data-trans="glide" aria-pressed="false">Glide</button>
+                <button type="button" class="chip-btn trans-btn" data-trans="hop" aria-pressed="true">Arc Hop</button>
+                <button type="button" class="chip-btn trans-btn" data-trans="spring" aria-pressed="false">Spring</button>
+              </div>
             </div>
 
             <div class="sim-group" role="group" aria-label="Mascot size, headphones, and motion">
@@ -481,13 +487,37 @@
                     </div>
                   </div>
                 </div>
+
+                <!-- Layout 4: Google Gemini Desktop App -->
+                <div class="app-pane gemini-shell" id="pane-gemini">
+                  <div class="agy-topbar">
+                    <span class="agy-chat-heading">Gemini · Desktop App</span>
+                    <span class="agy-status-text" id="gemini-status">Auto-switched skin &amp; sapphire menu theme</span>
+                  </div>
+                  <div class="agy-thread">
+                    <div class="msg-user">Compare placement transitions across Windows &amp; macOS and summarize in Canvas.</div>
+                    <div class="msg-agent" id="gemini-agent-msg">Thinking &amp; synthesizing architecture across Gemini App…</div>
+                    <div class="voice-bar is-active" aria-label="Simulate Gemini activity">
+                      <button type="button" class="chip-btn gem-act-btn" data-gem-mood="Thinking" aria-pressed="true">Thinking</button>
+                      <button type="button" class="chip-btn gem-act-btn" data-gem-mood="Searching" aria-pressed="false">Searching</button>
+                      <button type="button" class="chip-btn gem-act-btn" data-gem-mood="Working" aria-pressed="false">Canvas / Code</button>
+                      <button type="button" class="chip-btn gem-act-btn" data-gem-mood="Listening" aria-pressed="false">Gemini Live</button>
+                    </div>
+                  </div>
+                  <div class="composer-card" id="gemini-composer">
+                    <textarea class="composer-input" id="gemini-composer-input" rows="1" placeholder="Ask Gemini Desktop… (auto-activates Gemini Sparkle &amp; sapphire menu)"></textarea>
+                    <div class="composer-foot">
+                      <span class="session-pct">Google Gemini · Auto-Skin Sync On</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <!-- Centered 3-App OS Taskbar / Dock -->
+            <!-- Centered 4-App OS Taskbar / Dock -->
             <div class="os-taskbar" id="os-taskbar">
               <div class="os-tb-spacer" aria-hidden="true"></div>
-              <div class="os-tb-center" role="tablist" aria-label="Switch simulated Antigravity app">
+              <div class="os-tb-center" role="tablist" aria-label="Switch simulated app">
                 <button type="button" class="os-tb-app" role="tab" data-desktop-app="app" aria-selected="true" title="Antigravity App">
                   <span class="tb-app-icon tb-ico-app" aria-hidden="true">
                     <canvas id="tb-app-logo" width="18" height="16"></canvas>
@@ -505,6 +535,12 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
                   </span>
                   <span class="tb-app-label">agy CLI</span>
+                </button>
+                <button type="button" class="os-tb-app" role="tab" data-desktop-app="gemini" aria-selected="false" title="Google Gemini App">
+                  <span class="tb-app-icon tb-ico-gemini" aria-hidden="true">
+                    <canvas id="tb-gem-logo" width="16" height="16"></canvas>
+                  </span>
+                  <span class="tb-app-label">Gemini App</span>
                 </button>
               </div>
               <div class="os-tb-tray" aria-hidden="true">
@@ -547,13 +583,13 @@
       </div>
     </section>
 
-    <!-- Three Official Skins -->
+    <!-- Four Official Skins (1.55x High-Res) -->
     <section class="section section-alt" id="skins">
       <div class="container">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Three skins crafted from the official Antigravity marks</h2>
-            <p class="section-desc">Switch instantly from the system tray, macOS Menu Bar, or right-click menu without restarting — menus and hover cards adapt automatically.</p>
+            <h2 class="section-title">Four 1.55× skins crafted from official Google SVGs</h2>
+            <p class="section-desc">Crisp 30×27 and 28×28 silhouettes with white eyeballs &amp; black pupils (inverted on Light Frost). Menus and trays sync automatically when switching between Antigravity and Gemini.</p>
           </div>
         </div>
 
@@ -566,8 +602,8 @@
             </div>
             <div class="skin-meta">
               <div>
-                <h3>Classic Official</h3>
-                <p>Vivid pixel arch in the official Antigravity four-color gradient with blurred-mesh glass menus.</p>
+                <h3>Classic Official (30×27)</h3>
+                <p>Bright premultiplied Antigravity SVG gradient, crisp white eyeballs, and blurred-mesh menus.</p>
               </div>
               <button type="button" class="btn-ghost try-skin-btn" data-try-skin="classic">Try skin</button>
             </div>
@@ -581,8 +617,8 @@
             </div>
             <div class="skin-meta">
               <div>
-                <h3>Dark Remake</h3>
-                <p>Obsidian-to-graphite arch with rim highlights, luminous white eyes, and obsidian glass menus.</p>
+                <h3>Dark Remake (30×27)</h3>
+                <p>Obsidian-to-graphite monochrome arch with rim highlights, white eyeballs, and obsidian glass menus.</p>
               </div>
               <button type="button" class="btn-ghost try-skin-btn" data-try-skin="dark">Try skin</button>
             </div>
@@ -596,10 +632,25 @@
             </div>
             <div class="skin-meta">
               <div>
-                <h3>Light Frost</h3>
-                <p>Luminance-inverted monochrome remake — pearl-white arch, deep ink eyes &amp; props, and frosted alabaster menus.</p>
+                <h3>Light Frost (30×27)</h3>
+                <p>Luminance-inverted pearl arch with inverted dark eyeballs, white pupils, and frosted alabaster menus.</p>
               </div>
               <button type="button" class="btn-ghost try-skin-btn" data-try-skin="light">Try skin</button>
+            </div>
+          </article>
+
+          <article class="skin-card reveal-on-scroll">
+            <div class="skin-preview skin-preview-gemini">
+              <canvas class="skin-sample" data-skin="gemini" data-mood="Thinking" width="84" height="72" aria-hidden="true"></canvas>
+              <canvas class="skin-sample" data-skin="gemini" data-mood="Searching" width="84" height="72" aria-hidden="true"></canvas>
+              <canvas class="skin-sample" data-skin="gemini" data-mood="Working" width="90" height="72" aria-hidden="true"></canvas>
+            </div>
+            <div class="skin-meta">
+              <div>
+                <h3>Gemini Sparkle (28×28)</h3>
+                <p>Symmetric 4-point star matched to the official Gemini SVG gradient with sapphire menus &amp; auto-switching.</p>
+              </div>
+              <button type="button" class="btn-ghost try-skin-btn" data-try-skin="gemini">Try skin</button>
             </div>
           </article>
         </div>
@@ -611,8 +662,8 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Built for Antigravity App, IDE, and agy CLI</h2>
-            <p class="section-desc">Runs as an independent desktop overlay without modifying Antigravity’s files.</p>
+            <h2 class="section-title">Built for Antigravity, agy CLI, and Google Gemini</h2>
+            <p class="section-desc">Runs as an independent native overlay without modifying any app files, plus an interactive First-Run Setup Walkthrough.</p>
           </div>
         </div>
 
@@ -620,9 +671,9 @@
           <article class="feature-card reveal-on-scroll">
             <div class="feature-head">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-              <h3 class="feature-title">Smart perch &amp; fullscreen auto-hide</h3>
+              <h3 class="feature-title">Reversible transitions &amp; linear size scaling</h3>
             </div>
-            <p class="feature-body">Stays perched above your active chatbox or docked on taskbar gaps, and hides cleanly whenever a game, movie, or presentation goes fullscreen.</p>
+            <p class="feature-body">Choose Smooth Glide, immediate Arc Hop, Bouncy Spring, Slow Float, or Snap. Switching windows back mid-flight returns along the exact traveled path while linearly resizing between chatbox and taskbar, plus hides automatically in fullscreen.</p>
             <div class="bento-widget" id="bento-visibility">
               <div class="bento-vis-pills" role="group" aria-label="Preview overlay visibility">
                 <button type="button" class="chip-btn vis-btn" data-vis="perched" aria-pressed="true">Antigravity</button>
@@ -639,9 +690,9 @@
           <article class="feature-card reveal-on-scroll">
             <div class="feature-head">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              <h3 class="feature-title">Headphones &amp; gaze sync</h3>
+              <h3 class="feature-title">Setup Walkthrough, headphones &amp; strict quota</h3>
             </div>
-            <p class="feature-body">Wears theme-matched headphones with floating notes whenever system audio plays, follows your cursor, and squishes gently when petted.</p>
+            <p class="feature-body">Interactive onboarding configures skin, transitions, away corner, and size on launch. Away-only milestone bubbles never obscure active chats, and quota checks read only chrome status bars so idle usage stays zero-false-positive.</p>
             <div class="bento-widget bento-audio-row">
               <canvas class="bento-canvas" id="bento-audio-canvas" width="84" height="68" aria-hidden="true"></canvas>
               <div class="bento-audio-meta">
@@ -654,9 +705,9 @@
           <article class="feature-card reveal-on-scroll">
             <div class="feature-head">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-              <h3 class="feature-title">Native agy CLI terminal perching</h3>
+              <h3 class="feature-title">Gemini App &amp; agy CLI terminal perching</h3>
             </div>
-            <p class="feature-body">Detects agy CLI across Windows Terminal, iTerm2, Ghostty, PowerShell, Alacritty, and Kitty with Bottom or Top placement.</p>
+            <p class="feature-body">Auto-switches to Gemini Sparkle &amp; sapphire menus inside Google Gemini (including mini-chat bar settling + Thinking/Working fallback), and docks cleanly on 10+ CLI terminals.</p>
             <div class="bento-term">
               <code><span class="cli-sigil">&gt;</span> agy <span class="cli-dim">--model gemini</span><span class="term-caret" aria-hidden="true"></span></code>
               <canvas class="bento-canvas" id="bento-cli-canvas" width="76" height="60" aria-hidden="true"></canvas>
@@ -670,8 +721,8 @@
             </div>
             <p class="feature-body">Portable <code>AgyPet.exe</code> on Windows, Universal <code>AgyPet-macOS.dmg</code> with native Menu Bar controls, and trimmed Linux binaries.</p>
             <div class="bento-stats">
-              <div class="stat-box"><strong>~216 KB</strong><span>Windows .exe</span></div>
-              <div class="stat-box"><strong>0</strong><span>App file patches</span></div>
+              <div class="stat-box"><strong>~256 KB</strong><span>Windows .exe</span></div>
+              <div class="stat-box"><strong>4</strong><span>1.55× skins</span></div>
               <div class="stat-box"><strong>20</strong><span>Live states</span></div>
               <div class="stat-box"><strong>100%</strong><span>Local &amp; private</span></div>
             </div>

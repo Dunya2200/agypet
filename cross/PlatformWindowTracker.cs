@@ -30,6 +30,8 @@ namespace AgyPet
         public bool IsMinimized { get; private set; }
         public bool IsAppOpen { get; private set; }
         public bool IsAppMinimized { get; private set; }
+        public bool IsGeminiOpen { get; private set; }
+        public bool IsGeminiInFront { get; private set; }
         public bool HasActiveCli { get; private set; }
         public bool HasVisibleCli { get; private set; }
         public bool IsCliMinimized { get; private set; }
@@ -38,7 +40,7 @@ namespace AgyPet
         public bool IsTargetFullscreen { get; private set; }
         public bool IsOtherAppFullscreen { get; private set; }
         public ScreenRectDip FullscreenBoundsDip { get; private set; }
-        public bool IsAnyAntigravityOpen { get { return IsAppOpen || HasActiveCli; } }
+        public bool IsAnyAntigravityOpen { get { return IsAppOpen || IsGeminiOpen || HasActiveCli; } }
         public bool TrackCliWindows { get; set; }
         public volatile bool TrackMusicAudio;
         public bool IsMusicPlaying { get; private set; }
@@ -48,6 +50,7 @@ namespace AgyPet
         public string[] ActiveChatCandidates { get; private set; }
 
         readonly HashSet<int> appPids = new HashSet<int>();
+        readonly HashSet<int> geminiPids = new HashSet<int>();
         readonly HashSet<int> cliHostPids = new HashSet<int>();
         readonly HashSet<int> terminalPids = new HashSet<int>();
         bool hasCliProcess;
@@ -86,6 +89,17 @@ namespace AgyPet
                 || n.Equals("Google Antigravity", StringComparison.OrdinalIgnoreCase)
                 || n.StartsWith("Antigravity ", StringComparison.OrdinalIgnoreCase)
                 || n.StartsWith("Antigravity-", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool IsGeminiName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return false;
+            string n = name.Trim();
+            if (n.EndsWith(".app", StringComparison.OrdinalIgnoreCase)) n = n.Substring(0, n.Length - 4);
+            if (n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) n = n.Substring(0, n.Length - 4);
+            return n.Equals("Gemini", StringComparison.OrdinalIgnoreCase)
+                || n.Equals("GoogleGemini", StringComparison.OrdinalIgnoreCase)
+                || n.Equals("Google Gemini", StringComparison.OrdinalIgnoreCase);
         }
 
         public static bool IsTerminalName(string name)
@@ -170,12 +184,14 @@ namespace AgyPet
             }
 
             // Fallback (when testing cross-platform runner on Windows)
-            IsAppOpen = appPids.Count > 0;
+            IsGeminiOpen = geminiPids.Count > 0;
+            IsAppOpen = appPids.Count > 0 || IsGeminiOpen;
             IsOpen = IsAppOpen || HasActiveCli;
             IsAppMinimized = false;
             IsCliMinimized = false;
             HasVisibleCli = HasActiveCli;
             IsInFront = false;
+            IsGeminiInFront = false;
             IsCliInFront = false;
             IsTargetFullscreen = false;
             IsOtherAppFullscreen = false;
@@ -262,6 +278,7 @@ namespace AgyPet
             pidsRefreshed = DateTime.UtcNow;
 
             appPids.Clear();
+            geminiPids.Clear();
             cliHostPids.Clear();
             terminalPids.Clear();
             hasCliProcess = false;
@@ -283,6 +300,8 @@ namespace AgyPet
                             agyPids.Add(p.Id);
                         else if (IsAntigravityName(pname))
                             appPids.Add(p.Id);
+                        else if (IsGeminiName(pname))
+                            geminiPids.Add(p.Id);
                         if (IsTerminalName(pname))
                             terminalPids.Add(p.Id);
 
@@ -380,14 +399,19 @@ namespace AgyPet
             List<MacNative.WinInfo> wins = MacNative.GetOnScreenWindows();
             int frontIdx = -1;
             int frontAppIdx = -1;
+            int frontGemIdx = -1;
             int frontCliIdx = -1;
             bool anyAppVisible = false;
+            bool anyGemVisible = false;
             bool anyCliVisible = false;
 
             for (int i = 0; i < wins.Count; i++)
             {
                 var w = wins[i];
-                if (w.OwnerPid == selfPid || w.Layer != 0 || w.Bounds.Width < 120 || w.Bounds.Height < 100) continue;
+                bool isGem = geminiPids.Contains(w.OwnerPid) || IsGeminiName(w.OwnerName);
+                double minW = isGem ? 240 : 120;
+                double minH = isGem ? 48 : 100;
+                if (w.OwnerPid == selfPid || w.Layer != 0 || w.Bounds.Width < minW || w.Bounds.Height < minH) continue;
                 if (IsMacShellWindow(w.OwnerName, w.Title)) continue;
                 if (frontIdx < 0) frontIdx = i;
 
@@ -400,6 +424,11 @@ namespace AgyPet
                     anyAppVisible = true;
                     if (frontAppIdx < 0) frontAppIdx = i;
                 }
+                else if (isGem)
+                {
+                    anyGemVisible = true;
+                    if (frontGemIdx < 0) frontGemIdx = i;
+                }
                 else if (isCli)
                 {
                     anyCliVisible = true;
@@ -407,13 +436,16 @@ namespace AgyPet
                 }
             }
 
-            IsAppOpen = appPids.Count > 0 || anyAppVisible;
-            IsAppMinimized = IsAppOpen && !anyAppVisible;
+            IsGeminiOpen = geminiPids.Count > 0 || anyGemVisible;
+            IsAppOpen = appPids.Count > 0 || anyAppVisible || IsGeminiOpen;
+            IsAppMinimized = IsAppOpen && !anyAppVisible && !anyGemVisible;
             HasVisibleCli = anyCliVisible;
             IsCliMinimized = TrackCliWindows && HasActiveCli && !anyCliVisible;
             IsOpen = IsAppOpen || (TrackCliWindows && HasActiveCli);
 
-            bool targetInFront = (frontAppIdx >= 0 && frontIdx == frontAppIdx) || (frontCliIdx >= 0 && frontIdx == frontCliIdx);
+            bool targetInFront = (frontAppIdx >= 0 && frontIdx == frontAppIdx) ||
+                (frontGemIdx >= 0 && frontIdx == frontGemIdx) ||
+                (frontCliIdx >= 0 && frontIdx == frontCliIdx);
             bool tFs = false, oFs = false;
             ScreenRectDip fsBounds = default(ScreenRectDip);
             if (frontIdx >= 0)
@@ -424,10 +456,25 @@ namespace AgyPet
             IsOtherAppFullscreen = oFs;
             FullscreenBoundsDip = fsBounds;
 
+            if (frontGemIdx >= 0 && frontIdx == frontGemIdx)
+            {
+                var w = wins[frontGemIdx];
+                IsInFront = true;
+                IsGeminiInFront = true;
+                IsCliInFront = false;
+                IsMinimized = false;
+                WindowBoundsDip = w.Bounds;
+                ActiveChatCandidates = new string[0];
+                ActiveChatTitle = "Google Gemini";
+                cachedMacNowPlaying = FindMacNowPlayingTitle(wins);
+                return;
+            }
+
             if (frontAppIdx >= 0 && frontIdx == frontAppIdx)
             {
                 var w = wins[frontAppIdx];
                 IsInFront = true;
+                IsGeminiInFront = false;
                 IsCliInFront = false;
                 IsMinimized = false;
                 WindowBoundsDip = w.Bounds;
@@ -442,6 +489,7 @@ namespace AgyPet
             {
                 var w = wins[frontCliIdx];
                 IsInFront = true;
+                IsGeminiInFront = false;
                 IsCliInFront = true;
                 IsMinimized = false;
                 WindowBoundsDip = w.Bounds;
@@ -452,6 +500,7 @@ namespace AgyPet
             }
 
             IsInFront = false;
+            IsGeminiInFront = false;
             IsCliInFront = false;
             IsMinimized = IsAppMinimized || (!IsAppOpen && IsCliMinimized);
             WindowBoundsDip = default(ScreenRectDip);

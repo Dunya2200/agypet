@@ -16,6 +16,7 @@ namespace AgyPet
         public const string ClassicSkin = MascotCore.ClassicSkin;
         public const string DarkSkin = MascotCore.DarkSkin;
         public const string LightSkin = MascotCore.LightSkin;
+        public const string GeminiSkin = MascotCore.GeminiSkin;
 
         // Shared neutral & eye brushes
         static readonly Brush EyeDark = Frozen(Color.FromRgb(0x0B, 0x12, 0x20));
@@ -79,97 +80,6 @@ namespace AgyPet
         Brush MonoScreenBrush { get { return IsLight ? LightScreen : DarkScreen; } }
         bool IsMono { get { return IsDark || IsLight; } }
 
-        // 20 x 18 Antigravity Arch silhouette (refined from CLI pixel logo + official arch curvature)
-        static readonly string[] AgyArchMask =
-        {
-            "........####........",
-            ".......######.......",
-            "......########......",
-            "......########......",
-            ".....##########.....",
-            ".....##########.....",
-            ".....##########.....",
-            "....############....",
-            "....############....",
-            "....############....",
-            "....####....####....",
-            "...####......####...",
-            "...###........###...",
-            "...###........###...",
-            "..###..........###..",
-            ".###............###.",
-            ".##..............##.",
-            "##................##",
-        };
-
-        // Alternating one-leg hop masks preserving 100% exact Idle body colors per pixel
-        static readonly string[] AgyDanceLeftMask =
-        {
-            "........####........",
-            ".......######.......",
-            "......########......",
-            "......########......",
-            ".....##########.....",
-            ".....##########.....",
-            ".....##########.....",
-            "....############....",
-            "....############....",
-            "....############....",
-            "....####....####....",
-            "...####......####...",
-            "...###........###...",
-            "...###........###...",
-            "..###..........####.",
-            ".###...........###..",
-            ".##.................",
-            "##..................",
-        };
-
-        static readonly string[] AgyDanceRightMask =
-        {
-            "........####........",
-            ".......######.......",
-            "......########......",
-            "......########......",
-            ".....##########.....",
-            ".....##########.....",
-            ".....##########.....",
-            "....############....",
-            "....############....",
-            "....############....",
-            "....####....####....",
-            "...####......####...",
-            "...###........###...",
-            "...###........###...",
-            ".####..........###..",
-            "..###...........###.",
-            ".................##.",
-            "..................##",
-        };
-
-        // Compact rounded capsule for Sleeping
-        static readonly string[] AgyCompactMask =
-        {
-            "....................",
-            "....................",
-            "....................",
-            "....................",
-            "......########......",
-            ".....##########.....",
-            "....############....",
-            "....############....",
-            "....############....",
-            "....############....",
-            "....############....",
-            "....############....",
-            ".....##########.....",
-            "......########......",
-            "....................",
-            "....................",
-            "....................",
-            "....................",
-        };
-
         readonly double px;
         readonly Canvas sprite = new Canvas();
         readonly Canvas archNormalLayer = new Canvas();
@@ -181,6 +91,7 @@ namespace AgyPet
         readonly DispatcherTimer timer;
         readonly Random rnd = new Random();
 
+        readonly ScaleTransform visualScaleTransform = new ScaleTransform(1.0, 1.0);
         readonly ScaleTransform recoilTransform = new ScaleTransform(1.0, 1.0);
         int tick, blinkAt, blinkLeft, glanceAt, glance;
         int hurtTicks;
@@ -190,6 +101,7 @@ namespace AgyPet
         DateTime lastClickUtc = DateTime.MinValue;
         MascotMood lastClickMood = MascotMood.Idle;
         double lookX, lookY, lookTargetX, lookTargetY;
+        double transitionScaleX = 1.0, transitionScaleY = 1.0;
         int activeSessionCount = 3;
         bool showHeadphones;
         bool isPlayingMusic;
@@ -226,6 +138,8 @@ namespace AgyPet
             px = pixelSize;
             SkinName = NormalizeSkin(skin);
             ClipToBounds = false;
+            RenderTransformOrigin = new Point(0.0, 0.0);
+            RenderTransform = visualScaleTransform;
             sprite.RenderTransformOrigin = new Point(0.0, 0.0);
             sprite.RenderTransform = recoilTransform;
             air.IsHitTestVisible = false;
@@ -289,8 +203,24 @@ namespace AgyPet
         {
             hurtTicks = 0;
             pressTicks = 0;
-            recoilTransform.ScaleX = 1.0;
-            recoilTransform.ScaleY = 1.0;
+            recoilTransform.ScaleX = transitionScaleX;
+            recoilTransform.ScaleY = transitionScaleY;
+        }
+
+        public void SetVisualScale(double scale)
+        {
+            double s = Math.Max(0.35, Math.Min(3.0, scale));
+            if (Math.Abs(visualScaleTransform.ScaleX - s) < 0.001) return;
+            visualScaleTransform.ScaleX = s;
+            visualScaleTransform.ScaleY = s;
+        }
+
+        public void SetTransitionScale(double sx, double sy)
+        {
+            if (Math.Abs(transitionScaleX - sx) < 0.002 && Math.Abs(transitionScaleY - sy) < 0.002) return;
+            transitionScaleX = sx;
+            transitionScaleY = sy;
+            Step(false);
         }
 
         // Single press -> crisp tactile Press() squish;
@@ -366,11 +296,14 @@ namespace AgyPet
 
         bool IsDark { get { return SkinName == DarkSkin; } }
         bool IsLight { get { return SkinName == LightSkin; } }
+        bool IsGemini { get { return SkinName == GeminiSkin; } }
 
         void BuildSprite()
         {
             Width = 11.0 * px;
             Height = 9.0 * px;
+            visualScaleTransform.CenterX = 5.5 * px;
+            visualScaleTransform.CenterY = 9.0 * px;
             sprite.Width = Width;
             sprite.Height = Height;
             recoilTransform.CenterX = 5.5 * px;
@@ -384,10 +317,10 @@ namespace AgyPet
             gear.Children.Clear();
             air.Children.Clear();
 
-            RenderPixelMask(archNormalLayer, AgyArchMask, false);
-            RenderPixelMask(archDanceLeftLayer, AgyDanceLeftMask, false);
-            RenderPixelMask(archDanceRightLayer, AgyDanceRightMask, false);
-            RenderPixelMask(archCompactLayer, AgyCompactMask, true);
+            RenderPixelMask(archNormalLayer, IsGemini ? MascotCore.GeminiSparkleMask : MascotCore.AgyArchMask, false);
+            RenderPixelMask(archDanceLeftLayer, IsGemini ? MascotCore.GeminiDanceLeftMask : MascotCore.AgyDanceLeftMask, false);
+            RenderPixelMask(archDanceRightLayer, IsGemini ? MascotCore.GeminiDanceRightMask : MascotCore.AgyDanceRightMask, false);
+            RenderPixelMask(archCompactLayer, IsGemini ? MascotCore.GeminiCompactMask : MascotCore.AgyCompactMask, true);
             archDanceLeftLayer.Visibility = Visibility.Collapsed;
             archDanceRightLayer.Visibility = Visibility.Collapsed;
             archCompactLayer.Visibility = Visibility.Collapsed;
@@ -400,32 +333,45 @@ namespace AgyPet
 
         void RenderPixelMask(Canvas layer, string[] mask, bool compact)
         {
-            for (int r = 0; r < mask.Length; r++)
+            int rows = mask.Length;
+            int cols = mask[0].Length;
+            double originX = IsGemini ? 1.0 : 0.5;
+            double cellW = (IsGemini ? 9.0 : 10.0) / cols;
+            double cellH = 9.0 / rows;
+            for (int r = 0; r < rows; r++)
             {
                 string row = mask[r];
-                for (int c = 0; c < row.Length; c++)
+                for (int c = 0; c < cols; c++)
                 {
                     if (row[c] != '#') continue;
-                    double x = 0.5 + c * 0.5;
-                    double y = r * 0.5;
+                    double x = originX + c * cellW;
+                    double y = r * cellH;
                     bool hasLeft = c > 0 && row[c - 1] == '#';
-                    bool hasRight = c + 1 < row.Length && row[c + 1] == '#';
+                    bool hasRight = c + 1 < cols && row[c + 1] == '#';
                     bool hasTop = r > 0 && mask[r - 1][c] == '#';
-                    bool hasBottom = r + 1 < mask.Length && mask[r + 1][c] == '#';
+                    bool hasBottom = r + 1 < rows && mask[r + 1][c] == '#';
 
-                    double u = c / 19.0;
-                    double v = r / 17.0;
+                    double u = cols > 1 ? c / (double)(cols - 1) : 0.5;
+                    double v = rows > 1 ? r / (double)(rows - 1) : 0.5;
                     Color col = IsDark
                         ? DarkArchPixelColor(u, v, compact, !hasTop, !hasLeft || !hasRight, !hasBottom)
                         : IsLight
                             ? LightArchPixelColor(u, v, compact, !hasTop, !hasLeft || !hasRight, !hasBottom)
-                            : OfficialArchPixelColor(u, v, compact, !hasTop, !hasBottom && r >= 8 && r <= 12 && c >= 6 && c <= 13);
+                            : IsGemini
+                                ? GeminiPixelColor(u, v, compact, !hasTop, !hasLeft || !hasRight, !hasBottom)
+                                : OfficialArchPixelColor(u, v, compact, !hasTop, !hasBottom && v >= 0.44 && v <= 0.72 && u >= 0.30 && u <= 0.70);
 
-                    double bleedX = hasRight ? 0.03 : 0.0;
-                    double bleedY = hasBottom ? 0.03 : 0.0;
-                    Dot(layer, Frozen(col), x, y, 0.5 + bleedX, 0.5 + bleedY);
+                    double bleedX = hasRight ? Math.Min(0.03, cellW * 0.08) : 0.0;
+                    double bleedY = hasBottom ? Math.Min(0.03, cellH * 0.08) : 0.0;
+                    Dot(layer, Frozen(col), x, y, cellW + bleedX, cellH + bleedY);
                 }
             }
+        }
+
+        public static Color GeminiPixelColor(double u, double v, bool compact, bool topEdge, bool sideEdge, bool bottomEdge)
+        {
+            var r = MascotCore.GeminiPixel(u, v, compact, topEdge, sideEdge, bottomEdge);
+            return Color.FromRgb(r.R, r.G, r.B);
         }
 
         public static Color OfficialArchPixelColor(double u, double v, bool compact, bool topEdge, bool innerArch)
@@ -500,30 +446,32 @@ namespace AgyPet
                 : (wiggles && tick % 12 < 4 ? (tick % 2 == 0 ? -px * 0.4 : px * 0.4) : danceShift);
             SetLeft(sprite, x);
 
-            // Smooth multi-frame elastic squish & rebound on tap/poke, plus calm grounded slump on QuotaExhausted
+            // Smooth multi-frame elastic squish & rebound on tap/poke, calm slump on QuotaExhausted,
+            // multiplied cleanly by any active placement transition scale (e.g. Hop crouch-charge / land).
+            double moodSx = 1.0, moodSy = 1.0;
             if (hurt)
             {
-                if (hurtTicks >= 6) { recoilTransform.ScaleX = 1.07; recoilTransform.ScaleY = 0.90; }
-                else if (hurtTicks >= 4) { recoilTransform.ScaleX = 0.98; recoilTransform.ScaleY = 1.03; }
-                else if (hurtTicks >= 2) { recoilTransform.ScaleX = 1.02; recoilTransform.ScaleY = 0.98; }
-                else { recoilTransform.ScaleX = 1.0; recoilTransform.ScaleY = 1.0; }
+                if (hurtTicks >= 6) { moodSx = 1.07; moodSy = 0.90; }
+                else if (hurtTicks >= 4) { moodSx = 0.98; moodSy = 1.03; }
+                else if (hurtTicks >= 2) { moodSx = 1.02; moodSy = 0.98; }
             }
             else if (pressed)
             {
-                if (pressTicks >= 5) { recoilTransform.ScaleX = 1.07; recoilTransform.ScaleY = 0.89; }
-                else if (pressTicks == 4) { recoilTransform.ScaleX = 0.97; recoilTransform.ScaleY = 1.05; }
-                else if (pressTicks >= 2) { recoilTransform.ScaleX = 1.02; recoilTransform.ScaleY = 0.98; }
-                else { recoilTransform.ScaleX = 1.0; recoilTransform.ScaleY = 1.0; }
+                if (pressTicks >= 5) { moodSx = 1.07; moodSy = 0.89; }
+                else if (pressTicks == 4) { moodSx = 0.97; moodSy = 1.05; }
+                else if (pressTicks >= 2) { moodSx = 1.02; moodSy = 0.98; }
             }
             else if (mood == MascotMood.QuotaExhausted)
             {
-                recoilTransform.ScaleX = 1.04;
-                recoilTransform.ScaleY = 0.90;
+                moodSx = 1.04;
+                moodSy = 0.90;
             }
-            else if (recoilTransform.ScaleX != 1.0 || recoilTransform.ScaleY != 1.0)
+            double finalSx = moodSx * transitionScaleX;
+            double finalSy = moodSy * transitionScaleY;
+            if (Math.Abs(recoilTransform.ScaleX - finalSx) > 0.0005 || Math.Abs(recoilTransform.ScaleY - finalSy) > 0.0005)
             {
-                recoilTransform.ScaleX = 1.0;
-                recoilTransform.ScaleY = 1.0;
+                recoilTransform.ScaleX = finalSx;
+                recoilTransform.ScaleY = finalSy;
             }
 
             if (advanceTick)
@@ -703,8 +651,9 @@ namespace AgyPet
             return Frozen(BodyColorAt(x, y));
         }
 
-        Brush EyePrimary { get { return IsDark ? EyeWhite : EyeDark; } }
-        Brush EyeGlint { get { return IsDark ? EyeSoftSilver : EyeWhite; } }
+        Brush EyePrimary { get { return IsLight ? EyeDark : EyeWhite; } }
+        Brush EyePupil { get { return IsLight ? EyeWhite : EyeDark; } }
+        Brush EyeGlint { get { return EyePupil; } }
         Brush ArmLeftUpper { get { return BodyBrushAt(2.0, 4.8); } }
         Brush ArmLeftLower { get { return BodyBrushAt(2.0, 5.4); } }
         Brush ArmRightUpper { get { return BodyBrushAt(9.0, 4.8); } }
@@ -746,46 +695,52 @@ namespace AgyPet
             Dot(gear, pupilBrush, ex + pxOff, ey + pyOff, pSize, pSize);
         }
 
+        double GeminiEyeShiftY { get { return IsGemini ? 0.55 : 0.0; } }
+
         void DrawEyes(double lx, double ly, double rx, double ry, bool closed, double gx = 0, double gy = 0, bool shortEyes = false)
         {
-            if (closed) { DrawShutEyes(lx, ly + 0.4, rx, ry + 0.4); return; }
-            const double ew = 0.90;
-            double eh = shortEyes ? 0.55 : 0.92;
-            double pSize = shortEyes ? 0.28 : 0.36;
-            double padY = shortEyes ? 0.05 : 0.06;
-            Brush pupilBrush = IsDark ? EyeDark : EyeGlint;
+            if (closed) { DrawShutEyes(lx, ly + 0.36, rx, ry + 0.36); return; }
+            ly += GeminiEyeShiftY;
+            ry += GeminiEyeShiftY;
+            const double ew = 0.80;
+            double eh = shortEyes ? 0.49 : 0.82;
+            double pSize = shortEyes ? 0.25 : 0.32;
+            double padY = shortEyes ? 0.04 : 0.05;
 
             Dot(gear, EyePrimary, lx, ly, ew, eh);
             Dot(gear, EyePrimary, rx, ry, ew, eh);
-            DrawPupilDot(lx, ly, ew, eh, gx, gy, pSize, 0.06, padY, pupilBrush);
-            DrawPupilDot(rx, ry, ew, eh, gx, gy, pSize, 0.06, padY, pupilBrush);
+            DrawPupilDot(lx, ly, ew, eh, gx, gy, pSize, 0.05, padY, EyePupil);
+            DrawPupilDot(rx, ry, ew, eh, gx, gy, pSize, 0.05, padY, EyePupil);
         }
 
         void DrawShutEyes(double lx, double ly, double rx, double ry)
         {
-            Dot(gear, EyePrimary, lx, ly, 0.9, 0.35);
-            Dot(gear, EyePrimary, rx, ry, 0.9, 0.35);
+            ly += GeminiEyeShiftY;
+            ry += GeminiEyeShiftY;
+            Dot(gear, EyePrimary, lx, ly, 0.80, 0.32);
+            Dot(gear, EyePrimary, rx, ry, 0.80, 0.32);
         }
 
         void DrawHappyEyes()
         {
-            Dot(gear, EyePrimary, 3.7, 3.4, 0.4, 0.4); Dot(gear, EyePrimary, 4.1, 3.0, 0.5, 0.4); Dot(gear, EyePrimary, 4.6, 3.4, 0.4, 0.4);
-            Dot(gear, EyePrimary, 6.0, 3.4, 0.4, 0.4); Dot(gear, EyePrimary, 6.4, 3.0, 0.5, 0.4); Dot(gear, EyePrimary, 6.9, 3.4, 0.4, 0.4);
+            double dy = GeminiEyeShiftY;
+            Dot(gear, EyePrimary, 3.75, 3.4 + dy, 0.36, 0.36); Dot(gear, EyePrimary, 4.10, 3.04 + dy, 0.45, 0.36); Dot(gear, EyePrimary, 4.55, 3.4 + dy, 0.36, 0.36);
+            Dot(gear, EyePrimary, 6.05, 3.4 + dy, 0.36, 0.36); Dot(gear, EyePrimary, 6.40, 3.04 + dy, 0.45, 0.36); Dot(gear, EyePrimary, 6.85, 3.4 + dy, 0.36, 0.36);
         }
 
         void DrawWorkingFace(double gx, double gy)
         {
-            DrawEyes(3.6, 3.4, 6.0, 3.4, false, gx, gy, shortEyes: true);
+            DrawEyes(3.65, 3.45, 5.95, 3.45, false, gx, gy, shortEyes: true);
         }
 
         void DrawThinkingEyes(double gx, double gy)
         {
             // Pondering upward gaze with slightly raised brow and drifting pupils inside fixed sockets
-            Dot(gear, EyePrimary, 3.9, 2.75, 0.88, 0.60);
-            Dot(gear, EyePrimary, 6.3, 2.75, 0.88, 0.84);
-            Brush pupilBrush = IsDark ? EyeDark : EyeWhite;
-            DrawPupilDot(3.9, 2.75, 0.88, 0.60, gx, gy, 0.30, 0.06, 0.05, pupilBrush);
-            DrawPupilDot(6.3, 2.75, 0.88, 0.84, gx, gy, 0.34, 0.06, 0.06, pupilBrush);
+            double dy = GeminiEyeShiftY;
+            Dot(gear, EyePrimary, 3.95, 2.80 + dy, 0.78, 0.54);
+            Dot(gear, EyePrimary, 6.25, 2.80 + dy, 0.78, 0.76);
+            DrawPupilDot(3.95, 2.80 + dy, 0.78, 0.54, gx, gy, 0.27, 0.05, 0.04, EyePupil);
+            DrawPupilDot(6.25, 2.80 + dy, 0.78, 0.76, gx, gy, 0.30, 0.05, 0.05, EyePupil);
         }
 
         void DrawThinkingArms()
@@ -798,20 +753,18 @@ namespace AgyPet
 
         void DrawStartledEyes(double gx, double gy)
         {
-            Brush sclera = IsLight ? EyeDark : EyeWhite;
-            Brush pupil = IsLight ? EyeWhite : EyeDark;
-            Dot(gear, sclera, 3.6, 2.9, 1.25, 1.25);
-            Dot(gear, sclera, 6.1, 2.9, 1.25, 1.25);
-            DrawPupilDot(3.6, 2.9, 1.25, 1.25, gx, gy, 0.55, 0.08, 0.08, pupil);
-            DrawPupilDot(6.1, 2.9, 1.25, 1.25, gx, gy, 0.55, 0.08, 0.08, pupil);
+            Dot(gear, EyePrimary, 3.65, 2.95, 1.12, 1.12);
+            Dot(gear, EyePrimary, 6.12, 2.95, 1.12, 1.12);
+            DrawPupilDot(3.65, 2.95, 1.12, 1.12, gx, gy, 0.48, 0.07, 0.07, EyePupil);
+            DrawPupilDot(6.12, 2.95, 1.12, 1.12, gx, gy, 0.48, 0.07, 0.07, EyePupil);
         }
 
         void DrawConfusedEyes(double gx, double gy)
         {
-            Dot(gear, EyePrimary, 3.7, 3.2, 0.88, 0.88);
-            DrawPupilDot(3.7, 3.2, 0.88, 0.88, gx, gy, 0.34, 0.06, 0.06, IsDark ? EyeDark : EyeWhite);
-            Dot(gear, IsLight ? EyeDark : EyeWhite, 6.0, 2.8, 1.4, 1.4);
-            DrawPupilDot(6.0, 2.8, 1.4, 1.4, gx, gy, 0.55, 0.10, 0.10, IsLight ? EyeWhite : EyeDark);
+            Dot(gear, EyePrimary, 3.75, 3.22, 0.78, 0.78);
+            DrawPupilDot(3.75, 3.22, 0.78, 0.78, gx, gy, 0.30, 0.05, 0.05, EyePupil);
+            Dot(gear, EyePrimary, 6.02, 2.86, 1.24, 1.24);
+            DrawPupilDot(6.02, 2.86, 1.24, 1.24, gx, gy, 0.48, 0.09, 0.09, EyePupil);
         }
 
         void DrawConfusedArms()
@@ -1298,15 +1251,14 @@ namespace AgyPet
             double mouthY = compact ? 5.05 : 4.45;
             if (closed)
             {
-                DrawShutEyes(3.85 + eyeShiftX, eyeY + 0.25, 6.25 + eyeShiftX, eyeY + 0.25);
+                DrawShutEyes(3.90 + eyeShiftX, eyeY + 0.22, 6.22 + eyeShiftX, eyeY + 0.22);
             }
             else
             {
-                Brush pupil = IsDark ? EyeDark : EyeWhite;
-                Dot(gear, EyePrimary, 3.85 + eyeShiftX, eyeY, 0.92, 0.58);
-                Dot(gear, EyePrimary, 6.25 + eyeShiftX, eyeY, 0.92, 0.58);
-                DrawPupilDot(3.85 + eyeShiftX, eyeY, 0.92, 0.58, gx, gy, 0.30, 0.06, 0.05, pupil);
-                DrawPupilDot(6.25 + eyeShiftX, eyeY, 0.92, 0.58, gx, gy, 0.30, 0.06, 0.05, pupil);
+                Dot(gear, EyePrimary, 3.90 + eyeShiftX, eyeY, 0.82, 0.52);
+                Dot(gear, EyePrimary, 6.22 + eyeShiftX, eyeY, 0.82, 0.52);
+                DrawPupilDot(3.90 + eyeShiftX, eyeY, 0.82, 0.52, gx, gy, 0.27, 0.05, 0.04, EyePupil);
+                DrawPupilDot(6.22 + eyeShiftX, eyeY, 0.82, 0.52, gx, gy, 0.27, 0.05, 0.04, EyePupil);
             }
             if (drawMouth && !compact)
                 Dot(gear, EyePrimary, 5.15 + eyeShiftX, mouthY, 0.72, 0.25);
@@ -1359,8 +1311,8 @@ namespace AgyPet
             {
                 if (tick % 14 < 12)
                 {
-                    Dot(gear, EyePrimary, 3.85, 3.7, 0.92, 0.30);
-                    Dot(gear, EyePrimary, 6.25, 3.7, 0.92, 0.30);
+                    Dot(gear, EyePrimary, 3.90, 3.72, 0.82, 0.28);
+                    Dot(gear, EyePrimary, 6.22, 3.72, 0.82, 0.28);
                 }
                 Dot(gear, EyePrimary, 5.2, 4.55, 0.62, 0.24);
             }

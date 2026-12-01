@@ -32,6 +32,7 @@
     <Compile Include="PetWindow.cs" />
     <Compile Include="TrayMenu.cs" />
     <Compile Include="FeedbackWindow.cs" />
+    <Compile Include="OnboardingWindow.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>
 </Project>

@@ -31,6 +31,7 @@
     <Compile Include="..\PetWindow.cs" Link="Cross\PetWindow.cs" />
     <Compile Include="..\TrayMenu.cs" Link="Cross\TrayMenu.cs" />
     <Compile Include="..\FeedbackWindow.cs" Link="Cross\FeedbackWindow.cs" />
+    <Compile Include="..\OnboardingWindow.cs" Link="Cross\OnboardingWindow.cs" />
     <Compile Include="..\Program.cs" Link="Cross\Program.cs" />
     <Compile Include="CrossTests.cs" />
   </ItemGroup>

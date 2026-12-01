@@ -102,6 +102,27 @@ namespace AgyPet
                     SliderThumbStroke = Color.FromRgb(0x31, 0x86, 0xFF),
                 };
             }
+            if (norm == Mascot.GeminiSkin)
+            {
+                return new UiTheme
+                {
+                    PopoverBg = FrozenArgb(0xF5, 0x12, 0x1C, 0x36),
+                    CardBg = FrozenArgb(0xF5, 0x10, 0x18, 0x2F),
+                    PillHover = FrozenArgb(0x1C, 0x60, 0xA5, 0xFA),
+                    BorderSubtle = FrozenArgb(0x24, 0x60, 0xA5, 0xFA),
+                    BorderStrong = FrozenArgb(0x46, 0x60, 0xA5, 0xFA),
+                    InkPrimary = FrozenRgb(0xF8, 0xFA, 0xFC),
+                    InkSecondary = FrozenRgb(0xCB, 0xD5, 0xE1),
+                    InkMuted = FrozenRgb(0x94, 0xA3, 0xB8),
+                    Accent = FrozenRgb(0x60, 0xA5, 0xFA),
+                    ProgressFill = FrozenRgb(0x32, 0x87, 0xFE),
+                    ActiveSlice = FrozenArgb(0x70, 0x32, 0x87, 0xFE),
+                    SliderTrackColor = Color.FromArgb(0x2C, 0x60, 0xA5, 0xFA),
+                    SliderFillColor = Color.FromRgb(0x32, 0x87, 0xFE),
+                    SliderThumbFill = Color.FromRgb(0xF8, 0xFA, 0xFC),
+                    SliderThumbStroke = Color.FromRgb(0x32, 0x87, 0xFE),
+                };
+            }
             return new UiTheme
             {
                 PopoverBg = BuildClassicMeshBrush(0xEE),
@@ -173,12 +194,14 @@ namespace AgyPet
 
         bool previewMode;
         double activeRenderPixelSize = PetSettings.DefaultPixelSize;
+        double targetEffectivePixelSize = PetSettings.DefaultPixelSize;
         MascotMood previewMood = MascotMood.Idle;
         MascotMood lastAppliedMood = MascotMood.Idle;
         string lastFocusedSessionId = "";
         string lastHoverSignature = "";
         DateTime lastBusySwitchAt = DateTime.MinValue;
         double targetLeft = double.NaN, targetTop = double.NaN;
+        MascotCore.TransitionState moveState = new MascotCore.TransitionState { BaseX = double.NaN, BaseY = double.NaN, ScaleX = 1.0, ScaleY = 1.0, DisplayPx = PetSettings.DefaultPixelSize };
         DateTime lastAnimTime = DateTime.UtcNow;
 
         const int MinBusyDwellMs = 280;
@@ -344,7 +367,7 @@ namespace AgyPet
             {
                 contextMenuOpen = true;
                 CloseHoverWindow();
-                ApplyWebsiteMenuTheme(contextMenu, settings.Skin);
+                ApplyWebsiteMenuTheme(contextMenu, ResolveEffectiveSkin());
                 PopulateContextMenu();
                 menuOpenedAtUtc = DateTime.UtcNow;
                 prevMenuMouseMask = CurrentMouseMask();
@@ -389,7 +412,13 @@ namespace AgyPet
 
             monitor.Updated += () => Dispatcher.BeginInvoke(new Action(SyncActivity));
             SourceInitialized += OnSourceInitialized;
-            Loaded += (s, e) => { SyncActivity(); SnapToTarget(); };
+            Loaded += (s, e) =>
+            {
+                SyncActivity();
+                SnapToTarget();
+                if (!settings.HasCompletedOnboarding)
+                    Dispatcher.BeginInvoke(new Action(OpenOnboardingWalkthrough));
+            };
             Closed += (s, e) =>
             {
                 menuDismissTimer.Stop();
@@ -437,7 +466,11 @@ namespace AgyPet
 
         double ActivePixelSize
         {
-            get { return PetSettings.ClampPixelSize(activeRenderPixelSize > 0 ? activeRenderPixelSize : settings.PixelSize); }
+            get
+            {
+                double p = moveState.DisplayPx > 0 ? moveState.DisplayPx : activeRenderPixelSize;
+                return PetSettings.ClampPixelSize(p > 0 ? p : settings.PixelSize);
+            }
         }
 
         public static double ResolveEffectivePixelSize(
@@ -547,19 +580,29 @@ namespace AgyPet
                 screen);
         }
 
-        void EnsureEffectiveSize()
+        void UpdateTargetEffectiveSize()
         {
-            double nextPx = ResolveCurrentEffectivePixelSize();
-            if (Math.Abs(nextPx - activeRenderPixelSize) > 0.02)
-                RebuildMascot(nextPx);
+            targetEffectivePixelSize = ResolveCurrentEffectivePixelSize();
+        }
+
+        void CommitEffectiveSizeNow()
+        {
+            UpdateTargetEffectiveSize();
+            if (Math.Abs(targetEffectivePixelSize - activeRenderPixelSize) > 0.02)
+                RebuildMascot(targetEffectivePixelSize);
         }
 
         public void RebuildMascot(double? targetPx = null)
         {
             double resolved = targetPx.HasValue ? PetSettings.ClampPixelSize(targetPx.Value) : ResolveCurrentEffectivePixelSize();
             activeRenderPixelSize = resolved;
+            targetEffectivePixelSize = resolved;
+            moveState.SegStartPx = resolved;
+            moveState.SegEndPx = resolved;
+            moveState.DisplayPx = resolved;
             stage.Children.Clear();
-            mascot = new Mascot(ActivePixelSize, settings.Skin);
+            mascot = new Mascot(activeRenderPixelSize, settings.Skin);
+            mascot.SetVisualScale(1.0);
             ApplyResolvedMascotState();
             stage.Width = mascot.Width;
             stage.Height = mascot.Height;
@@ -656,6 +699,31 @@ namespace AgyPet
             if (!show) CloseProgressBubble();
         }
 
+        public void SetShowHoverCard(bool show)
+        {
+            settings.ShowHoverCard = show;
+            settings.Save();
+            if (!show) CloseHoverWindow();
+        }
+
+        public void SetStartWithWindows(bool enabled)
+        {
+            settings.StartWithWindows = enabled;
+            PetSettings.ApplyStartup(enabled, Process.GetCurrentProcess().MainModule.FileName);
+            settings.Save();
+        }
+
+        public void SetAutoUpdate(bool enabled)
+        {
+            settings.AutoUpdate = enabled;
+            settings.Save();
+        }
+
+        public void OpenOnboardingWalkthrough()
+        {
+            OnboardingWindow.ShowOnce(this, settings);
+        }
+
         void CloseProgressBubble()
         {
             isBubbleOpen = false;
@@ -743,10 +811,15 @@ namespace AgyPet
                 return;
 
             lastMilestoneSignature = key;
+            if (tracker.IsInFront || tracker.IsTargetVisible)
+            {
+                if (isBubbleOpen) CloseProgressBubble();
+                return;
+            }
             if (!settings.ShowProgressBubble || isHoverOpen || IsAnyMenuActive || dragging || Visibility != Visibility.Visible)
                 return;
 
-            var theme = GetTheme(settings.Skin);
+            var theme = GetTheme(ResolveEffectiveSkin());
             bubbleCard.Background = theme.CardBg;
             bubbleCard.BorderBrush = theme.BorderStrong;
             bubbleHeaderText.Text = hdr;
@@ -834,10 +907,16 @@ namespace AgyPet
 
             if (Visibility != Visibility.Visible)
             {
-                if (!dragging) EnsureEffectiveSize();
-                Point desired = ComputeDesiredPosition();
-                Left = targetLeft = desired.X;
-                Top = targetTop = desired.Y;
+                if (!dragging) CommitEffectiveSizeNow();
+                Point desired = ComputeDesiredPositionForPx(targetEffectivePixelSize);
+                Left = desired.X;
+                Top = desired.Y;
+                double footX = desired.X + StagePadX + 5.5 * targetEffectivePixelSize;
+                double footY = desired.Y + StagePadY + 9.0 * targetEffectivePixelSize;
+                targetLeft = footX;
+                targetTop = footY;
+                moveState.Reset(footX, footY, activeRenderPixelSize);
+                if (mascot != null) { mascot.SetTransitionScale(1.0, 1.0); mascot.SetVisualScale(1.0); }
                 Visibility = Visibility.Visible;
                 string effectiveCorner = PetSettings.ResolvePinnedCorner(settings.MinimizedCorner, settings.PinAboveTaskbar);
                 if ((!tracker.IsTargetVisible || settings.PinAboveTaskbar) && !settings.HasCustomFreePos &&
@@ -878,6 +957,20 @@ namespace AgyPet
         {
             settings.LockPosition = locked;
             settings.Save();
+        }
+
+        public void SetTransitionStyle(string style)
+        {
+            settings.TransitionStyle = MascotCore.NormalizeTransitionStyle(style);
+            settings.Save();
+        }
+
+        public void SetAutoGeminiSkin(bool enabled)
+        {
+            settings.AutoGeminiSkin = enabled;
+            settings.Save();
+            ApplyResolvedMascotState();
+            RenderHoverContent();
         }
 
         public void SetCliPlacement(string placement)
@@ -952,8 +1045,62 @@ namespace AgyPet
             return latest != null ? latest.Mood : MascotMood.Idle;
         }
 
+        internal string EffectiveSkin { get { return ResolveEffectiveSkin(); } }
+
+        string ResolveEffectiveSkin()
+        {
+            if (!previewMode && tracker.IsGeminiInFront && settings.AutoGeminiSkin)
+                return Mascot.GeminiSkin;
+            return Mascot.NormalizeSkin(settings.Skin);
+        }
+
+        ActivitySnapshot BuildGeminiSnapshot()
+        {
+            MascotMood gm = MascotMood.Idle;
+            string action = "At rest · Gemini ready";
+            if (tracker.InVoiceMode)
+            {
+                gm = tracker.VoiceAgentSpeaking ? MascotMood.Speaking : MascotMood.Listening;
+                action = tracker.VoiceAgentSpeaking ? "Gemini Live · Speaking" : "Gemini Live · Listening";
+            }
+            else if (tracker.InDictation)
+            {
+                gm = MascotMood.Listening;
+                action = "Listening to microphone";
+            }
+            else if (tracker.IsGeminiBusy)
+            {
+                gm = tracker.GeminiMood;
+                action = !string.IsNullOrEmpty(tracker.GeminiActionLabel) ? tracker.GeminiActionLabel : "Generating response";
+            }
+            else if (tracker.IsUserTyping)
+            {
+                gm = MascotMood.Typing;
+                action = "Composing in Gemini";
+            }
+            else if (tracker.GeminiMood == MascotMood.Done)
+            {
+                gm = MascotMood.Done;
+                action = !string.IsNullOrEmpty(tracker.GeminiActionLabel) ? tracker.GeminiActionLabel : "Finished responding";
+            }
+            return new ActivitySnapshot
+            {
+                Mood = gm,
+                SessionId = "gemini-app",
+                SessionTitle = !string.IsNullOrWhiteSpace(tracker.ActiveChatTitle) ? tracker.ActiveChatTitle : "Google Gemini",
+                Source = "Google Gemini",
+                ActionLabel = action,
+                FocusDetail = tracker.WindowBoundsPx.Height > 0 && tracker.WindowBoundsPx.Height < 280 ? "Mini Chat Bar" : "Gemini Desktop App",
+                IsBusy = tracker.IsGeminiBusy,
+                UpdatedAt = DateTime.Now,
+            };
+        }
+
         MascotMood ResolveCurrentMood()
         {
+            if (!previewMode && tracker.IsGeminiInFront)
+                return BuildGeminiSnapshot().Mood;
+
             bool hasSurface = tracker.IsCliInFront ? !tracker.WindowBoundsPx.IsEmpty : !tracker.ChatBoxBoundsPx.IsEmpty;
             return ResolveMood(
                 previewMode,
@@ -1034,10 +1181,17 @@ namespace AgyPet
             mascot.ActiveSessionCount = previewMode ? 3 : (actives != null && actives.Count > 0 ? actives.Count : 3);
             mascot.LimitScope = previewMode
                 ? (nextMood == MascotMood.LowUsage || nextMood == MascotMood.QuotaExhausted ? QuotaLimitScope.Both : QuotaLimitScope.None)
-                : (activeSnap != null ? activeSnap.LimitScope : QuotaLimitScope.None);
+                : ((tracker.IsGeminiInFront || activeSnap == null) ? QuotaLimitScope.None : activeSnap.LimitScope);
             mascot.IsLowUsage = previewMode
                 ? (nextMood == MascotMood.LowUsage)
-                : (activeSnap != null && activeSnap.IsLowQuota && !activeSnap.IsQuotaExhausted);
+                : (!tracker.IsGeminiInFront && activeSnap != null && activeSnap.IsLowQuota && !activeSnap.IsQuotaExhausted);
+            string desiredSkin = ResolveEffectiveSkin();
+            if (mascot.SkinName != desiredSkin)
+            {
+                mascot.SetSkin(desiredSkin);
+                ApplyWebsiteMenuTheme(contextMenu, desiredSkin);
+                if (contextMenuOpen) PopulateContextMenu();
+            }
             mascot.ShowHeadphones = settings.Headphones;
             mascot.IsPlayingMusic = settings.Headphones && (tracker.IsMusicPlaying || (previewMode && previewMood == MascotMood.Listening));
             mascot.Mood = nextMood;
@@ -1061,6 +1215,10 @@ namespace AgyPet
 
             if (!previewMode && mascot != null)
             {
+                if (tracker.IsInFront || tracker.IsTargetVisible)
+                {
+                    if (isBubbleOpen) CloseProgressBubble();
+                }
                 var bubbleSnap = (tracker.IsTargetVisible && monitor.FocusedSession != null)
                     ? monitor.FocusedSession
                     : ((monitor.ActiveSessions != null && monitor.ActiveSessions.Count == 1) ? monitor.ActiveSessions[0] : monitor.Latest);
@@ -1096,7 +1254,8 @@ namespace AgyPet
 
         void RenderHoverContent()
         {
-            var theme = GetTheme(settings.Skin);
+            string effectiveSkin = ResolveEffectiveSkin();
+            var theme = GetTheme(effectiveSkin);
             hoverCard.Background = theme.CardBg;
             hoverCard.BorderBrush = theme.BorderStrong;
 
@@ -1104,12 +1263,15 @@ namespace AgyPet
                 ? (!string.IsNullOrWhiteSpace(tracker.NowPlayingTrack) ? tracker.NowPlayingTrack : "Audio Playing")
                 : "";
 
-            var actives = monitor.ActiveSessions;
-            ActivitySnapshot single = (!previewMode && (actives == null || actives.Count <= 1))
-                ? ((actives != null && actives.Count == 1) ? actives[0] : monitor.Latest)
-                : null;
+            bool showGeminiCard = !previewMode && tracker.IsGeminiInFront;
+            var actives = showGeminiCard ? null : monitor.ActiveSessions;
+            ActivitySnapshot single = showGeminiCard
+                ? BuildGeminiSnapshot()
+                : ((!previewMode && (actives == null || actives.Count <= 1))
+                    ? ((actives != null && actives.Count == 1) ? actives[0] : monitor.Latest)
+                    : null);
 
-            string sig = BuildHoverSignature(settings.Skin, nowPlaying, previewMode, previewMood, single, actives);
+            string sig = BuildHoverSignature(effectiveSkin, nowPlaying, previewMode, previewMood, single, actives);
             if (string.Equals(sig, lastHoverSignature, StringComparison.Ordinal))
                 return;
             lastHoverSignature = sig;
@@ -1244,7 +1406,7 @@ namespace AgyPet
             {
                 Width = 7,
                 Height = 7,
-                Fill = DotBrushForMood(snap.Mood, settings.Skin),
+                Fill = DotBrushForMood(snap.Mood, ResolveEffectiveSkin()),
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 4, 7, 0),
             };
@@ -1491,11 +1653,11 @@ namespace AgyPet
             if (usingTaskbar)
                 EnsureTopmost();
 
-            if (!dragging) EnsureEffectiveSize();
+            if (!dragging) UpdateTargetEffectiveSize();
 
-            Point desired = ComputeDesiredPosition();
-            targetLeft = desired.X;
-            targetTop = desired.Y;
+            Point desired = ComputeDesiredPositionForPx(targetEffectivePixelSize);
+            targetLeft = desired.X + StagePadX + 5.5 * targetEffectivePixelSize;
+            targetTop = desired.Y + StagePadY + 9.0 * targetEffectivePixelSize;
             UpdateMascotEyeGaze();
         }
 
@@ -1506,8 +1668,10 @@ namespace AgyPet
             if (!GetCursorPos(out cur)) return;
             double dpiX, dpiY;
             GetDpiScale(out dpiX, out dpiY);
-            double eyeCenterX = (Left + StagePadX + 5.5 * ActivePixelSize) * dpiX;
-            double eyeCenterY = (Top + StagePadY + 3.4 * ActivePixelSize) * dpiY;
+            double footX = Left + StagePadX + 5.5 * activeRenderPixelSize;
+            double footY = Top + StagePadY + 9.0 * activeRenderPixelSize;
+            double eyeCenterX = footX * dpiX;
+            double eyeCenterY = (footY - 5.6 * ActivePixelSize) * dpiY;
             double nx, ny;
             Mascot.NormalizeLookOffset(cur.X - eyeCenterX, cur.Y - eyeCenterY, out nx, out ny);
             mascot.SetLookOffset(nx, ny);
@@ -1520,23 +1684,52 @@ namespace AgyPet
             lastAnimTime = now;
 
             if (dragging || IsAnyMenuActive || Visibility != Visibility.Visible || double.IsNaN(targetLeft)) return;
+            double curFootX = Left + StagePadX + 5.5 * activeRenderPixelSize;
+            double curFootY = Top + StagePadY + 9.0 * activeRenderPixelSize;
+            if (double.IsNaN(moveState.BaseX) || double.IsNaN(moveState.BaseY))
+                moveState.Reset(curFootX, curFootY, activeRenderPixelSize);
 
-            double dx = targetLeft - Left;
-            double dy = targetTop - Top;
-            if (Math.Abs(dx) < 0.5 && Math.Abs(dy) < 0.5)
+            double dispFootX, dispFootY;
+            if (!MascotCore.StepPlacementTransition(
+                settings.TransitionStyle,
+                targetLeft,
+                targetTop,
+                targetEffectivePixelSize,
+                dt,
+                ref moveState,
+                out dispFootX,
+                out dispFootY))
             {
-                if (Left != targetLeft || Top != targetTop)
+                if (mascot != null)
                 {
-                    Left = targetLeft;
-                    Top = targetTop;
+                    mascot.SetTransitionScale(1.0, 1.0);
+                    mascot.SetVisualScale(1.0);
+                }
+                if (Math.Abs(targetEffectivePixelSize - activeRenderPixelSize) > 0.02)
+                    RebuildMascot(targetEffectivePixelSize);
+
+                double finalLeft = targetLeft - StagePadX - 5.5 * activeRenderPixelSize;
+                double finalTop = targetTop - StagePadY - 9.0 * activeRenderPixelSize;
+                if (Math.Abs(Left - finalLeft) > 0.05 || Math.Abs(Top - finalTop) > 0.05)
+                {
+                    Left = finalLeft;
+                    Top = finalTop;
                 }
                 return;
             }
 
-            double factor = 1.0 - Math.Exp(-14.0 * dt);
-            Left += dx * factor;
-            Top += dy * factor;
+            if (mascot != null)
+            {
+                mascot.SetTransitionScale(moveState.ScaleX, moveState.ScaleY);
+                double scale = activeRenderPixelSize > 0.1 && moveState.DisplayPx > 0.1
+                    ? (moveState.DisplayPx / activeRenderPixelSize)
+                    : 1.0;
+                mascot.SetVisualScale(scale);
+            }
+            Left = dispFootX - StagePadX - 5.5 * activeRenderPixelSize;
+            Top = dispFootY - StagePadY - 9.0 * activeRenderPixelSize;
             if (isBubbleOpen) UpdateBubblePopupPosition();
+            if (isHoverOpen) UpdateHoverPopupPosition();
         }
 
         void SnapToTarget()
@@ -1549,10 +1742,20 @@ namespace AgyPet
             tracker.Poll();
             bool hasTargetBox = tracker.IsCliInFront ? !tracker.WindowBoundsPx.IsEmpty : !tracker.ChatBoxBoundsPx.IsEmpty;
             wasOnChatScreen = !settings.PinAboveTaskbar && tracker.IsTargetVisible && !tracker.IsMinimized && hasTargetBox;
-            if (!dragging) EnsureEffectiveSize();
-            Point desired = ComputeDesiredPosition();
-            Left = targetLeft = desired.X;
-            Top = targetTop = desired.Y;
+            if (!dragging) CommitEffectiveSizeNow();
+            Point desired = ComputeDesiredPositionForPx(targetEffectivePixelSize);
+            Left = desired.X;
+            Top = desired.Y;
+            double footX = desired.X + StagePadX + 5.5 * targetEffectivePixelSize;
+            double footY = desired.Y + StagePadY + 9.0 * targetEffectivePixelSize;
+            targetLeft = footX;
+            targetTop = footY;
+            moveState.Reset(footX, footY, activeRenderPixelSize);
+            if (mascot != null)
+            {
+                mascot.SetTransitionScale(1.0, 1.0);
+                mascot.SetVisualScale(1.0);
+            }
             SyncVisibility();
         }
 
@@ -1822,6 +2025,11 @@ namespace AgyPet
 
         Point ComputeDesiredPosition()
         {
+            return ComputeDesiredPositionForPx(targetEffectivePixelSize);
+        }
+
+        Point ComputeDesiredPositionForPx(double usePx)
+        {
             double dpiX, dpiY;
             GetDpiScale(out dpiX, out dpiY);
             Rect work = SystemParameters.WorkArea;
@@ -1836,8 +2044,8 @@ namespace AgyPet
             bool targetFullscreen = !settings.PinAboveTaskbar && tracker.IsTargetVisible && !tracker.IsMinimized && tracker.IsTargetFullscreen;
             Rect activeBounds = targetFullscreen ? targetScreen : work;
 
-            double spriteW = 11.0 * ActivePixelSize;
-            double spriteH = 9.0 * ActivePixelSize;
+            double spriteW = 11.0 * usePx;
+            double spriteH = 9.0 * usePx;
             double petW = spriteW + StagePadX * 2;
 
             double petLeft, petTop;
@@ -2060,8 +2268,12 @@ namespace AgyPet
             GetDpiScale(out dpiX, out dpiY);
             Left = dragStartLeft + dxPx / dpiX;
             Top = dragStartTop + dyPx / dpiY;
-            targetLeft = Left;
-            targetTop = Top;
+            double fx = Left + StagePadX + 5.5 * activeRenderPixelSize;
+            double fy = Top + StagePadY + 9.0 * activeRenderPixelSize;
+            targetLeft = fx;
+            targetTop = fy;
+            moveState.Reset(fx, fy, ActivePixelSize);
+            if (mascot != null) mascot.SetTransitionScale(1.0, 1.0);
         }
 
         void OnPetMouseUp(object sender, MouseButtonEventArgs e)
@@ -2083,16 +2295,33 @@ namespace AgyPet
             wokeFromSleepOnPress = false;
 
             dragging = false;
-            targetLeft = Left;
-            targetTop = Top;
+            double fx = Left + StagePadX + 5.5 * activeRenderPixelSize;
+            double fy = Top + StagePadY + 9.0 * activeRenderPixelSize;
+            targetLeft = fx;
+            targetTop = fy;
+            if (mascot != null) mascot.SetTransitionScale(1.0, 1.0);
 
             if (tracker.IsTargetVisible && !settings.PinAboveTaskbar)
             {
+                moveState.Reset(fx, fy, ActivePixelSize);
                 userMovedWhileInFront = true;
             }
             else
             {
                 settings.HasCustomFreePos = true;
+                double nextPx = ResolveCurrentEffectivePixelSize();
+                targetEffectivePixelSize = nextPx;
+                if (Math.Abs(nextPx - activeRenderPixelSize) > 0.02)
+                {
+                    RebuildMascot(nextPx);
+                    Left = fx - StagePadX - 5.5 * activeRenderPixelSize;
+                    Top = fy - StagePadY - 9.0 * activeRenderPixelSize;
+                }
+                else if (mascot != null)
+                {
+                    mascot.SetVisualScale(1.0);
+                }
+                moveState.Reset(fx, fy, activeRenderPixelSize);
                 settings.FreeX = Left;
                 settings.FreeY = Top;
                 settings.Save();
@@ -2105,11 +2334,23 @@ namespace AgyPet
         {
             contextMenu.Items.Clear();
 
+            string activeSkin = ResolveEffectiveSkin();
             var skinMenu = new MenuItem { Header = "Skin" };
-            skinMenu.Items.Add(CheckItem("Classic (Official Antigravity Colors)", settings.Skin == Mascot.ClassicSkin, () => ApplySkin(Mascot.ClassicSkin)));
-            skinMenu.Items.Add(CheckItem("Dark Remake (Monochrome)", settings.Skin == Mascot.DarkSkin, () => ApplySkin(Mascot.DarkSkin)));
-            skinMenu.Items.Add(CheckItem("Light (Frost & Charcoal)", settings.Skin == Mascot.LightSkin, () => ApplySkin(Mascot.LightSkin)));
+            skinMenu.Items.Add(CheckItem("Classic (Official Antigravity Colors)", activeSkin == Mascot.ClassicSkin, () => ApplySkin(Mascot.ClassicSkin)));
+            skinMenu.Items.Add(CheckItem("Dark Remake (Monochrome)", activeSkin == Mascot.DarkSkin, () => ApplySkin(Mascot.DarkSkin)));
+            skinMenu.Items.Add(CheckItem("Light (Frost & Charcoal)", activeSkin == Mascot.LightSkin, () => ApplySkin(Mascot.LightSkin)));
+            skinMenu.Items.Add(CheckItem("Gemini (Sparkle Star)", activeSkin == Mascot.GeminiSkin, () => ApplySkin(Mascot.GeminiSkin)));
+            skinMenu.Items.Add(new Separator());
+            skinMenu.Items.Add(CheckItem("Auto-Switch to Gemini in Gemini App", settings.AutoGeminiSkin, () => SetAutoGeminiSkin(!settings.AutoGeminiSkin)));
             contextMenu.Items.Add(skinMenu);
+
+            var transMenu = new MenuItem { Header = "Transition Animation" };
+            foreach (var opt in PetSettings.TransitionOptions)
+            {
+                string val = opt.Id;
+                transMenu.Items.Add(CheckItem(opt.Label, settings.TransitionStyle == val, () => SetTransitionStyle(val)));
+            }
+            contextMenu.Items.Add(transMenu);
 
             contextMenu.Items.Add(CheckItem("Headphones (Music Notes)", settings.Headphones, () => SetHeadphones(!settings.Headphones)));
 
@@ -2187,7 +2428,8 @@ namespace AgyPet
                     : "Check for Updates (" + updater.Status + ")";
                 contextMenu.Items.Add(ActionItem(updLabel, () => updater.CheckNow()));
             }
-            contextMenu.Items.Add(ActionItem("Send Feedback (GitHub Issue)...", () => FeedbackWindow.ShowDialogOnce(settings.Skin, settings.Size)));
+            contextMenu.Items.Add(ActionItem("Setup Walkthrough...", OpenOnboardingWalkthrough));
+            contextMenu.Items.Add(ActionItem("Send Feedback (GitHub Issue)...", () => FeedbackWindow.ShowDialogOnce(ResolveEffectiveSkin(), settings.Size)));
 
             var creditsMenu = new MenuItem { Header = "Credits" };
             creditsMenu.Items.Add(ActionItem("Made by Yassin Ragab (yassinr.me)", () => OpenUrl("https://yassinr.me")));
@@ -2366,7 +2608,8 @@ namespace AgyPet
 
         MenuItem BuildSizeSliderItem(MenuItem parentMenu)
         {
-            var theme = GetTheme(settings.Skin);
+            string activeSkin = ResolveEffectiveSkin();
+            var theme = GetTheme(activeSkin);
             var valueText = new TextBlock
             {
                 Text = PetSettings.FormatSizeLabel(settings.PixelSize),
@@ -2403,7 +2646,7 @@ namespace AgyPet
                 IsMoveToPointEnabled = true,
                 Width = 186,
                 FocusVisualStyle = null,
-                Template = CreateWebsiteSliderTemplate(settings.Skin),
+                Template = CreateWebsiteSliderTemplate(activeSkin),
             };
 
             slider.ValueChanged += (s, e) =>

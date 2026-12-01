@@ -1,21 +1,21 @@
-# AgyPet — Live Pixel Companion for Google Antigravity
+# AgyPet — Live Pixel Companion for Google Antigravity & Gemini
 
-> Lightweight desktop mascot overlay for Google Antigravity App, Antigravity IDE, and Antigravity CLI (`agy`) across Windows, macOS, and Linux.
+> Lightweight desktop mascot overlay for Google Antigravity App, Antigravity IDE, Antigravity CLI (`agy`), and Google Gemini Desktop App across Windows, macOS, and Linux.
 
 - Author: Yassin Ragab (https://yassinr.me)
 - Built with: Google Antigravity (https://antigravity.google)
 - License: MIT
 - Platforms:
-  - Windows 10 / Windows 11 (~216 KB native .NET Framework 4.x WPF executable, zero external runtime dependencies)
+  - Windows 10 / Windows 11 (~256 KB native .NET Framework 4.x WPF executable, zero external runtime dependencies)
   - macOS Universal Apple Silicon & Intel (~34 MB `.dmg`, monochrome Menu Bar controls, no Dock icon)
   - Linux `x64` & `arm64` (~19–20 MB self-contained binary, zero FUSE required)
 
 ## What AgyPet Does
-- Perches cleanly on top of the active Antigravity chat composer card or CLI terminal and moves smoothly as attachments or multi-line prompts grow.
-- Reacts in real time across 20 states: Typing, Thinking, Working, Terminal, Browsing, Reading, Searching, Listening, Speaking, Music, Multitasking, Background, Alert, Question, Error, Done, Idle, Sleeping, Low Battery, and Quota Depleted.
-- Matches the exact open conversation by window title, detects user typing and dictation, flips between Listening and Speaking during Voice Mode, and reacts to media playback.
-- Glides to your chosen screen corner or taskbar/dock on Alt+Tab or minimize, shows a scrollable multi-session progress card on hover (with `(estimated)` indicator when step progress is estimated), optionally pops up a toggleable Progress Chat Bubble on step milestones, and juggles orbiting orbs when 2+ sessions run simultaneously.
-- Includes three skins: Classic Official (Antigravity radial logo colors), Dark Remake (obsidian monochrome), and Light Frost (frosted silver-blue).
+- Perches cleanly on top of Antigravity chat composer cards, `agy` CLI terminals, or the Google Gemini Desktop App composer / mini-chat bar with anti-flash settling.
+- Reacts in real time across 20 states: Typing, Thinking, Working, Terminal, Browsing, Reading, Searching, Listening, Speaking, Delegating, Multitasking, Background, Alert, Question, Error, Done, Idle, Sleeping, LowUsage, and QuotaExhausted (with strict banner/status-bar detection, zero false positives from chat text, and automatic clearing on account switch).
+- Features four `1.55x` SVG-matched pixel skins (`Classic Official` 30x27, `Dark Remake` 30x27, inverted `Light Frost` 30x27 with inverted dark eyes/white pupils, and `Gemini Sparkle` 28x28) that auto-sync mascot, context menus, tray theme, and hover cards when switching between Antigravity and the Gemini Desktop App.
+- Offers 5 selectable placement transitions (`Smooth Glide`, `Arc Hop`, `Bouncy Spring`, `Slow Float`, `Instant Snap`) with exact mid-flight path reversal when switching windows back and linear size interpolation between chatbox and taskbar dimensions.
+- Includes a first-run interactive Setup Walkthrough (reopenable anytime via `Setup Walkthrough...`), Voice Mode sync, system-audio Headphones (WASAPI/CoreAudio/ALSA), fullscreen auto-hide, and away-only Progress Chat Bubbles + scrollable hover cards.
 
 ## Privacy
 - Reads local Antigravity SQLite state (`conversation_summaries.db`) and `transcript.jsonl` strictly read-only. Zero telemetry, zero cloud calls, zero modifications to Antigravity files.

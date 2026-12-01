@@ -27,6 +27,10 @@ namespace AgyPet.Tools
                 "AgyPet · Light Frost Skin",
                 "Inverted Dark Remake in pearl-white & deep ink — all 20 live reactions", 0);
 
+            RenderSheet(Path.Combine(outDir, "showcase-gemini.png"), Mascot.GeminiSkin,
+                "AgyPet · Gemini Sparkle Skin",
+                "1.55x 28x28 pixel star in official Google Gemini SVG gradient — all 20 live reactions", 0);
+
             string siteDir = args.Length > 1 ? args[1] : Path.GetFullPath(Path.Combine(outDir, "..", "site"));
             Directory.CreateDirectory(siteDir);
             RenderOgScreen(Path.Combine(siteDir, "og-screen.png"), 0);
@@ -45,13 +49,16 @@ namespace AgyPet.Tools
                     RenderOgScreen(Path.Combine(gifDir, string.Format("preview_{0:D2}.png", f)), tick);
                     RenderSheet(Path.Combine(gifDir, string.Format("classic_{0:D2}.png", f)), Mascot.ClassicSkin,
                         "AgyPet · Classic Antigravity Skin",
-                        "Refined CLI pixel arch in official Antigravity logo colors — all 20 live reactions", tick);
+                        "Refined 30x27 pixel arch in official Antigravity SVG colors — all 20 live reactions", tick);
                     RenderSheet(Path.Combine(gifDir, string.Format("dark_{0:D2}.png", f)), Mascot.DarkSkin,
                         "AgyPet · Dark Remake Skin",
-                        "Monochrome obsidian & silver remake with luminous eyes — all 20 live reactions", tick);
+                        "Monochrome obsidian & silver remake with crisp eyes — all 20 live reactions", tick);
                     RenderSheet(Path.Combine(gifDir, string.Format("light_{0:D2}.png", f)), Mascot.LightSkin,
                         "AgyPet · Light Frost Skin",
                         "Inverted Dark Remake in pearl-white & deep ink — all 20 live reactions", tick);
+                    RenderSheet(Path.Combine(gifDir, string.Format("gemini_{0:D2}.png", f)), Mascot.GeminiSkin,
+                        "AgyPet · Gemini Sparkle Skin",
+                        "28x28 sparkle star in official Gemini SVG colors — all 20 live reactions", tick);
                 }
                 Console.WriteLine("Rendered " + FrameCount + " animation frame sets to " + gifDir);
             }
@@ -156,18 +163,22 @@ namespace AgyPet.Tools
             });
 
             var skinsRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 18) };
-            var cMascot = new Mascot(3.9, Mascot.ClassicSkin) { Mood = MascotMood.Multitasking };
+            var cMascot = new Mascot(3.6, Mascot.ClassicSkin) { Mood = MascotMood.Multitasking };
             cMascot.Snap(6 + frameTick);
-            var dMascot = new Mascot(3.9, Mascot.DarkSkin) { Mood = MascotMood.Thinking };
+            var dMascot = new Mascot(3.6, Mascot.DarkSkin) { Mood = MascotMood.Thinking };
             dMascot.Snap(12 + frameTick);
-            var lMascot = new Mascot(3.9, Mascot.LightSkin) { Mood = MascotMood.Done };
+            var lMascot = new Mascot(3.6, Mascot.LightSkin) { Mood = MascotMood.Done };
             lMascot.Snap(4 + frameTick);
+            var gMascot = new Mascot(3.6, Mascot.GeminiSkin) { Mood = MascotMood.Working };
+            gMascot.Snap(8 + frameTick);
             var cChip = MakeOgChip("Classic Official", cMascot, compact: true); cChip.Margin = new Thickness(0, 0, 10, 8);
             var dChip = MakeOgChip("Dark Remake", dMascot, compact: true); dChip.Margin = new Thickness(0, 0, 10, 8);
             var lChip = MakeOgChip("Light Frost", lMascot, compact: true, isLightChip: true); lChip.Margin = new Thickness(0, 0, 10, 8);
+            var gChip = MakeOgChip("Gemini Sparkle", gMascot, compact: true); gChip.Margin = new Thickness(0, 0, 10, 8);
             skinsRow.Children.Add(cChip);
             skinsRow.Children.Add(dChip);
             skinsRow.Children.Add(lChip);
+            skinsRow.Children.Add(gChip);
             left.Children.Add(skinsRow);
 
             left.Children.Add(new TextBlock

@@ -413,7 +413,7 @@ namespace AgyPet
             }
             else if (IsExplicitNewChat(wantCandidates))
             {
-                focusedSession = new ActivitySnapshot
+                var fresh = new ActivitySnapshot
                 {
                     Mood = MascotMood.Idle,
                     SessionTitle = "New conversation",
@@ -421,6 +421,30 @@ namespace AgyPet
                     ActionLabel = "New chat · Ready",
                     FocusDetail = "Waiting for your first message",
                 };
+                string extQ = externalQuotaText;
+                bool qEx, qLow;
+                QuotaLimitScope qScope;
+                string qReset;
+                if (!string.IsNullOrEmpty(extQ) && MascotCore.ParseQuotaSignal(extQ, out qEx, out qLow, out qScope, out qReset))
+                {
+                    fresh.IsQuotaExhausted = qEx;
+                    fresh.IsLowQuota = qLow;
+                    fresh.LimitScope = qScope;
+                    fresh.QuotaResetText = qReset;
+                    if (qEx)
+                    {
+                        fresh.Mood = MascotMood.QuotaExhausted;
+                        fresh.ActionLabel = "Usage finished";
+                        fresh.FocusDetail = !string.IsNullOrEmpty(qReset) ? qReset : "Waiting for quota reset";
+                    }
+                    else if (qLow)
+                    {
+                        fresh.Mood = MascotMood.LowUsage;
+                        fresh.ActionLabel = MascotCore.FormatQuotaScopeLabel(qScope);
+                        fresh.FocusDetail = !string.IsNullOrEmpty(qReset) ? qReset : "Model usage approaching limit";
+                    }
+                }
+                focusedSession = fresh;
             }
             else
             {

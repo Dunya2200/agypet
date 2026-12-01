@@ -47,6 +47,617 @@ namespace AgyPet
         public const string ClassicSkin = "classic";
         public const string DarkSkin = "dark";
         public const string LightSkin = "light";
+        public const string GeminiSkin = "gemini";
+
+        public const string GlideTransition = "glide";
+        public const string HopTransition = "hop";
+        public const string SpringTransition = "spring";
+        public const string FloatTransition = "float";
+        public const string InstantTransition = "instant";
+
+        public static string NormalizeTransitionStyle(string style)
+        {
+            if (string.Equals(style, HopTransition, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(style, "arc", StringComparison.OrdinalIgnoreCase))
+                return HopTransition;
+            if (string.Equals(style, SpringTransition, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(style, "bounce", StringComparison.OrdinalIgnoreCase))
+                return SpringTransition;
+            if (string.Equals(style, FloatTransition, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(style, "drift", StringComparison.OrdinalIgnoreCase))
+                return FloatTransition;
+            if (string.Equals(style, InstantTransition, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(style, "snap", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(style, "none", StringComparison.OrdinalIgnoreCase))
+                return InstantTransition;
+            return GlideTransition;
+        }
+
+        public struct TransitionState
+        {
+            public double BaseX, BaseY;
+            public double VelX, VelY;
+            public double HopStartX, HopStartY;
+            public double HopEndX, HopEndY;
+            public double HopTotalDist;
+            public double HopElapsed;
+            public double HopChargeDur;
+            public double HopAirDur;
+            public double HopLandDur;
+            public int HopDir;
+            public bool HopActive;
+            public bool HopReversingLand;
+            public double HopLandElapsed;
+            public double ScaleX, ScaleY;
+            public double SegStartX, SegStartY;
+            public double SegEndX, SegEndY;
+            public double SegStartPx, SegEndPx;
+            public double DisplayPx;
+            public double Progress;
+
+            public void Reset(double x, double y, double px = 0)
+            {
+                BaseX = x;
+                BaseY = y;
+                VelX = 0;
+                VelY = 0;
+                HopStartX = x;
+                HopStartY = y;
+                HopEndX = x;
+                HopEndY = y;
+                HopTotalDist = 0;
+                HopElapsed = 0;
+                HopDir = 1;
+                HopActive = false;
+                HopReversingLand = false;
+                HopLandElapsed = 0;
+                ScaleX = 1.0;
+                ScaleY = 1.0;
+                SegStartX = x;
+                SegStartY = y;
+                SegEndX = x;
+                SegEndY = y;
+                if (px > 0)
+                {
+                    SegStartPx = px;
+                    SegEndPx = px;
+                    DisplayPx = px;
+                }
+                Progress = 1.0;
+            }
+        }
+
+        // Backwards-compatible overload used by lightweight callers & unit tests.
+        public static bool StepPlacementTransition(
+            string style,
+            double targetX,
+            double targetY,
+            double dt,
+            ref double baseX,
+            ref double baseY,
+            ref double velX,
+            ref double velY,
+            ref double hopTotalDist,
+            out double displayX,
+            out double displayY)
+        {
+            var st = new TransitionState
+            {
+                BaseX = baseX,
+                BaseY = baseY,
+                VelX = velX,
+                VelY = velY,
+                HopTotalDist = hopTotalDist,
+                HopDir = 1,
+                ScaleX = 1.0,
+                ScaleY = 1.0,
+            };
+            bool moved = StepPlacementTransition(style, targetX, targetY, 0, dt, ref st, out displayX, out displayY);
+            baseX = st.BaseX;
+            baseY = st.BaseY;
+            velX = st.VelX;
+            velY = st.VelY;
+            hopTotalDist = st.HopTotalDist;
+            return moved;
+        }
+
+        public static bool StepPlacementTransition(
+            string style,
+            double targetX,
+            double targetY,
+            double dt,
+            ref TransitionState state,
+            out double displayX,
+            out double displayY)
+        {
+            return StepPlacementTransition(style, targetX, targetY, 0, dt, ref state, out displayX, out displayY);
+        }
+
+        static double Dist2D(double x1, double y1, double x2, double y2)
+        {
+            double dx = x2 - x1, dy = y2 - y1;
+            return Math.Sqrt(dx * dx + dy * dy);
+        }
+
+        static double Clamp01(double v)
+        {
+            return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
+        }
+
+        static void UpdateDisplayPxFromProgress(ref TransitionState state, double targetPx, double t)
+        {
+            state.Progress = Clamp01(t);
+            if (targetPx > 0)
+            {
+                if (state.DisplayPx <= 0) state.DisplayPx = targetPx;
+                if (state.SegStartPx <= 0) state.SegStartPx = state.DisplayPx;
+                state.SegEndPx = targetPx;
+                state.DisplayPx = state.SegStartPx + (state.SegEndPx - state.SegStartPx) * state.Progress;
+            }
+        }
+
+        // Advances placement coordinates cleanly across all 5 user-selectable transition styles.
+        // Supports mid-flight path reversal back along the exact travelled trajectory if the user
+        // switches windows again, and linearly interpolates pixel size with path progress.
+        public static bool StepPlacementTransition(
+            string style,
+            double targetX,
+            double targetY,
+            double targetPx,
+            double dt,
+            ref TransitionState state,
+            out double displayX,
+            out double displayY)
+        {
+            string norm = NormalizeTransitionStyle(style);
+            dt = Math.Min(0.05, Math.Max(0.001, dt));
+            state.ScaleX = 1.0;
+            state.ScaleY = 1.0;
+            if (state.HopDir == 0) state.HopDir = 1;
+
+            if (double.IsNaN(state.BaseX) || double.IsNaN(state.BaseY))
+            {
+                state.Reset(targetX, targetY, targetPx);
+                displayX = targetX;
+                displayY = targetY;
+                return false;
+            }
+
+            if (targetPx > 0 && state.DisplayPx <= 0)
+                state.DisplayPx = targetPx;
+
+            if (norm == InstantTransition)
+            {
+                bool moved = Math.Abs(targetX - state.BaseX) > 0.1 || Math.Abs(targetY - state.BaseY) > 0.1 ||
+                    (targetPx > 0 && Math.Abs(targetPx - state.DisplayPx) > 0.01);
+                state.Reset(targetX, targetY, targetPx);
+                displayX = targetX;
+                displayY = targetY;
+                return moved;
+            }
+
+            double dx = targetX - state.BaseX;
+            double dy = targetY - state.BaseY;
+            double dist = Math.Sqrt(dx * dx + dy * dy);
+
+            if (norm == HopTransition)
+            {
+                if (state.HopActive)
+                {
+                    double curGoalX = state.HopDir > 0 ? state.HopEndX : state.HopStartX;
+                    double curGoalY = state.HopDir > 0 ? state.HopEndY : state.HopStartY;
+                    double altGoalX = state.HopDir > 0 ? state.HopStartX : state.HopEndX;
+                    double altGoalY = state.HopDir > 0 ? state.HopStartY : state.HopEndY;
+
+                    double distCur = Dist2D(targetX, targetY, curGoalX, curGoalY);
+                    double distAlt = Dist2D(targetX, targetY, altGoalX, altGoalY);
+
+                    if (distAlt < 68.0 && distAlt < distCur * 0.55)
+                    {
+                        // User switched back toward origin: reverse along the exact same arc!
+                        state.HopDir = -state.HopDir;
+                        state.HopReversingLand = false;
+                        state.HopLandElapsed = 0;
+                        if (state.HopDir > 0)
+                        {
+                            state.HopEndX = targetX;
+                            state.HopEndY = targetY;
+                            if (state.HopElapsed < state.HopChargeDur) state.HopElapsed = state.HopChargeDur;
+                        }
+                        else
+                        {
+                            state.HopStartX = targetX;
+                            state.HopStartY = targetY;
+                            double maxAir = state.HopChargeDur + state.HopAirDur;
+                            if (state.HopElapsed > maxAir) state.HopElapsed = maxAir;
+                        }
+                        if (targetPx > 0)
+                        {
+                            if (state.HopDir > 0) state.SegEndPx = targetPx;
+                            else state.SegStartPx = targetPx;
+                        }
+                    }
+                    else if (distCur > 68.0)
+                    {
+                        // Jumped to a brand-new unrelated spot mid-flight: smoothly re-target from current point
+                        double oldTravel = state.HopElapsed <= state.HopChargeDur
+                            ? 0.0
+                            : 0.5 - 0.5 * Math.Cos(Math.PI * Clamp01((state.HopElapsed - state.HopChargeDur) / Math.Max(0.01, state.HopAirDur)));
+                        double curPx = state.SegStartPx + (state.SegEndPx - state.SegStartPx) * oldTravel;
+                        state.HopStartX = state.BaseX;
+                        state.HopStartY = state.BaseY;
+                        state.HopEndX = targetX;
+                        state.HopEndY = targetY;
+                        state.HopTotalDist = dist;
+                        state.HopDir = 1;
+                        state.HopReversingLand = false;
+                        state.HopLandElapsed = 0;
+                        state.HopAirDur = Math.Max(0.56, Math.Min(1.12, 0.50 + dist / 1500.0));
+                        state.HopElapsed = state.HopElapsed > state.HopChargeDur ? state.HopChargeDur : state.HopElapsed;
+                        if (targetPx > 0)
+                        {
+                            state.SegStartPx = curPx > 0 ? curPx : targetPx;
+                            state.SegEndPx = targetPx;
+                            state.DisplayPx = state.SegStartPx;
+                        }
+                    }
+                    else
+                    {
+                        if (state.HopDir > 0)
+                        {
+                            state.HopEndX = targetX;
+                            state.HopEndY = targetY;
+                            if (targetPx > 0) state.SegEndPx = targetPx;
+                        }
+                        else
+                        {
+                            state.HopStartX = targetX;
+                            state.HopStartY = targetY;
+                            if (targetPx > 0) state.SegStartPx = targetPx;
+                        }
+                    }
+                }
+                else if (dist > 38.0)
+                {
+                    state.HopActive = true;
+                    state.HopStartX = state.BaseX;
+                    state.HopStartY = state.BaseY;
+                    state.HopEndX = targetX;
+                    state.HopEndY = targetY;
+                    state.HopTotalDist = dist;
+                    state.HopElapsed = 0;
+                    state.HopDir = 1;
+                    state.HopReversingLand = false;
+                    state.HopLandElapsed = 0;
+                    state.HopChargeDur = 0.0;
+                    state.HopAirDur = Math.Max(0.68, Math.Min(1.12, 0.56 + dist / 1500.0));
+                    state.HopLandDur = 0.18;
+                    state.SegStartX = state.BaseX;
+                    state.SegStartY = state.BaseY;
+                    state.SegEndX = targetX;
+                    state.SegEndY = targetY;
+                    if (targetPx > 0)
+                    {
+                        state.SegStartPx = state.DisplayPx > 0 ? state.DisplayPx : targetPx;
+                        state.SegEndPx = targetPx;
+                        state.DisplayPx = state.SegStartPx;
+                    }
+                }
+
+                if (state.HopActive)
+                {
+                    double cDur = state.HopChargeDur;
+                    double aDur = state.HopAirDur;
+                    double lDur = state.HopLandDur;
+
+                    if (state.HopReversingLand)
+                    {
+                        state.HopLandElapsed += dt;
+                        double revLandDur = 0.14;
+                        if (state.HopLandElapsed < revLandDur)
+                        {
+                            double p = state.HopLandElapsed / revLandDur;
+                            double absorb = Math.Sin(p * Math.PI);
+                            state.ScaleX = 1.0 + 0.12 * absorb;
+                            state.ScaleY = 1.0 - 0.14 * absorb;
+                            state.BaseX = targetX;
+                            state.BaseY = targetY;
+                            if (targetPx > 0) state.DisplayPx = targetPx;
+                            state.Progress = 1.0;
+                            displayX = targetX;
+                            displayY = targetY;
+                            return true;
+                        }
+                        state.Reset(targetX, targetY, targetPx);
+                        displayX = targetX;
+                        displayY = targetY;
+                        return true;
+                    }
+
+                    if (state.HopDir < 0)
+                    {
+                        bool wasInAir = state.HopElapsed > cDur;
+                        state.HopElapsed -= dt;
+                        if (state.HopElapsed <= 0)
+                        {
+                            state.Reset(targetX, targetY, targetPx);
+                            displayX = targetX;
+                            displayY = targetY;
+                            return true;
+                        }
+                        if (wasInAir && state.HopElapsed <= cDur)
+                        {
+                            // Returned cleanly from mid-air back to origin: brief soft land absorb!
+                            state.HopReversingLand = true;
+                            state.HopLandElapsed = 0;
+                            state.BaseX = targetX;
+                            state.BaseY = targetY;
+                            if (targetPx > 0) state.DisplayPx = targetPx;
+                            displayX = targetX;
+                            displayY = targetY;
+                            return true;
+                        }
+                    }
+                    else
+                    {
+                        state.HopElapsed += dt;
+                    }
+
+                    double t = state.HopElapsed;
+                    if (t < cDur)
+                    {
+                        // Phase 1: Crouch/compress in place to charge up (or gently un-crouch on reversal)
+                        double p = t / cDur;
+                        double crouch = Math.Sin(p * Math.PI * 0.5);
+                        state.ScaleX = 1.0 + 0.22 * crouch;
+                        state.ScaleY = 1.0 - 0.28 * crouch;
+                        state.BaseX = state.HopStartX;
+                        state.BaseY = state.HopStartY;
+                        if (targetPx > 0)
+                        {
+                            double anchorPx = state.HopDir < 0 ? targetPx : state.SegStartPx;
+                            state.DisplayPx = anchorPx > 0 ? anchorPx : targetPx;
+                        }
+                        state.Progress = 0.0;
+                        displayX = state.HopStartX;
+                        displayY = state.HopStartY;
+                        return true;
+                    }
+
+                    double tAir = t - cDur;
+                    if (tAir < aDur)
+                    {
+                        // Phase 2: Slow, readable parabolic arc jump (reversible seamlessly in either direction!)
+                        double p = tAir / aDur;
+                        double travel = 0.5 - 0.5 * Math.Cos(Math.PI * p);
+                        state.BaseX = state.HopStartX + (state.HopEndX - state.HopStartX) * travel;
+                        state.BaseY = state.HopStartY + (state.HopEndY - state.HopStartY) * travel;
+                        double jumpDx = state.HopEndX - state.HopStartX;
+                        double jumpDy = state.HopEndY - state.HopStartY;
+                        double jumpDist = Math.Sqrt(jumpDx * jumpDx + jumpDy * jumpDy);
+                        double arcHeight = Math.Min(135.0, Math.Max(46.0, jumpDist * 0.26));
+                        double lift = Math.Sin(Math.PI * p) * arcHeight;
+
+                        double stretch = Math.Max(0.0, 1.0 - Math.Sin(Math.PI * p)) * 0.11;
+                        state.ScaleX = 1.0 - stretch * 0.65;
+                        state.ScaleY = 1.0 + stretch;
+
+                        if (targetPx > 0 && state.SegStartPx > 0 && state.SegEndPx > 0)
+                        {
+                            state.DisplayPx = state.SegStartPx + (state.SegEndPx - state.SegStartPx) * travel;
+                            state.Progress = state.HopDir > 0 ? travel : (1.0 - travel);
+                        }
+
+                        displayX = state.BaseX;
+                        displayY = state.BaseY - lift;
+                        return true;
+                    }
+
+                    double tLand = tAir - aDur;
+                    if (tLand < lDur)
+                    {
+                        // Phase 3: Soft landing squash absorbing momentum at target
+                        double p = tLand / lDur;
+                        double absorb = Math.Sin(p * Math.PI);
+                        state.ScaleX = 1.0 + 0.15 * absorb;
+                        state.ScaleY = 1.0 - 0.18 * absorb;
+                        state.BaseX = state.HopEndX;
+                        state.BaseY = state.HopEndY;
+                        if (targetPx > 0) state.DisplayPx = targetPx;
+                        state.Progress = 1.0;
+                        displayX = state.HopEndX;
+                        displayY = state.HopEndY;
+                        return true;
+                    }
+
+                    state.Reset(targetX, targetY, targetPx);
+                    displayX = targetX;
+                    displayY = targetY;
+                    return true;
+                }
+            }
+
+            // Detect target change / reversal for continuous segment-based size interpolation & spring reversal
+            double segEndDist = Dist2D(targetX, targetY, state.SegEndX, state.SegEndY);
+            bool targetChanged = segEndDist > 1.5 || (targetPx > 0 && Math.Abs(targetPx - state.SegEndPx) > 0.01);
+            if (targetChanged)
+            {
+                double oldSegLen = Dist2D(state.SegStartX, state.SegStartY, state.SegEndX, state.SegEndY);
+                bool isReversing = norm == SpringTransition && oldSegLen > 12.0 &&
+                    Dist2D(targetX, targetY, state.SegStartX, state.SegStartY) < oldSegLen * 0.55 &&
+                    dist > 2.0;
+
+                if (isReversing)
+                {
+                    // Project spring velocity onto the exact return line toward target and damp outward drift
+                    double ux = dx / dist, uy = dy / dist;
+                    double vProj = state.VelX * ux + state.VelY * uy;
+                    if (vProj < 0) vProj *= 0.12;
+                    state.VelX = vProj * ux;
+                    state.VelY = vProj * uy;
+                }
+
+                if (segEndDist > 1.5 || Dist2D(state.BaseX, state.BaseY, targetX, targetY) > 1.5)
+                {
+                    state.SegStartX = state.BaseX;
+                    state.SegStartY = state.BaseY;
+                    state.SegEndX = targetX;
+                    state.SegEndY = targetY;
+                    if (targetPx > 0)
+                    {
+                        state.SegStartPx = state.DisplayPx > 0 ? state.DisplayPx : targetPx;
+                        state.SegEndPx = targetPx;
+                    }
+                }
+                else if (targetPx > 0)
+                {
+                    state.SegStartPx = state.DisplayPx > 0 ? state.DisplayPx : targetPx;
+                    state.SegEndPx = targetPx;
+                }
+            }
+
+            if (norm == SpringTransition)
+            {
+                state.HopActive = false;
+                if (dist < 0.35 && Math.Abs(state.VelX) < 2.0 && Math.Abs(state.VelY) < 2.0)
+                {
+                    bool sizeSettling = targetPx > 0 && Math.Abs(targetPx - state.DisplayPx) > 0.008;
+                    if (sizeSettling)
+                    {
+                        double factorPx = 1.0 - Math.Exp(-14.0 * dt);
+                        state.DisplayPx += (targetPx - state.DisplayPx) * factorPx;
+                        state.BaseX = targetX;
+                        state.BaseY = targetY;
+                        displayX = targetX;
+                        displayY = targetY;
+                        return true;
+                    }
+                    bool settle = state.BaseX != targetX || state.BaseY != targetY || (targetPx > 0 && Math.Abs(state.DisplayPx - targetPx) > 0.001);
+                    state.Reset(targetX, targetY, targetPx);
+                    displayX = targetX;
+                    displayY = targetY;
+                    return settle;
+                }
+                double stepDt = Math.Min(0.035, dt);
+                const double stiffness = 190.0;
+                double damp = Math.Exp(-11.0 * stepDt);
+                state.VelX = (state.VelX + dx * stiffness * stepDt) * damp;
+                state.VelY = (state.VelY + dy * stiffness * stepDt) * damp;
+                state.BaseX += state.VelX * stepDt;
+                state.BaseY += state.VelY * stepDt;
+
+                double sdx = state.SegEndX - state.SegStartX;
+                double sdy = state.SegEndY - state.SegStartY;
+                double sLenSq = sdx * sdx + sdy * sdy;
+                double u = sLenSq > 1.0
+                    ? ((state.BaseX - state.SegStartX) * sdx + (state.BaseY - state.SegStartY) * sdy) / sLenSq
+                    : 1.0;
+                UpdateDisplayPxFromProgress(ref state, targetPx, u);
+
+                displayX = state.BaseX;
+                displayY = state.BaseY;
+                return true;
+            }
+
+            if (dist < 0.5)
+            {
+                if (targetPx > 0 && Math.Abs(targetPx - state.DisplayPx) > 0.008)
+                {
+                    double factorPx = 1.0 - Math.Exp(-14.0 * dt);
+                    state.DisplayPx += (targetPx - state.DisplayPx) * factorPx;
+                    state.BaseX = targetX;
+                    state.BaseY = targetY;
+                    displayX = targetX;
+                    displayY = targetY;
+                    return true;
+                }
+                bool settle = state.BaseX != targetX || state.BaseY != targetY || (targetPx > 0 && Math.Abs(state.DisplayPx - targetPx) > 0.001);
+                state.Reset(targetX, targetY, targetPx);
+                displayX = targetX;
+                displayY = targetY;
+                return settle;
+            }
+
+            double speed = norm == FloatTransition ? 6.5 : 14.0;
+            double factor = 1.0 - Math.Exp(-speed * dt);
+            state.BaseX += dx * factor;
+            state.BaseY += dy * factor;
+            state.VelX = 0;
+            state.VelY = 0;
+
+            double gdx = state.SegEndX - state.SegStartX;
+            double gdy = state.SegEndY - state.SegStartY;
+            double gLenSq = gdx * gdx + gdy * gdy;
+            double gu = gLenSq > 1.0
+                ? ((state.BaseX - state.SegStartX) * gdx + (state.BaseY - state.SegStartY) * gdy) / gLenSq
+                : 1.0;
+            UpdateDisplayPxFromProgress(ref state, targetPx, gu);
+
+            displayX = state.BaseX;
+            displayY = state.BaseY;
+            return true;
+        }
+
+        // Infers a Gemini Desktop App mood & human-readable action label from visible UI text/buttons.
+        public static bool ClassifyGeminiUiSignal(
+            bool hasStopButton,
+            bool hasVoiceLive,
+            bool hasErrorBanner,
+            bool hasSearchSignal,
+            bool hasBrowseSignal,
+            bool hasCodeSignal,
+            bool hasThinkingSignal,
+            double streamingSeconds,
+            out MascotMood mood,
+            out string actionLabel)
+        {
+            if (hasErrorBanner)
+            {
+                mood = MascotMood.Error;
+                actionLabel = "Gemini hit an error";
+                return true;
+            }
+            if (hasVoiceLive)
+            {
+                mood = MascotMood.Listening;
+                actionLabel = "Gemini Live · Listening";
+                return true;
+            }
+            if (!hasStopButton && !hasSearchSignal && !hasBrowseSignal && !hasThinkingSignal && !hasCodeSignal)
+            {
+                mood = MascotMood.Idle;
+                actionLabel = "At rest · Ready";
+                return false;
+            }
+            if (hasSearchSignal)
+            {
+                mood = MascotMood.Searching;
+                actionLabel = "Searching the web";
+                return true;
+            }
+            if (hasBrowseSignal)
+            {
+                mood = MascotMood.Browsing;
+                actionLabel = "Reading sources";
+                return true;
+            }
+            if (hasCodeSignal)
+            {
+                mood = MascotMood.Working;
+                actionLabel = "Writing in Canvas / Code";
+                return true;
+            }
+            if (hasThinkingSignal || streamingSeconds < 2.2)
+            {
+                mood = MascotMood.Thinking;
+                actionLabel = "Thinking in Gemini";
+                return true;
+            }
+            // Fallback whenever Gemini is streaming and specific activity isn't exposed
+            mood = MascotMood.Working;
+            actionLabel = "Generating response";
+            return true;
+        }
 
         public static readonly RgbColor AgyBlueCore = new RgbColor(0x1E, 0x78, 0xFF);
         public static readonly RgbColor AgyBlueLeg = new RgbColor(0x2C, 0x86, 0xFF);
@@ -62,72 +673,99 @@ namespace AgyPet
         public static readonly RgbColor DarkLeg = new RgbColor(0x18, 0x18, 0x1B);
         public static readonly RgbColor DarkRim = new RgbColor(0x6E, 0x6E, 0x78);
 
-        // 20 x 18 Antigravity Arch silhouette
+        // 30 x 27 Antigravity Arch silhouette (1.55x resolution derived from oglogo/Google-Antigravity-Icon-Full-Color.svg)
         public static readonly string[] AgyArchMask =
         {
-            "........####........",
-            ".......######.......",
-            "......########......",
-            "......########......",
-            ".....##########.....",
-            ".....##########.....",
-            ".....##########.....",
-            "....############....",
-            "....############....",
-            "....############....",
-            "....####....####....",
-            "...####......####...",
-            "...###........###...",
-            "...###........###...",
-            "..###..........###..",
-            ".###............###.",
-            ".##..............##.",
-            "##................##",
+            ".............####.............",
+            "...........########...........",
+            "..........##########..........",
+            "..........##########..........",
+            ".........############.........",
+            ".........############.........",
+            "........##############........",
+            "........##############........",
+            "........##############........",
+            "........##############........",
+            ".......################.......",
+            ".......################.......",
+            ".......################.......",
+            "......##################......",
+            "......#######....#######......",
+            "......######......######......",
+            ".....######........######.....",
+            ".....#####..........#####.....",
+            ".....####............####.....",
+            "....#####............#####....",
+            "....####..............####....",
+            "...#####..............#####...",
+            "...####................####...",
+            "..####..................####..",
+            ".####....................####.",
+            "####......................####",
+            "###........................###",
         };
 
-        // Alternating one-leg hop masks preserving 100% exact Idle body colors per pixel
+        // Alternating one-leg hop masks preserving 100% exact Idle body colors per pixel (30 x 27)
         public static readonly string[] AgyDanceLeftMask =
         {
-            "........####........",
-            ".......######.......",
-            "......########......",
-            "......########......",
-            ".....##########.....",
-            ".....##########.....",
-            ".....##########.....",
-            "....############....",
-            "....############....",
-            "....############....",
-            "....####....####....",
-            "...####......####...",
-            "...###........###...",
-            "...###........###...",
-            "..###..........####.",
-            ".###...........###..",
-            ".##.................",
-            "##..................",
+            ".............####.............",
+            "...........########...........",
+            "..........##########..........",
+            "..........##########..........",
+            ".........############.........",
+            ".........############.........",
+            "........##############........",
+            "........##############........",
+            "........##############........",
+            "........##############........",
+            ".......################.......",
+            ".......################.......",
+            ".......################.......",
+            "......##################......",
+            "......#######....#######......",
+            "......######......######......",
+            ".....######........######.....",
+            ".....#####..........#####.....",
+            ".....####............####.....",
+            "....#####............#####....",
+            "....####..............####....",
+            "...#####..............#####...",
+            "...####................######.",
+            "..####..................#####.",
+            ".####.........................",
+            "####..........................",
+            "###...........................",
         };
 
         public static readonly string[] AgyDanceRightMask =
         {
-            "........####........",
-            ".......######.......",
-            "......########......",
-            "......########......",
-            ".....##########.....",
-            ".....##########.....",
-            ".....##########.....",
-            "....############....",
-            "....############....",
-            "....############....",
-            "....####....####....",
-            "...####......####...",
-            "...###........###...",
-            "...###........###...",
-            ".####..........###..",
-            "..###...........###.",
-            ".................##.",
-            "..................##",
+            ".............####.............",
+            "...........########...........",
+            "..........##########..........",
+            "..........##########..........",
+            ".........############.........",
+            ".........############.........",
+            "........##############........",
+            "........##############........",
+            "........##############........",
+            "........##############........",
+            ".......################.......",
+            ".......################.......",
+            ".......################.......",
+            "......##################......",
+            "......#######....#######......",
+            "......######......######......",
+            ".....######........######.....",
+            ".....#####..........#####.....",
+            ".....####............####.....",
+            "....#####............#####....",
+            "....####..............####....",
+            "...#####..............#####...",
+            ".######................####...",
+            ".#####..................####..",
+            ".........................####.",
+            "..........................####",
+            "...........................###",
         };
 
         // Editable 22 x 10 pixel-art headphones mask (0.5px grid, centered at x = 5.5):
@@ -146,27 +784,165 @@ namespace AgyPet
             "....OC..........CO....",
         };
 
-        // Compact rounded capsule for Sleeping
+        // Compact rounded capsule for Sleeping (30 x 27)
         public static readonly string[] AgyCompactMask =
         {
-            "....................",
-            "....................",
-            "....................",
-            "....................",
-            "......########......",
-            ".....##########.....",
-            "....############....",
-            "....############....",
-            "....############....",
-            "....############....",
-            "....############....",
-            "....############....",
-            ".....##########.....",
-            "......########......",
-            "....................",
-            "....................",
-            "....................",
-            "....................",
+            "..............................",
+            "..............................",
+            "..............................",
+            "..............................",
+            "..............................",
+            "..............................",
+            ".........############.........",
+            "........##############........",
+            ".......################.......",
+            "......##################......",
+            "......##################......",
+            "......##################......",
+            "......##################......",
+            "......##################......",
+            "......##################......",
+            "......##################......",
+            "......##################......",
+            "......##################......",
+            ".......################.......",
+            "........##############........",
+            ".........############.........",
+            "..............................",
+            "..............................",
+            "..............................",
+            "..............................",
+            "..............................",
+            "..............................",
+        };
+
+        // Exact 28 x 28 4-way symmetric pixel silhouette rasterized from official oglogo/google-gemini.svg (1.55x resolution)
+        public static readonly string[] GeminiSparkleMask =
+        {
+            ".............##.............",
+            ".............##.............",
+            ".............##.............",
+            "............####............",
+            "............####............",
+            "...........######...........",
+            "..........########..........",
+            "..........########..........",
+            ".........##########.........",
+            "........############........",
+            "......################......",
+            ".....##################.....",
+            "...######################...",
+            "############################",
+            "############################",
+            "...######################...",
+            ".....##################.....",
+            "......################......",
+            "........############........",
+            ".........##########.........",
+            "..........########..........",
+            "..........########..........",
+            "...........######...........",
+            "............####............",
+            "............####............",
+            ".............##.............",
+            ".............##.............",
+            ".............##.............",
+        };
+
+        public static readonly string[] GeminiDanceLeftMask =
+        {
+            "............##..............",
+            "............##..............",
+            "............##..............",
+            "...........####.............",
+            "...........####.............",
+            "..........######............",
+            ".........########...........",
+            ".........########...........",
+            "........##########..........",
+            ".......############.........",
+            "......################......",
+            ".....##################.....",
+            "...######################...",
+            "############################",
+            "############################",
+            "...######################...",
+            ".....##################.....",
+            "......################......",
+            ".........############.......",
+            "..........##########........",
+            "...........########.........",
+            "...........########.........",
+            "............######..........",
+            "............####............",
+            "............####............",
+            "..............##............",
+            "..............##............",
+            "..............##............",
+        };
+
+        public static readonly string[] GeminiDanceRightMask =
+        {
+            "..............##............",
+            "..............##............",
+            "..............##............",
+            ".............####...........",
+            ".............####...........",
+            "............######..........",
+            "...........########.........",
+            "...........########.........",
+            "..........##########........",
+            ".........############.......",
+            "......################......",
+            ".....##################.....",
+            "...######################...",
+            "############################",
+            "############################",
+            "...######################...",
+            ".....##################.....",
+            "......################......",
+            ".......############.........",
+            "........##########..........",
+            ".........########...........",
+            ".........########...........",
+            "..........######............",
+            "............####............",
+            "............####............",
+            "............##..............",
+            "............##..............",
+            "............##..............",
+        };
+
+        public static readonly string[] GeminiCompactMask =
+        {
+            "............................",
+            "............................",
+            "............................",
+            "............................",
+            ".............##.............",
+            "............####............",
+            "...........######...........",
+            "..........########..........",
+            ".........##########.........",
+            "........############........",
+            "......################......",
+            ".....##################.....",
+            "....####################....",
+            "...######################...",
+            "...######################...",
+            "....####################....",
+            ".....##################.....",
+            "......################......",
+            "........############........",
+            ".........##########.........",
+            "..........########..........",
+            "...........######...........",
+            "............####............",
+            ".............##.............",
+            "............................",
+            "............................",
+            "............................",
+            "............................",
         };
 
         public static string NormalizeSkin(string skin)
@@ -181,6 +957,10 @@ namespace AgyPet
                 string.Equals(skin, "day", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(skin, "antigravity-light", StringComparison.OrdinalIgnoreCase))
                 return LightSkin;
+            if (string.Equals(skin, GeminiSkin, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(skin, "sparkle", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(skin, "gemini-sparkle", StringComparison.OrdinalIgnoreCase))
+                return GeminiSkin;
             return ClassicSkin;
         }
 
@@ -351,6 +1131,20 @@ namespace AgyPet
             return s;
         }
 
+        static bool ContainsWholeWord(string haystack, string word)
+        {
+            int idx = 0;
+            while ((idx = haystack.IndexOf(word, idx, StringComparison.Ordinal)) >= 0)
+            {
+                bool leftOk = idx == 0 || !char.IsLetterOrDigit(haystack[idx - 1]);
+                int end = idx + word.Length;
+                bool rightOk = end >= haystack.Length || !char.IsLetterOrDigit(haystack[end]);
+                if (leftOk && rightOk) return true;
+                idx += word.Length;
+            }
+            return false;
+        }
+
         public static bool ParseQuotaSignal(
             string text,
             out bool isExhausted,
@@ -365,28 +1159,55 @@ namespace AgyPet
             if (string.IsNullOrWhiteSpace(text)) return false;
 
             string low = text.ToLowerInvariant();
-            bool hasQuotaWord =
-                low.Contains("quota") || low.Contains("rate limit") || low.Contains("rate-limit") ||
-                low.Contains("usage limit") || low.Contains("resource_exhausted") || low.Contains("code 429") ||
-                low.Contains("credits") || low.Contains("approaching limit");
-            if (!hasQuotaWord) return false;
-
             bool mentionsFiveHour =
-                low.Contains("5 hour") || low.Contains("5-hour") || low.Contains("5hr") || low.Contains("5h ");
+                low.Contains("5 hour") || low.Contains("5-hour") || low.Contains("5hr") ||
+                low.Contains("5h ") || low.Contains("5h limit") || low.Contains("5h usage") ||
+                low.Contains("daily limit") || low.Contains("daily usage");
             bool mentionsWeekly =
                 low.Contains("weekly") || low.Contains("7-day") || low.Contains("7 day") || low.Contains("this week");
             if (mentionsFiveHour && mentionsWeekly) scope = QuotaLimitScope.Both;
             else if (mentionsWeekly) scope = QuotaLimitScope.Weekly;
             else if (mentionsFiveHour) scope = QuotaLimitScope.FiveHour;
 
+            bool hasLowWord = ContainsWholeWord(low, "low");
+            bool hasQuotaWord =
+                low.Contains("quota") || low.Contains("rate limit") || low.Contains("rate-limit") ||
+                low.Contains("usage limit") || low.Contains("resource_exhausted") || low.Contains("code 429") ||
+                low.Contains("credits") || low.Contains("approaching limit") ||
+                low.Contains("low usage") || low.Contains("usage finished") ||
+                low.Contains("usage exhausted") || low.Contains("out of usage") ||
+                low.Contains("limit reached") || low.Contains("limit exceeded") ||
+                low.Contains("5-hour limit") || low.Contains("5 hour limit") || low.Contains("5h limit") ||
+                low.Contains("weekly limit") || low.Contains("daily limit") ||
+                ((mentionsFiveHour || mentionsWeekly) && (low.Contains("usage") || low.Contains("limit") || hasLowWord || low.Contains("left") || low.Contains("remaining") || low.Contains("used") || low.Contains("reset")));
+            if (!hasQuotaWord) return false;
+
+            int pctLeft = -1, pctUsed = -1;
+            int pctIdx = low.IndexOf('%');
+            if (pctIdx > 0)
+            {
+                int s = pctIdx - 1;
+                while (s >= 0 && low[s] >= '0' && low[s] <= '9') s--;
+                int val;
+                if (int.TryParse(low.Substring(s + 1, pctIdx - s - 1), out val) && val >= 0 && val <= 100)
+                {
+                    if (low.Contains("left") || low.Contains("remaining")) pctLeft = val;
+                    else if (low.Contains("used") || low.Contains("consumed")) pctUsed = val;
+                }
+            }
+
             if (low.Contains("resource_exhausted") || low.Contains("code 429") ||
                 low.Contains("quota reached") || low.Contains("quota exceeded") ||
                 low.Contains("limit reached") || low.Contains("limit exceeded") ||
-                low.Contains("out of credits") || low.Contains("exhausted"))
+                low.Contains("out of credits") || low.Contains("out of usage") ||
+                low.Contains("usage finished") || low.Contains("usage exhausted") ||
+                low.Contains("exhausted") || pctLeft == 0 || pctUsed == 100)
             {
                 isExhausted = true;
             }
-            else if (low.Contains("low") || low.Contains("approaching") || low.Contains("remaining") || low.Contains("running out"))
+            else if (hasLowWord || low.Contains("approaching") ||
+                low.Contains("running out") || low.Contains("almost out") || low.Contains("nearly at") ||
+                (pctLeft > 0 && pctLeft <= 25) || (pctUsed >= 75 && pctUsed < 100))
             {
                 isLowQuota = true;
             }
@@ -426,48 +1247,83 @@ namespace AgyPet
             double v = Math.Max(0.0, Math.Min(1.0, y / 8.5));
             if (norm == DarkSkin) return DarkArchPixel(u, v, false, false, true, false);
             if (norm == LightSkin) return LightArchPixel(u, v, false, false, true, false);
+            if (norm == GeminiSkin) return GeminiPixel(u, v, false, false, false, false);
             return OfficialArchPixel(u, v, false, false, false);
         }
 
-        static double GaussRot(double x, double y, double cx, double cy, double rx, double ry, double deg, double sigma)
+        // Exact color field sampled from oglogo/google-gemini.svg:
+        //  - Top point: Coral Red (#FA4441)
+        //  - Left point: Google Gold Yellow (#F8BF12)
+        //  - Bottom point: Emerald Green (#12BA62)
+        //  - Center & Right body: Luminous Gemini Blue (#4193E8 -> #3287FE)
+        //  - Warm transition arcs on top-left (#EC7A45) and bottom-left (#7ECA58)
+        public static RgbColor GeminiPixel(double u, double v, bool compact, bool topEdge, bool sideEdge, bool bottomEdge)
         {
-            double rad = deg * (Math.PI / 180.0);
-            double dx = x - cx, dy = y - cy;
-            double ca = Math.Cos(rad), sa = Math.Sin(rad);
-            double lx = dx * ca + dy * sa;
-            double ly = -dx * sa + dy * ca;
-            double ex = Math.Sqrt(rx * rx * 0.5184 + sigma * sigma * 1.3225);
-            double ey = Math.Sqrt(ry * ry * 0.5184 + sigma * sigma * 1.3225);
-            double d2 = (lx * lx) / (ex * ex) + (ly * ly) / (ey * ey);
-            return Math.Exp(-0.5 * d2);
+            if (compact) v = Math.Max(0.06, Math.Min(0.94, (v - 0.14) / 0.72));
+
+            var gemBlueMid = new RgbColor(0x41, 0x93, 0xE8);
+            var gemBlueRight = new RgbColor(0x32, 0x87, 0xFE);
+            var gemOrangeArc = new RgbColor(0xEC, 0x7A, 0x45);
+            var gemLimeArc = new RgbColor(0x7E, 0xCA, 0x58);
+            var gemRedTop = new RgbColor(0xFA, 0x44, 0x41);
+            var gemYellowLeft = new RgbColor(0xF8, 0xBF, 0x12);
+            var gemGreenBot = new RgbColor(0x12, 0xBA, 0x62);
+
+            RgbColor c = LerpRgb(gemBlueMid, gemBlueRight, Math.Max(0.0, Math.Min(1.0, (u - 0.45) / 0.45)));
+
+            double wOrg = Gauss(u, v, 0.30, 0.32, 0.12, 0.13);
+            c = LerpRgb(c, gemOrangeArc, Math.Min(1.0, wOrg * 0.85));
+
+            double wLim = Gauss(u, v, 0.30, 0.68, 0.12, 0.13);
+            c = LerpRgb(c, gemLimeArc, Math.Min(1.0, wLim * 0.85));
+
+            double wRed = Gauss(u, v, 0.46, 0.04, 0.19, 0.18);
+            c = LerpRgb(c, gemRedTop, Math.Min(1.0, wRed * 1.12));
+
+            double wYel = Gauss(u, v, 0.04, 0.50, 0.22, 0.18);
+            c = LerpRgb(c, gemYellowLeft, Math.Min(1.0, wYel * 1.14));
+
+            double wGrn = Gauss(u, v, 0.46, 0.96, 0.19, 0.18);
+            c = LerpRgb(c, gemGreenBot, Math.Min(1.0, wGrn * 1.12));
+
+            if (topEdge && u > 0.52) c = ShiftLight(c, 0.05);
+            else if (bottomEdge && v > 0.85) c = ShiftLight(c, -0.04);
+            return c;
         }
 
-        // Restore exact vivid Classic Antigravity gradient field
+        // Exact vivid premultiplied color distribution matched to oglogo/Google-Antigravity-Icon-Full-Color.svg
         public static RgbColor OfficialArchPixel(double u, double v, bool compact, bool topEdge, bool innerArch)
         {
             if (compact) v = Math.Max(0.04, Math.Min(0.96, (v - 0.16) / 0.68));
 
-            RgbColor c = LerpRgb(AgyBlueCore, AgyBlueLeg, Math.Min(1.0, Math.Max(0.0, (v - 0.35) / 0.65)));
-            double wGreen = Gauss(u, v, 0.23, 0.34, 0.18, 0.22);
-            c = LerpRgb(c, AgyLime, Math.Min(1.0, wGreen * 1.15));
+            var svgBlue = new RgbColor(0x31, 0x86, 0xFF);
+            var svgGreen = new RgbColor(0x00, 0xC4, 0x62);
+            var svgYellowGlow = new RgbColor(0xF8, 0xCE, 0x16);
+            var svgGold = new RgbColor(0xFB, 0xBC, 0x04);
+            var svgCoral = new RgbColor(0xFC, 0x41, 0x3D);
+            var svgLavender = new RgbColor(0x6D, 0x8A, 0xF8);
 
-            double wTeal = Gauss(u, v, 0.20, 0.54, 0.14, 0.16);
-            c = LerpRgb(c, AgyTeal, Math.Min(0.85, wTeal * 0.85));
+            RgbColor c = svgBlue;
 
-            double wGold = Gauss(u, v, 0.40, 0.06, 0.17, 0.17);
-            c = LerpRgb(c, AgyGold, Math.Min(1.0, wGold * 1.25));
+            double wGreen = Gauss(u, v, 0.24, 0.36, 0.14, 0.21);
+            c = LerpRgb(c, svgGreen, Math.Min(0.92, wGreen * 0.92));
 
-            double wOrange = Gauss(u, v, 0.54, 0.08, 0.16, 0.16);
-            c = LerpRgb(c, AgyOrange, Math.Min(1.0, wOrange * 1.2));
+            double wYellow = Gauss(u, v, 0.34, 0.14, 0.15, 0.15);
+            c = LerpRgb(c, svgYellowGlow, Math.Min(0.92, wYellow * 0.88));
 
-            double wCoral = Gauss(u, v, 0.65, 0.21, 0.16, 0.19);
-            c = LerpRgb(c, AgyCoral, Math.Min(1.0, wCoral * 1.18));
+            double wGold = Gauss(u, v, 0.45, 0.04, 0.14, 0.14);
+            c = LerpRgb(c, svgGold, Math.Min(0.95, wGold * 0.90));
 
-            double wViolet = Gauss(u, v, 0.72, 0.44, 0.14, 0.16);
-            c = LerpRgb(c, AgyViolet, Math.Min(0.85, wViolet * 0.90));
+            double wCoral = Gauss(u, v, 0.64, 0.16, 0.15, 0.22);
+            c = LerpRgb(c, svgCoral, Math.Min(0.96, wCoral * 0.96));
 
-            if (topEdge && u < 0.60) c = ShiftLight(c, 0.08);
-            else if (innerArch) c = ShiftLight(c, -0.14);
+            double wLav = Gauss(u, v, 0.72, 0.44, 0.11, 0.15);
+            c = LerpRgb(c, svgLavender, Math.Min(0.70, wLav * 0.68));
+
+            double wLegs = Gauss(u, v, 0.50, 0.72, 0.38, 0.26);
+            c = LerpRgb(c, svgBlue, Math.Min(0.75, wLegs * 0.65));
+
+            if (topEdge && u < 0.60) c = ShiftLight(c, 0.05);
             return c;
         }
 

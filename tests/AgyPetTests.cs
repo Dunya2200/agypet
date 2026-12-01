@@ -869,6 +869,131 @@ namespace AgyPet.Tests
                 AssertTrue(bh.Contains("1/3") && bb.Contains("Done: Build API") && bb.Contains("Next: Write tests"), "Bubble includes done & remaining info");
             });
 
+            Run("Gemini Sparkle skin, 1.55x masks, inverted light eyes, and banner-style low-usage signals work cleanly", () =>
+            {
+                AssertEq(MascotCore.GeminiSkin, MascotCore.NormalizeSkin("gemini"));
+                AssertEq(MascotCore.GeminiSkin, MascotCore.NormalizeSkin("sparkle"));
+                AssertEq(27, MascotCore.AgyArchMask.Length);
+                AssertEq(30, MascotCore.AgyArchMask[0].Length);
+                AssertEq(28, MascotCore.GeminiSparkleMask.Length);
+                AssertEq(28, MascotCore.GeminiSparkleMask[0].Length);
+
+                var classicM = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.Idle };
+                classicM.Snap(0);
+                var lightM = new Mascot(4.2, Mascot.LightSkin) { Mood = MascotMood.Idle };
+                lightM.Snap(0);
+                var gemMascot = new Mascot(4.2, Mascot.GeminiSkin);
+                gemMascot.Mood = MascotMood.Thinking;
+                gemMascot.Snap(4);
+                AssertTrue(gemMascot.Children.Count > 0, "Gemini mascot renders sprite and air layers");
+
+                // Classic uses white eyeball (#F8FAFC) + black pupil; Light Frost inverts (black eyeball + white pupil)
+                bool classicHasWhiteEye = false, lightHasDarkEye = false, lightHasWhitePupil = false;
+                foreach (var child in classicM.GearLayer.Children)
+                {
+                    var rect = child as System.Windows.Shapes.Rectangle;
+                    var scb = rect != null ? rect.Fill as System.Windows.Media.SolidColorBrush : null;
+                    if (scb != null && scb.Color.R == 0xF8 && scb.Color.G == 0xFA && scb.Color.B == 0xFC) classicHasWhiteEye = true;
+                }
+                foreach (var child in lightM.GearLayer.Children)
+                {
+                    var rect = child as System.Windows.Shapes.Rectangle;
+                    var scb = rect != null ? rect.Fill as System.Windows.Media.SolidColorBrush : null;
+                    if (scb == null) continue;
+                    if (scb.Color.R == 0x0B && scb.Color.G == 0x12 && scb.Color.B == 0x20) lightHasDarkEye = true;
+                    if (scb.Color.R == 0xF8 && scb.Color.G == 0xFA && scb.Color.B == 0xFC) lightHasWhitePupil = true;
+                }
+                AssertTrue(classicHasWhiteEye, "Classic renders white eyeballs");
+                AssertTrue(lightHasDarkEye && lightHasWhitePupil, "Light Frost inverts eyeball and pupil colors");
+
+                // Verify vivid SVG Classic gradient (bright coral/gold crown, green left, pure blue lower arch - not darkened!)
+                var crownPx = MascotCore.OfficialArchPixel(0.48, 0.06, false, true, false);
+                var centerArchPx = MascotCore.OfficialArchPixel(0.50, 0.62, false, false, true);
+                AssertTrue(crownPx.R > 200 && crownPx.G > 110, "Classic SVG crown is bright vibrant warm gold/coral");
+                AssertTrue(centerArchPx.B > 220 && centerArchPx.R < 90, "Classic inner arch stays luminous Google Blue");
+
+                bool ex, low;
+                QuotaLimitScope scope;
+                string reset;
+                AssertTrue(MascotCore.ParseQuotaSignal("Low usage · 5-hour limit resets in 1h 20m", out ex, out low, out scope, out reset), "Detects 5-hour low usage banner");
+                AssertTrue(!ex && low && scope == QuotaLimitScope.FiveHour && reset.Contains("1h 20m"), "Parses 5h low-usage banner details");
+
+                AssertTrue(MascotCore.ParseQuotaSignal("85% used on weekly usage", out ex, out low, out scope, out reset), "Detects high percentage weekly usage");
+                AssertTrue(!ex && low && scope == QuotaLimitScope.Weekly, "Parses weekly percentage low-usage");
+
+                AssertTrue(!MascotCore.ParseQuotaSignal("Quota: 92% remaining", out ex, out low, out scope, out reset), "Healthy quota remaining must not trigger LowUsage");
+                AssertTrue(!MascotCore.ParseQuotaSignal("Workflow credits info", out ex, out low, out scope, out reset), "Substring 'low' in 'workflow' must not trigger LowUsage");
+                AssertTrue(!MascotCore.ParseQuotaSignal("Allow 5-hour usage", out ex, out low, out scope, out reset), "Substring 'low' in 'allow' must not trigger LowUsage");
+            });
+
+            Run("Placement transition curves and Gemini desktop classification work cleanly", () =>
+            {
+                AssertEq(MascotCore.SpringTransition, MascotCore.NormalizeTransitionStyle("spring"));
+                AssertEq(MascotCore.HopTransition, MascotCore.NormalizeTransitionStyle("arc"));
+                AssertEq(MascotCore.InstantTransition, MascotCore.NormalizeTransitionStyle("snap"));
+
+                // Hop launches immediately into its slow parabolic arc (zero crouch delay, same speed)
+                var hst = new MascotCore.TransitionState { BaseX = 0, BaseY = 0, ScaleX = 1, ScaleY = 1 };
+                double dx, dy;
+                AssertTrue(MascotCore.StepPlacementTransition(MascotCore.HopTransition, 400, 0, 0.05, ref hst, out dx, out dy), "Hop launches immediately");
+                AssertTrue(dx > 0 && dy < 0, "Hop starts airborne arc without crouch delay");
+
+                // Hop Phase 2: Slow airborne parabolic arc + linear size adjustment
+                var hstSize = new MascotCore.TransitionState { BaseX = 0, BaseY = 0, ScaleX = 1, ScaleY = 1, DisplayPx = 6.0 };
+                double hdx = 0, hdy = 0;
+                for (int i = 0; i < 6; i++)
+                    MascotCore.StepPlacementTransition(MascotCore.HopTransition, 400, 0, 3.6, 0.05, ref hstSize, out hdx, out hdy);
+                AssertTrue(hdx > 10 && hdx < 390 && hdy < -15.0, "Hop launches in a visible parabolic arc");
+                double expectedLinearPx = 6.0 + (3.6 - 6.0) * (hstSize.BaseX / 400.0);
+                AssertTrue(Math.Abs(hstSize.DisplayPx - expectedLinearPx) < 0.08, "Pixel size adjusts linearly with progress toward final position");
+
+                // Switching back mid-hop reverses smoothly along the EXACT same trajectory & scales size back
+                double peakX = hdx, peakY = hdy;
+                MascotCore.StepPlacementTransition(MascotCore.HopTransition, 0, 0, 6.0, 0.05, ref hstSize, out hdx, out hdy);
+                AssertTrue(hstSize.HopDir == -1 && hdx < peakX && hdy < -10.0, "Switching back mid-hop reverses along the same airborne arc");
+                AssertTrue(hstSize.DisplayPx > 3.6 && hstSize.DisplayPx <= 6.0, "Reversing linearly restores pixel size toward origin size");
+
+                // Glide size linearly tracks travel progress toward destination
+                var gst = new MascotCore.TransitionState { BaseX = 0, BaseY = 0, ScaleX = 1, ScaleY = 1, DisplayPx = 6.0 };
+                double gdx, gdy;
+                for (int i = 0; i < 4; i++)
+                    MascotCore.StepPlacementTransition(MascotCore.GlideTransition, 500, 0, 3.5, 0.025, ref gst, out gdx, out gdy);
+                double gExpPx = 6.0 + (3.5 - 6.0) * (gst.BaseX / 500.0);
+                AssertTrue(gst.BaseX > 50 && gst.BaseX < 450 && Math.Abs(gst.DisplayPx - gExpPx) < 0.05, "Glide interpolates size linearly with position");
+
+                // Verify authentic colors sampled directly from oglogo/google-gemini.svg (Top=Red, Left=Yellow, Bottom=Green, Right=Blue)
+                var topPx = MascotCore.GeminiPixel(0.50, 0.05, false, false, false, false);
+                var leftPx = MascotCore.GeminiPixel(0.05, 0.50, false, false, false, false);
+                var botPx = MascotCore.GeminiPixel(0.50, 0.95, false, false, false, false);
+                var rightPx = MascotCore.GeminiPixel(0.95, 0.50, false, false, false, false);
+                AssertTrue(topPx.R > 200 && topPx.G < 130, "Gemini top tip matches SVG Coral Red");
+                AssertTrue(leftPx.R > 200 && leftPx.G > 140 && leftPx.B < 90, "Gemini left tip matches SVG Gold Yellow");
+                AssertTrue(botPx.G > 150 && botPx.G > botPx.R, "Gemini bottom tip matches SVG Emerald Green");
+                AssertTrue(rightPx.B > rightPx.R && rightPx.B > 210, "Gemini right half matches SVG Vivid Blue");
+
+                AssertEq("", WindowTracker.TryMatchQuotaText("PASS  Quota signal parser & QuotaExhausted work cleanly"));
+                AssertEq("", WindowTracker.TryMatchQuotaText("`QuotaExhausted` = 100%"));
+
+                double ix = 10, iy = 10, ivx = 0, ivy = 0, ihop = 0, idx, idy;
+                AssertTrue(MascotCore.StepPlacementTransition(MascotCore.InstantTransition, 400, 220, 0.016, ref ix, ref iy, ref ivx, ref ivy, ref ihop, out idx, out idy), "Instant transition moves");
+                AssertEq(400.0, idx);
+                AssertEq(220.0, idy);
+
+                AssertTrue(WindowTracker.IsGeminiProcessName("Gemini.exe"), "Matches Gemini.exe desktop process");
+                AssertTrue(!WindowTracker.IsGeminiProcessName("chrome.exe"), "Excludes Chrome browser");
+
+                MascotMood gm;
+                string glabel;
+                AssertTrue(MascotCore.ClassifyGeminiUiSignal(true, false, false, false, false, false, false, 0.5, out gm, out glabel), "Early streaming classifies as Thinking");
+                AssertEq(MascotMood.Thinking, gm);
+
+                AssertTrue(MascotCore.ClassifyGeminiUiSignal(true, false, false, false, false, false, false, 4.0, out gm, out glabel), "Sustained streaming falls back cleanly to Working");
+                AssertEq(MascotMood.Working, gm);
+
+                AssertTrue(MascotCore.ClassifyGeminiUiSignal(true, false, false, true, false, false, false, 3.0, out gm, out glabel), "Web search banner maps to Searching");
+                AssertEq(MascotMood.Searching, gm);
+            });
+
             Console.WriteLine("Tests complete: " + passed + " passed, " + failed + " failed.");
             return failed == 0 ? 0 : 1;
         }

@@ -171,7 +171,7 @@ namespace AgyPet.CrossTests
                 AssertTrue(!MascotCore.UpdateMusicPlaybackState(1.0f, false, t0, ref first, ref last, ref playing), "Needs sustained playback");
                 AssertTrue(MascotCore.UpdateMusicPlaybackState(1.0f, false, t0.AddMilliseconds(400), ref first, ref last, ref playing), "Sustained playback turns headphones on");
 
-                foreach (string skin in new[] { MascotView.ClassicSkin, MascotView.DarkSkin, MascotView.LightSkin })
+                foreach (string skin in new[] { MascotView.ClassicSkin, MascotView.DarkSkin, MascotView.LightSkin, MascotView.GeminiSkin })
                 {
                     var mv = new MascotView(4.2, skin) { Mood = MascotMood.Idle, ShowHeadphones = true, IsPlayingMusic = false };
                     mv.Snap(1);
@@ -265,7 +265,7 @@ namespace AgyPet.CrossTests
                 AssertTrue(MascotCore.ParseQuotaSignal("Weekly limit reached (code 429). Resets at 5:00 PM.", out ex, out low, out sc, out reset), "Cross quota parse");
                 AssertTrue(ex && sc == QuotaLimitScope.Weekly && reset == "Resets at 5:00 PM", "Cross quota fields match");
 
-                foreach (string skin in new[] { MascotView.ClassicSkin, MascotView.DarkSkin, MascotView.LightSkin })
+                foreach (string skin in new[] { MascotView.ClassicSkin, MascotView.DarkSkin, MascotView.LightSkin, MascotView.GeminiSkin })
                 {
                     var lv = new MascotView(4.2, skin) { Mood = MascotMood.LowUsage, LimitScope = QuotaLimitScope.FiveHour };
                     lv.Snap(2);
@@ -282,6 +282,31 @@ namespace AgyPet.CrossTests
                     wNorm.Snap(2);
                     AssertTrue(wLow.AirLayer.Children.Count == wNorm.AirLayer.Children.Count + 2, skin + ": Cross IsLowUsage adds temple sweat drop on Working");
                 }
+            });
+
+            Run("Gemini Desktop App name matching, 1.55x masks, inverted light eyes, and reversible linear-size transitions work cross-platform", () =>
+            {
+                AssertTrue(PlatformWindowTracker.IsGeminiName("Gemini.app"), "Matches macOS Gemini.app");
+                AssertTrue(PlatformWindowTracker.IsGeminiName("Google Gemini"), "Matches Google Gemini");
+                AssertTrue(!PlatformWindowTracker.IsGeminiName("Google Chrome"), "Excludes Google Chrome");
+
+                AssertEq(27, MascotCore.AgyArchMask.Length);
+                AssertEq(30, MascotCore.AgyArchMask[0].Length);
+                AssertEq(28, MascotCore.GeminiSparkleMask.Length);
+                AssertEq(28, MascotCore.GeminiSparkleMask[0].Length);
+
+                var hopSt = new MascotCore.TransitionState { BaseX = 0, BaseY = 0, ScaleX = 1, ScaleY = 1, DisplayPx = 6.0 };
+                double hx = 0, hy = 0;
+                for (int i = 0; i < 6; i++)
+                    MascotCore.StepPlacementTransition(MascotCore.HopTransition, 400, 0, 3.6, 0.05, ref hopSt, out hx, out hy);
+                AssertTrue(hx > 10 && hy < -15.0 && hopSt.DisplayPx < 6.0 && hopSt.DisplayPx > 3.6, "Cross hop scales size linearly during flight");
+                double beforeRevX = hx;
+                MascotCore.StepPlacementTransition(MascotCore.HopTransition, 0, 0, 6.0, 0.05, ref hopSt, out hx, out hy);
+                AssertTrue(hopSt.HopDir == -1 && hx < beforeRevX && hy < -10.0, "Cross hop reverses along same arc on window switch back");
+
+                double bx = 0, by = 0, vx = 0, vy = 0, hop = 0, dx, dy;
+                AssertTrue(MascotCore.StepPlacementTransition(MascotCore.SpringTransition, 200, 100, 0.016, ref bx, ref by, ref vx, ref vy, ref hop, out dx, out dy), "Spring transition advances");
+                AssertTrue(vx > 0 && dy > 0, "Spring builds positive velocity toward target");
             });
 
             Console.WriteLine("Cross tests complete: " + passed + " passed, " + failed + " failed.");

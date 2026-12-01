@@ -15,13 +15,13 @@ namespace AgyPet
         readonly PetSettings settings;
         readonly Updater updater;
 
-        NativeMenuItem skinClassicItem, skinDarkItem, skinLightItem, headphonesItem;
+        NativeMenuItem skinClassicItem, skinDarkItem, skinLightItem, skinGeminiItem, autoGeminiSkinItem, headphonesItem;
         static readonly double[] TraySizeSteps = { 2.5, 3.2, 3.7, 4.2, 4.7, 5.2, 6.0, 7.0 };
         readonly List<NativeMenuItem> sizeStepItems = new List<NativeMenuItem>();
         readonly List<KeyValuePair<MascotMood, NativeMenuItem>> previewMoodItems = new List<KeyValuePair<MascotMood, NativeMenuItem>>();
         NativeMenuItem pinAboveTaskbarItem, lockPosItem, hoverCardItem, progressBubbleItem, startupItem, autoUpdateItem;
         NativeMenuItem hideInactiveItem, hideMinimizedItem, hideFullscreenItem, liveModeItem, resetItem, updateItem;
-        NativeMenu cornerMenu, cliMenu, previewMenu;
+        NativeMenu cornerMenu, cliMenu, transitionMenu, previewMenu;
         bool disposed;
 
         static string PlatformLabel(string label)
@@ -42,13 +42,28 @@ namespace AgyPet
             skinClassicItem = Check("Classic (Official Antigravity Colors)", () => { window.ApplySkin(MascotCore.ClassicSkin); SyncChecks(); });
             skinDarkItem = Check("Dark Remake (Monochrome)", () => { window.ApplySkin(MascotCore.DarkSkin); SyncChecks(); });
             skinLightItem = Check("Light (Frost & Charcoal)", () => { window.ApplySkin(MascotCore.LightSkin); SyncChecks(); });
+            skinGeminiItem = Check("Gemini (Sparkle Star)", () => { window.ApplySkin(MascotCore.GeminiSkin); SyncChecks(); });
             skinMenu.Add(skinClassicItem);
             skinMenu.Add(skinDarkItem);
             skinMenu.Add(skinLightItem);
+            skinMenu.Add(skinGeminiItem);
+            skinMenu.Add(new NativeMenuItemSeparator());
+            autoGeminiSkinItem = Check("Auto-Switch to Gemini in Gemini App", () => { window.SetAutoGeminiSkin(!settings.AutoGeminiSkin); SyncChecks(); });
+            skinMenu.Add(autoGeminiSkinItem);
             menu.Add(new NativeMenuItem("Skin") { Menu = skinMenu });
 
             headphonesItem = Check("Headphones (Music Notes)", () => { window.SetHeadphones(!settings.Headphones); SyncChecks(); });
             menu.Add(headphonesItem);
+
+            transitionMenu = new NativeMenu();
+            foreach (var opt in PetSettings.TransitionOptions)
+            {
+                string id = opt.Id;
+                var item = new NativeMenuItem(opt.Label) { ToggleType = NativeMenuItemToggleType.CheckBox };
+                item.Click += (s, e) => { window.SetTransitionStyle(id); SyncChecks(); };
+                transitionMenu.Add(item);
+            }
+            menu.Add(new NativeMenuItem("Transition Animation") { Menu = transitionMenu });
 
             cornerMenu = new NativeMenu();
             bool sepAdded = false;
@@ -161,6 +176,10 @@ namespace AgyPet
             updateItem.Click += (s, e) => updater.CheckNow();
             menu.Add(updateItem);
 
+            var setupItem = new NativeMenuItem("Setup Walkthrough...");
+            setupItem.Click += (s, e) => window.OpenOnboardingWalkthrough();
+            menu.Add(setupItem);
+
             var fbItem = new NativeMenuItem("Send Feedback (GitHub Issue)...");
             fbItem.Click += (s, e) => FeedbackWindow.ShowDialogOnce(settings.Skin, settings.Size);
             menu.Add(fbItem);
@@ -219,9 +238,12 @@ namespace AgyPet
 
         public void SyncChecks()
         {
-            skinClassicItem.IsChecked = settings.Skin == MascotCore.ClassicSkin;
-            skinDarkItem.IsChecked = settings.Skin == MascotCore.DarkSkin;
-            if (skinLightItem != null) skinLightItem.IsChecked = settings.Skin == MascotCore.LightSkin;
+            string activeSkin = MascotCore.NormalizeSkin(window.EffectiveSkin);
+            skinClassicItem.IsChecked = activeSkin == MascotCore.ClassicSkin;
+            skinDarkItem.IsChecked = activeSkin == MascotCore.DarkSkin;
+            if (skinLightItem != null) skinLightItem.IsChecked = activeSkin == MascotCore.LightSkin;
+            if (skinGeminiItem != null) skinGeminiItem.IsChecked = activeSkin == MascotCore.GeminiSkin;
+            if (autoGeminiSkinItem != null) autoGeminiSkinItem.IsChecked = settings.AutoGeminiSkin;
             if (headphonesItem != null) headphonesItem.IsChecked = settings.Headphones;
             int nearestIdx = 0;
             double bestDiff = double.MaxValue;
@@ -268,6 +290,18 @@ namespace AgyPet
                 if (mi == null || cliIdx >= PetSettings.CliLocations.Length) continue;
                 mi.IsChecked = settings.CliPlacement == PetSettings.CliLocations[cliIdx].Id;
                 cliIdx++;
+            }
+
+            if (transitionMenu != null)
+            {
+                int trIdx = 0;
+                foreach (var raw in transitionMenu.Items)
+                {
+                    var mi = raw as NativeMenuItem;
+                    if (mi == null || trIdx >= PetSettings.TransitionOptions.Length) continue;
+                    mi.IsChecked = settings.TransitionStyle == PetSettings.TransitionOptions[trIdx].Id;
+                    trIdx++;
+                }
             }
         }
 

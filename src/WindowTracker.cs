@@ -28,6 +28,11 @@ namespace AgyPet
         public bool IsMinimized { get; private set; }
         public bool IsAppOpen { get; private set; }
         public bool IsAppMinimized { get; private set; }
+        public bool IsGeminiOpen { get; private set; }
+        public bool IsGeminiInFront { get; private set; }
+        public bool IsGeminiBusy { get; private set; }
+        public MascotMood GeminiMood { get; private set; }
+        public string GeminiActionLabel { get; private set; }
         public bool HasActiveCli { get; private set; }
         public bool HasVisibleCli { get; private set; }
         public bool IsCliMinimized { get; private set; }
@@ -58,6 +63,7 @@ namespace AgyPet
 
         string lastObservedQuotaText = "";
         HashSet<uint> targetPids = new HashSet<uint>();
+        HashSet<uint> geminiPids = new HashSet<uint>();
         HashSet<uint> cliHostPids = new HashSet<uint>();
         HashSet<uint> terminalPids = new HashSet<uint>();
         bool hasActiveCliProcess;
@@ -66,9 +72,22 @@ namespace AgyPet
 
         volatile IntPtr probeHwnd = IntPtr.Zero;
         volatile bool probeActive;
+        volatile bool probeIsGemini;
         volatile bool probedVoice, probedDictation, probedAgentSpeaking, probedMusicPlaying;
+        volatile bool probedGeminiBusy;
+        volatile MascotMood probedGeminiMood = MascotMood.Idle;
+        volatile string probedGeminiAction = "";
         volatile string probedNowPlaying = "";
         volatile string probedQuotaText = "";
+        bool wasGeminiStreaming;
+        DateTime geminiStreamStartUtc = DateTime.MinValue;
+        DateTime geminiDoneUntilUtc = DateTime.MinValue;
+        IntPtr lastGeminiMiniHwnd = IntPtr.Zero;
+        int geminiSettleCount;
+        DateTime geminiGraceUntilUtc = DateTime.MinValue;
+        IntPtr lastGeminiGraceHwnd = IntPtr.Zero;
+        Rect lastGeminiGraceWindow = Rect.Empty;
+        Rect lastGeminiGraceChat = Rect.Empty;
         DateTime audioFirstSeenUtc = DateTime.MinValue;
         DateTime lastAudioActiveUtc = DateTime.MinValue;
         DateTime lastNowPlayingSeenUtc = DateTime.MinValue;
@@ -92,6 +111,7 @@ namespace AgyPet
             lastObservedQuotaText = "";
             probedQuotaText = "";
             VisibleQuotaText = "";
+            loopTick = 0;
         }
 
         public void Start()
@@ -115,6 +135,15 @@ namespace AgyPet
                 || n.Equals("Google Antigravity", StringComparison.OrdinalIgnoreCase)
                 || n.StartsWith("Antigravity ", StringComparison.OrdinalIgnoreCase)
                 || n.StartsWith("Antigravity-", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool IsGeminiProcessName(string processName)
+        {
+            if (string.IsNullOrWhiteSpace(processName)) return false;
+            string n = StripExe(processName);
+            return n.Equals("Gemini", StringComparison.OrdinalIgnoreCase)
+                || n.Equals("GoogleGemini", StringComparison.OrdinalIgnoreCase)
+                || n.Equals("Google Gemini", StringComparison.OrdinalIgnoreCase);
         }
 
         public static bool IsCliProcessName(string processName)
@@ -155,6 +184,7 @@ namespace AgyPet
         void RefreshProcessSets()
         {
             var appPids = new HashSet<uint>();
+            var gemPids = new HashSet<uint>();
             var agyPids = new HashSet<uint>();
             var termPids = new HashSet<uint>();
             var parentMap = new Dictionary<uint, uint>();
@@ -174,6 +204,7 @@ namespace AgyPet
                             parentMap[pid] = pe.th32ParentProcessID;
                             string exe = pe.szExeFile ?? "";
                             if (IsAntigravityProcessName(exe)) appPids.Add(pid);
+                            else if (IsGeminiProcessName(exe)) gemPids.Add(pid);
                             else if (IsCliProcessName(exe)) agyPids.Add(pid);
                             else if (IsTerminalProcessName(exe)) termPids.Add(pid);
                         }
@@ -197,6 +228,7 @@ namespace AgyPet
             }
 
             targetPids = appPids;
+            geminiPids = gemPids;
             cliHostPids = cliHosts;
             terminalPids = termPids;
             hasActiveCliProcess = agyPids.Count > 0;
@@ -209,6 +241,7 @@ namespace AgyPet
                 RefreshProcessSets();
 
             IntPtr visibleApp = IntPtr.Zero, minApp = IntPtr.Zero;
+            IntPtr visibleGem = IntPtr.Zero, minGem = IntPtr.Zero;
             IntPtr visibleCli = IntPtr.Zero, minCli = IntPtr.Zero;
             IntPtr fg = GetForegroundWindow();
             uint fgPid = 0;
@@ -217,12 +250,24 @@ namespace AgyPet
             EnumWindows((h, l) =>
             {
                 if (!IsWindowVisible(h) || GetWindow(h, GW_OWNER) != IntPtr.Zero) return true;
-                int len = GetWindowTextLength(h);
-                if (len <= 0) return true;
 
                 uint pid;
                 GetWindowThreadProcessId(h, out pid);
                 if (pid == selfPid) return true;
+
+                if (geminiPids.Contains(pid))
+                {
+                    RECT gr;
+                    if (GetWindowRect(h, out gr) && (gr.Right - gr.Left) >= 240 && (gr.Bottom - gr.Top) >= 48)
+                    {
+                        if (IsIconic(h)) { if (minGem == IntPtr.Zero) minGem = h; }
+                        else if (h == fg || visibleGem == IntPtr.Zero) visibleGem = h;
+                    }
+                    return true;
+                }
+
+                int len = GetWindowTextLength(h);
+                if (len <= 0) return true;
 
                 if (targetPids.Contains(pid))
                 {
@@ -253,14 +298,20 @@ namespace AgyPet
                 return true;
             }, IntPtr.Zero);
 
-            bool preferCli = visibleCli != IntPtr.Zero && (visibleCli == fg || visibleApp == IntPtr.Zero);
-            IntPtr visible = preferCli ? visibleCli : visibleApp;
-            IntPtr minimized = (visible != IntPtr.Zero) ? IntPtr.Zero : (minApp != IntPtr.Zero ? minApp : minCli);
+            bool fgIsGem = visibleGem != IntPtr.Zero && (visibleGem == fg || (fgPid != 0 && geminiPids.Contains(fgPid) && !IsIconic(fg)));
+            bool fgIsAgyApp = visibleApp != IntPtr.Zero && (visibleApp == fg || (fgPid != 0 && targetPids.Contains(fgPid) && !IsIconic(fg)));
+            bool fgIsCli = visibleCli != IntPtr.Zero && (visibleCli == fg || (fgPid != 0 && (cliHostPids.Contains(fgPid) || (hasActiveCliProcess && terminalPids.Contains(fgPid)))));
 
-            IsOpen = visible != IntPtr.Zero || minimized != IntPtr.Zero;
+            bool preferCli = !fgIsGem && visibleCli != IntPtr.Zero && (visibleCli == fg || (visibleApp == IntPtr.Zero && visibleGem == IntPtr.Zero));
+            bool preferGem = fgIsGem || (!fgIsAgyApp && !fgIsCli && visibleApp == IntPtr.Zero && visibleCli == IntPtr.Zero && visibleGem != IntPtr.Zero);
+            IntPtr visible = preferCli ? visibleCli : (preferGem ? visibleGem : visibleApp);
+            IntPtr minimized = (visible != IntPtr.Zero) ? IntPtr.Zero : (minApp != IntPtr.Zero ? minApp : (minGem != IntPtr.Zero ? minGem : minCli));
+
+            IsGeminiOpen = geminiPids.Count > 0 || visibleGem != IntPtr.Zero || minGem != IntPtr.Zero;
+            IsOpen = visible != IntPtr.Zero || minimized != IntPtr.Zero || IsGeminiOpen;
             IsMinimized = IsOpen && visible == IntPtr.Zero;
-            IsAppOpen = visibleApp != IntPtr.Zero || minApp != IntPtr.Zero;
-            IsAppMinimized = minApp != IntPtr.Zero && visibleApp == IntPtr.Zero;
+            IsAppOpen = visibleApp != IntPtr.Zero || minApp != IntPtr.Zero || IsGeminiOpen;
+            IsAppMinimized = (minApp != IntPtr.Zero && visibleApp == IntPtr.Zero) || (!IsGeminiInFront && minGem != IntPtr.Zero && visibleGem == IntPtr.Zero);
             HasActiveCli = hasActiveCliProcess;
             HasVisibleCli = visibleCli != IntPtr.Zero;
             IsCliMinimized = minCli != IntPtr.Zero && visibleCli == IntPtr.Zero;
@@ -268,27 +319,36 @@ namespace AgyPet
 
             bool fgTransient = fg == IntPtr.Zero;
             bool fgIsSelf = fgPid == selfPid;
-            bool fgIsApp = visibleApp != IntPtr.Zero && (visibleApp == fg || (fgPid != 0 && targetPids.Contains(fgPid) && !IsIconic(fg)));
-            bool fgIsCli = visibleCli != IntPtr.Zero && (visibleCli == fg || (fgPid != 0 && (cliHostPids.Contains(fgPid) || (hasActiveCliProcess && terminalPids.Contains(fgPid)))));
+            bool fgIsApp = fgIsAgyApp || fgIsGem;
 
             bool wasCli = IsCliInFront;
+            bool wasGem = IsGeminiInFront;
             bool wasTargetVisible = IsTargetVisible;
             bool fgInTarget = visible != IntPtr.Zero && (fgIsApp || fgIsCli || ((fgIsSelf || fgTransient) && IsInFront));
 
             // Keep sticky target preference when neither App nor CLI holds foreground (e.g. tray open or side-by-side app)
             IntPtr candidateTarget = visible;
             bool candidateIsCli = preferCli;
-            if (!fgInTarget && visibleApp != IntPtr.Zero && visibleCli != IntPtr.Zero)
+            bool candidateIsGem = preferGem;
+            if (!fgInTarget && ((visibleApp != IntPtr.Zero ? 1 : 0) + (visibleCli != IntPtr.Zero ? 1 : 0) + (visibleGem != IntPtr.Zero ? 1 : 0)) >= 2)
             {
-                if (wasCli && wasTargetVisible)
+                if (wasCli && wasTargetVisible && visibleCli != IntPtr.Zero)
                 {
                     candidateTarget = visibleCli;
                     candidateIsCli = true;
+                    candidateIsGem = false;
                 }
-                else
+                else if (wasGem && wasTargetVisible && visibleGem != IntPtr.Zero)
+                {
+                    candidateTarget = visibleGem;
+                    candidateIsCli = false;
+                    candidateIsGem = true;
+                }
+                else if (visibleApp != IntPtr.Zero)
                 {
                     candidateTarget = visibleApp;
                     candidateIsCli = false;
+                    candidateIsGem = false;
                 }
             }
 
@@ -323,9 +383,46 @@ namespace AgyPet
                 }
             }
 
+            // Anti-flash stabilization for Gemini mini-chat summons & transient Electron focus switches
+            DateTime nowUtc = DateTime.UtcNow;
+            if (candidateTarget != IntPtr.Zero && candidateIsGem)
+            {
+                RECT gr;
+                if (GetWindowRect(candidateTarget, out gr))
+                {
+                    double gh = gr.Bottom - gr.Top;
+                    if (gh < 280)
+                    {
+                        if (candidateTarget != lastGeminiMiniHwnd)
+                        {
+                            lastGeminiMiniHwnd = candidateTarget;
+                            geminiSettleCount = 0;
+                        }
+                        geminiSettleCount++;
+                    }
+                    else
+                    {
+                        lastGeminiMiniHwnd = IntPtr.Zero;
+                        geminiSettleCount = 2;
+                    }
+                }
+            }
+            else if (wasGem && candidateTarget == IntPtr.Zero && nowUtc < geminiGraceUntilUtc && lastGeminiGraceHwnd != IntPtr.Zero)
+            {
+                candidateTarget = lastGeminiGraceHwnd;
+                candidateIsGem = true;
+                spotVisible = true;
+            }
+            else if (!candidateIsGem)
+            {
+                lastGeminiMiniHwnd = IntPtr.Zero;
+                geminiSettleCount = 0;
+            }
+
             IsInFront = fgInTarget;
             IsTargetVisible = candidateTarget != IntPtr.Zero && (fgInTarget || spotVisible);
             IsCliInFront = IsTargetVisible && (fgInTarget ? (preferCli || fgIsCli || ((fgIsSelf || fgTransient) && wasCli)) : candidateIsCli);
+            IsGeminiInFront = IsTargetVisible && !IsCliInFront && (candidateIsGem || ((fgIsSelf || fgTransient) && wasGem && candidateTarget == visibleGem));
             visible = candidateTarget;
             if (IsTargetVisible) WindowHandle = candidateTarget;
 
@@ -345,19 +442,27 @@ namespace AgyPet
 
                 string rawTitle = RawWindowTitle(visible);
                 var cands = new List<string>();
-                if (!IsCliInFront)
+                if (IsGeminiInFront)
                 {
-                    string[] uiaCands;
-                    lock (chatLock) { uiaCands = probedChatCandidates; }
-                    if (uiaCands != null)
-                        foreach (var c in uiaCands)
-                            AddUniqueCandidate(cands, c);
+                    if (!string.IsNullOrWhiteSpace(rawTitle) && !rawTitle.Equals("Gemini", StringComparison.OrdinalIgnoreCase))
+                        AddUniqueCandidate(cands, rawTitle.Replace(" - Gemini", "").Trim());
                 }
-                foreach (var wt in ParseWindowTitleCandidates(rawTitle))
-                    AddUniqueCandidate(cands, wt);
+                else
+                {
+                    if (!IsCliInFront)
+                    {
+                        string[] uiaCands;
+                        lock (chatLock) { uiaCands = probedChatCandidates; }
+                        if (uiaCands != null)
+                            foreach (var c in uiaCands)
+                                AddUniqueCandidate(cands, c);
+                    }
+                    foreach (var wt in ParseWindowTitleCandidates(rawTitle))
+                        AddUniqueCandidate(cands, wt);
+                }
 
                 ActiveChatCandidates = cands.ToArray();
-                ActiveChatTitle = cands.Count > 0 ? cands[0] : "";
+                ActiveChatTitle = cands.Count > 0 ? cands[0] : (IsGeminiInFront ? "Google Gemini" : "");
             }
             else
             {
@@ -366,14 +471,39 @@ namespace AgyPet
                 ActiveChatTitle = "";
             }
 
-            // UIA Electron composer probe runs while Antigravity App / IDE is focused OR uncovered on screen (never CLI terminals)
+            // UIA Electron composer probe runs while Antigravity or Gemini is focused OR uncovered on screen
             bool shouldProbeApp = IsTargetVisible && !IsCliInFront && visible != IntPtr.Zero;
+            probeIsGemini = IsGeminiInFront;
             probeHwnd = shouldProbeApp ? visible : IntPtr.Zero;
             probeActive = shouldProbeApp;
 
             lock (chatLock)
             {
-                ChatBoxBoundsPx = shouldProbeApp ? probedChatBox : Rect.Empty;
+                Rect box = shouldProbeApp ? probedChatBox : Rect.Empty;
+                if (IsGeminiInFront && !WindowBoundsPx.IsEmpty && WindowBoundsPx.Height < 280)
+                {
+                    if (box.IsEmpty && geminiSettleCount >= 2)
+                        box = new Rect(WindowBoundsPx.Left + 8, WindowBoundsPx.Top + 6, Math.Max(120, WindowBoundsPx.Width - 16), Math.Max(32, WindowBoundsPx.Height - 12));
+                    if (!box.IsEmpty)
+                    {
+                        lastGeminiGraceHwnd = visible;
+                        lastGeminiGraceWindow = WindowBoundsPx;
+                        lastGeminiGraceChat = box;
+                        geminiGraceUntilUtc = nowUtc.AddMilliseconds(280);
+                    }
+                    else if (!lastGeminiGraceChat.IsEmpty && nowUtc < geminiGraceUntilUtc)
+                    {
+                        box = lastGeminiGraceChat;
+                    }
+                }
+                else if (IsGeminiInFront)
+                {
+                    lastGeminiGraceHwnd = visible;
+                    lastGeminiGraceWindow = WindowBoundsPx;
+                    lastGeminiGraceChat = box;
+                    geminiGraceUntilUtc = nowUtc.AddMilliseconds(240);
+                }
+                ChatBoxBoundsPx = box;
             }
 
             // Detect live user typing strictly while App chatbox OR active CLI terminal is focused
@@ -385,15 +515,39 @@ namespace AgyPet
             InVoiceMode = IsInFront && !IsCliInFront && probedVoice;
             InDictation = IsInFront && !IsCliInFront && !probedVoice && probedDictation;
             VoiceAgentSpeaking = InVoiceMode && probedAgentSpeaking;
+            IsGeminiBusy = IsGeminiInFront && probedGeminiBusy;
+            if (IsGeminiInFront)
+            {
+                if (probedGeminiBusy)
+                {
+                    GeminiMood = probedGeminiMood;
+                    GeminiActionLabel = probedGeminiAction;
+                }
+                else if (nowUtc < geminiDoneUntilUtc)
+                {
+                    GeminiMood = MascotMood.Done;
+                    GeminiActionLabel = "Finished responding";
+                }
+                else
+                {
+                    GeminiMood = MascotMood.Idle;
+                    GeminiActionLabel = "At rest · Gemini ready";
+                }
+            }
+            else
+            {
+                GeminiMood = MascotMood.Idle;
+                GeminiActionLabel = "";
+            }
             IsMusicPlaying = TrackMusicAudio && !InVoiceMode && probedMusicPlaying;
             NowPlayingTrack = IsMusicPlaying ? (probedNowPlaying ?? "") : "";
-            if (shouldProbeApp)
+            if (shouldProbeApp && !IsGeminiInFront)
                 lastObservedQuotaText = probedQuotaText ?? "";
             else if (!IsOpen && !IsAppOpen && !HasActiveCli)
                 lastObservedQuotaText = "";
-            VisibleQuotaText = shouldProbeApp
+            VisibleQuotaText = (shouldProbeApp && !IsGeminiInFront)
                 ? (probedQuotaText ?? "")
-                : ((IsOpen || IsAppOpen || HasActiveCli) ? lastObservedQuotaText : "");
+                : (((IsOpen || IsAppOpen || HasActiveCli) && !IsGeminiInFront) ? lastObservedQuotaText : "");
         }
 
         internal static bool UpdateMusicPlaybackState(
@@ -508,18 +662,30 @@ namespace AgyPet
                 try
                 {
                     IntPtr h = probeHwnd;
+                    bool isGem = probeIsGemini;
                     if (probeActive && h != IntPtr.Zero)
                     {
-                        Rect found = FindComposerCardRect(h, inputCond);
+                        Rect found = FindComposerCardRect(h, inputCond, isGem);
                         lock (chatLock) { probedChatBox = found; }
 
                         if (loopTick++ % 2 == 0)
                         {
                             ProbeVoiceAndDictation(h, voiceCond, dictationCond);
-                            string quotaMsg;
-                            string[] chatCands = ProbeChatTitleCandidates(h, found, cachedInputEl, out quotaMsg);
-                            lock (chatLock) { probedChatCandidates = chatCands; }
-                            probedQuotaText = quotaMsg ?? "";
+                            if (isGem)
+                            {
+                                ProbeGeminiActivity(h);
+                                probedQuotaText = "";
+                                lock (chatLock) { probedChatCandidates = new string[0]; }
+                            }
+                            else
+                            {
+                                probedGeminiBusy = false;
+                                wasGeminiStreaming = false;
+                                string quotaMsg;
+                                string[] chatCands = ProbeChatTitleCandidates(h, found, cachedInputEl, out quotaMsg);
+                                lock (chatLock) { probedChatCandidates = chatCands; }
+                                probedQuotaText = quotaMsg ?? "";
+                            }
                         }
                     }
                     else
@@ -529,6 +695,8 @@ namespace AgyPet
                         probedVoice = false;
                         probedDictation = false;
                         probedAgentSpeaking = false;
+                        probedGeminiBusy = false;
+                        wasGeminiStreaming = false;
                         probedQuotaText = "";
                         lock (chatLock) { probedChatCandidates = new string[0]; }
                     }
@@ -781,7 +949,9 @@ namespace AgyPet
                     var hdrCond = new OrCondition(
                         new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text),
                         new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem),
-                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.StatusBar),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink));
                     var hdrEls = paneRoot.FindAll(TreeScope.Descendants, hdrCond);
                     double minLeft = Math.Max(winRect.Left, chatBox.Left - 80.0);
                     double maxRight = Math.Min(winRect.Right, chatBox.Right + 80.0);
@@ -794,20 +964,21 @@ namespace AgyPet
                         try
                         {
                             var cur = el.Current;
-                            if (cur.IsOffscreen || string.IsNullOrWhiteSpace(cur.Name)) continue;
+                            if (cur.IsOffscreen) continue;
+                            string text = (cur.Name ?? "").Trim();
+                            if (string.IsNullOrWhiteSpace(text)) continue;
                             if (visitedVisible++ > 220) break;
-                            string text = cur.Name.Trim();
                             Rect r = cur.BoundingRectangle;
-                            bool dummyEx, dummyLow;
-                            QuotaLimitScope dummyScope;
-                            string dummyReset;
-                            if (string.IsNullOrEmpty(quotaBannerText) && text.Length <= 180 && !r.IsEmpty &&
-                                r.Top >= chatBox.Top - 130.0 && r.Bottom <= winRect.Bottom + 4.0 &&
-                                MascotCore.ParseQuotaSignal(text, out dummyEx, out dummyLow, out dummyScope, out dummyReset))
+                            if (r.IsEmpty) continue;
+                            if (string.IsNullOrEmpty(quotaBannerText) &&
+                                r.Height <= 85.0 &&
+                                r.Top >= chatBox.Top - 95.0 && r.Bottom <= chatBox.Bottom + 16.0 &&
+                                r.Left >= chatBox.Left - 16.0 && r.Right <= chatBox.Right + 16.0)
                             {
-                                quotaBannerText = text;
+                                string candidate = TryMatchQuotaText(text);
+                                if (!string.IsNullOrEmpty(candidate)) quotaBannerText = candidate;
                             }
-                            if (r.IsEmpty || r.Height > 44 || r.Width < 24) continue;
+                            if (r.Height > 44 || r.Width < 24) continue;
                             if (r.Top < paneTop || r.Bottom > maxBottom) continue;
                             if (r.Left < minLeft || r.Right > maxRight) continue;
                             if (!IsIgnoredChatLabel(text))
@@ -815,6 +986,12 @@ namespace AgyPet
                         }
                         catch { }
                     }
+                }
+
+                // Fallback window-wide quota scan strictly limited to bottom status bar (never chat history)
+                if (string.IsNullOrEmpty(quotaBannerText))
+                {
+                    quotaBannerText = ProbeWindowChromeQuotaText(win, winRect);
                 }
 
                 var selCond = new PropertyCondition(AutomationElement.IsSelectionItemPatternAvailableProperty, true);
@@ -839,6 +1016,64 @@ namespace AgyPet
             }
             catch { }
             return found.ToArray();
+        }
+
+        internal static string TryMatchQuotaText(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 140) return "";
+            // Reject code snippets, test assertions, or markdown logs rendered inside the chat stream
+            if (text.IndexOf('`') >= 0 || text.IndexOf('=') >= 0 || text.IndexOf('{') >= 0 ||
+                text.IndexOf("PASS ", StringComparison.Ordinal) >= 0 ||
+                text.IndexOf("FAIL ", StringComparison.Ordinal) >= 0 ||
+                text.IndexOf("QuotaExhausted", StringComparison.Ordinal) >= 0 ||
+                text.IndexOf("LowUsage", StringComparison.Ordinal) >= 0 ||
+                text.IndexOf("ParseQuotaSignal", StringComparison.Ordinal) >= 0)
+                return "";
+            bool ex, low;
+            QuotaLimitScope scope;
+            string reset;
+            return MascotCore.ParseQuotaSignal(text, out ex, out low, out scope, out reset) ? text : "";
+        }
+
+        static string ProbeWindowChromeQuotaText(AutomationElement win, Rect winRect)
+        {
+            if (win == null || winRect.IsEmpty) return "";
+            try
+            {
+                var cond = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.StatusBar);
+                var bars = win.FindAll(TreeScope.Descendants, cond);
+                int barVisited = 0;
+                foreach (AutomationElement bar in bars)
+                {
+                    if (barVisited++ > 8) break;
+                    try
+                    {
+                        var curBar = bar.Current;
+                        if (curBar.IsOffscreen || curBar.BoundingRectangle.Top < winRect.Bottom - 40.0) continue;
+                        string match = TryMatchQuotaText((curBar.Name ?? "").Trim());
+                        if (!string.IsNullOrEmpty(match)) return match;
+                        var items = bar.FindAll(TreeScope.Descendants, System.Windows.Automation.Condition.TrueCondition);
+                        int itemVisited = 0;
+                        foreach (AutomationElement it in items)
+                        {
+                            if (itemVisited++ > 60) break;
+                            try
+                            {
+                                var cur = it.Current;
+                                if (cur.IsOffscreen) continue;
+                                match = TryMatchQuotaText((cur.Name ?? "").Trim());
+                                if (!string.IsNullOrEmpty(match)) return match;
+                                match = TryMatchQuotaText((cur.HelpText ?? "").Trim());
+                                if (!string.IsNullOrEmpty(match)) return match;
+                            }
+                            catch { }
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return "";
         }
 
         static bool IsIgnoredChatLabel(string s)
@@ -902,13 +1137,20 @@ namespace AgyPet
             }
         }
 
-        Rect FindComposerCardRect(IntPtr hwnd, System.Windows.Automation.Condition inputCond)
+        Rect FindComposerCardRect(IntPtr hwnd, System.Windows.Automation.Condition inputCond, bool isGemini = false)
         {
             RECT wr;
             if (!GetWindowRect(hwnd, out wr)) return Rect.Empty;
             double winW = wr.Right - wr.Left;
             double winH = wr.Bottom - wr.Top;
-            if (winW < 200 || winH < 200) return Rect.Empty;
+            if (isGemini)
+            {
+                if (winW < 240 || winH < 48) return Rect.Empty;
+            }
+            else if (winW < 200 || winH < 200)
+            {
+                return Rect.Empty;
+            }
 
             var winRect = new Rect(wr.Left, wr.Top, winW, winH);
 
@@ -928,7 +1170,7 @@ namespace AgyPet
             {
                 var win = AutomationElement.FromHandle(hwnd);
                 if (win == null) return Rect.Empty;
-                inputEl = FindChatInputElement(win, winRect, inputCond);
+                inputEl = FindChatInputElement(win, winRect, inputCond, isGemini);
                 cachedInputEl = inputEl;
                 cachedInputHwnd = hwnd;
             }
@@ -940,13 +1182,17 @@ namespace AgyPet
             catch { cachedInputEl = null; return Rect.Empty; }
             if (inputRect.IsEmpty) return Rect.Empty;
 
+            if (isGemini && winH < 280)
+                return winRect;
+
             return ResolveOuterComposerCard(inputEl, inputRect, winRect);
         }
 
-        static AutomationElement FindChatInputElement(AutomationElement win, Rect winRect, System.Windows.Automation.Condition inputCond)
+        static AutomationElement FindChatInputElement(AutomationElement win, Rect winRect, System.Windows.Automation.Condition inputCond, bool isGemini = false)
         {
             AutomationElement fallback = null;
             double fallbackScore = -1;
+            bool isCompactMini = isGemini && winRect.Height < 280;
 
             var els = win.FindAll(TreeScope.Descendants, inputCond);
             foreach (AutomationElement el in els)
@@ -956,18 +1202,22 @@ namespace AgyPet
                     var cur = el.Current;
                     if (cur.IsOffscreen || !cur.IsEnabled) continue;
                     Rect r = cur.BoundingRectangle;
-                    if (r.IsEmpty || r.Width < 120 || r.Height < 18 || r.Height > winRect.Height * 0.5) continue;
+                    double minH = isCompactMini ? 14 : 18;
+                    double maxH = isCompactMini ? winRect.Height + 4 : winRect.Height * 0.5;
+                    if (r.IsEmpty || r.Width < 120 || r.Height < minH || r.Height > maxH) continue;
                     if (r.Left < winRect.Left - 5 || r.Right > winRect.Right + 5) continue;
 
                     string name = (cur.Name ?? "").ToLowerInvariant();
                     if (name.Contains("message input")) return el;
 
                     bool isNamedPrompt = name.Contains("prompt") || name.Contains("ask anything") ||
+                                         name.Contains("ask gemini") || name.Contains("enter a prompt") ||
                                          name.Contains("send a message") || name.Contains("reply") ||
                                          name.Contains("chat input");
-                    if (isNamedPrompt && r.Top >= winRect.Top + winRect.Height * 0.40)
+                    bool inBottomZone = isCompactMini || r.Top >= winRect.Top + winRect.Height * 0.40;
+                    if ((isNamedPrompt || (isGemini && cur.ControlType == ControlType.Edit)) && inBottomZone)
                     {
-                        double score = r.Width * (0.5 + (r.Bottom - winRect.Top) / winRect.Height);
+                        double score = r.Width * (0.5 + (r.Bottom - winRect.Top) / Math.Max(1.0, winRect.Height));
                         if (score > fallbackScore)
                         {
                             fallbackScore = score;
@@ -978,6 +1228,87 @@ namespace AgyPet
                 catch { }
             }
             return fallback;
+        }
+
+        void ProbeGeminiActivity(IntPtr hwnd)
+        {
+            bool hasStop = false, hasVoiceLive = false, hasError = false;
+            bool hasSearch = false, hasBrowse = false, hasCode = false, hasThinking = false;
+            try
+            {
+                var win = AutomationElement.FromHandle(hwnd);
+                if (win != null)
+                {
+                    var cond = new OrCondition(
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ProgressBar));
+                    var els = win.FindAll(TreeScope.Descendants, cond);
+                    int visited = 0;
+                    foreach (AutomationElement el in els)
+                    {
+                        try
+                        {
+                            var cur = el.Current;
+                            if (cur.IsOffscreen) continue;
+                            if (visited++ > 400) break;
+                            string low = ((cur.Name ?? "") + " " + (cur.HelpText ?? "")).Trim().ToLowerInvariant();
+                            if (string.IsNullOrWhiteSpace(low)) continue;
+
+                            if (cur.ControlType == ControlType.Button)
+                            {
+                                if (low.Contains("stop generating") || low.Contains("stop response") || low == "stop" || low.StartsWith("stop ", StringComparison.Ordinal))
+                                    hasStop = true;
+                                else if (low.Contains("end live") || low.Contains("gemini live") || low.Contains("mute microphone"))
+                                    hasVoiceLive = true;
+                                else if (low.Contains("show thinking"))
+                                    hasThinking = true;
+                            }
+                            else if (cur.ControlType == ControlType.ProgressBar)
+                            {
+                                hasStop = true;
+                            }
+
+                            if (low.Contains("something went wrong") || low.Contains("couldn't generate") || low.Contains("error generating"))
+                                hasError = true;
+                            else if (low.Contains("searching the web") || low.Contains("searching google") || low.Contains("google search") || low.Contains("deep research") || low.Contains("researching"))
+                                hasSearch = true;
+                            else if (low.Contains("browsing") || low.Contains("checking sources") || low.Contains("reading ") || low.Contains("analyzing"))
+                                hasBrowse = true;
+                            else if (low.Contains("running code") || low.Contains("writing code") || low.Contains("creating canvas"))
+                                hasCode = true;
+                            else if (low == "thinking" || low.StartsWith("thinking...", StringComparison.Ordinal) || low.Contains("reasoning"))
+                                hasThinking = true;
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+
+            DateTime nowUtc = DateTime.UtcNow;
+            bool isBusyNow = hasStop || hasSearch || hasBrowse || hasCode || hasThinking;
+            if (isBusyNow)
+            {
+                if (!wasGeminiStreaming)
+                    geminiStreamStartUtc = nowUtc;
+                wasGeminiStreaming = true;
+            }
+            else if (wasGeminiStreaming)
+            {
+                wasGeminiStreaming = false;
+                if (!hasError)
+                    geminiDoneUntilUtc = nowUtc.AddSeconds(4.0);
+            }
+
+            MascotMood mood;
+            string label;
+            double secs = wasGeminiStreaming ? (nowUtc - geminiStreamStartUtc).TotalSeconds : 0.0;
+            bool active = MascotCore.ClassifyGeminiUiSignal(
+                hasStop, hasVoiceLive, hasError, hasSearch, hasBrowse, hasCode, hasThinking, secs, out mood, out label);
+            probedGeminiBusy = active || isBusyNow;
+            probedGeminiMood = mood;
+            probedGeminiAction = label;
         }
 
         static readonly string[] AttachmentExtensions =
