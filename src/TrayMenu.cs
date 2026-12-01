@@ -14,6 +14,7 @@ namespace AgyPet
         ToolStripMenuItem skinDarkItem;
         ToolStripMenuItem skinLightItem;
         ToolStripMenuItem skinGeminiItem;
+        ToolStripMenuItem popupThemeMenu;
         ToolStripMenuItem autoGeminiSkinItem;
         ToolStripMenuItem updateItem;
         ToolStripMenuItem headphonesItem;
@@ -138,6 +139,16 @@ namespace AgyPet
             if (skinDarkItem != null) skinDarkItem.Checked = activeSkin == Mascot.DarkSkin;
             if (skinLightItem != null) skinLightItem.Checked = activeSkin == Mascot.LightSkin;
             if (skinGeminiItem != null) skinGeminiItem.Checked = activeSkin == Mascot.GeminiSkin;
+            if (popupThemeMenu != null)
+            {
+                string curTheme = PetSettings.NormalizePopupTheme(settings.PopupTheme);
+                foreach (ToolStripItem item in popupThemeMenu.DropDownItems)
+                {
+                    var mi = item as ToolStripMenuItem;
+                    if (mi != null && mi.Tag is string)
+                        mi.Checked = curTheme == (string)mi.Tag;
+                }
+            }
             ApplyTrayTheme();
             if (traySizeTrack != null)
             {
@@ -160,7 +171,7 @@ namespace AgyPet
         void ApplyTrayTheme()
         {
             if (menu == null) return;
-            string skin = Mascot.NormalizeSkin(window.EffectiveSkin);
+            string skin = Mascot.NormalizeSkin(window.EffectivePopupTheme);
             var ct = new SkinnedColorTable(skin);
             menu.Renderer = new ToolStripProfessionalRenderer(ct) { RoundedEdges = true };
             menu.ForeColor = ct.TextColor;
@@ -243,6 +254,25 @@ namespace AgyPet
             autoGeminiSkinItem = new ToolStripMenuItem(L.T("menu.auto_gemini"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetAutoGeminiSkin(!settings.AutoGeminiSkin))));
             skinMenu.DropDownItems.Add(autoGeminiSkinItem);
             appearanceMenu.DropDownItems.Add(skinMenu);
+
+            popupThemeMenu = new ToolStripMenuItem(L.T("menu.popup_theme"));
+            bool addedThemeSep = false;
+            foreach (var opt in PetSettings.PopupThemeOptions)
+            {
+                if (!addedThemeSep && opt.Id != "auto")
+                {
+                    popupThemeMenu.DropDownItems.Add(new ToolStripSeparator());
+                    addedThemeSep = true;
+                }
+                string id = opt.Id;
+                var ti = new ToolStripMenuItem(L.PopupThemeLabel(id), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetPopupTheme(id))))
+                {
+                    Tag = id,
+                    Checked = PetSettings.NormalizePopupTheme(settings.PopupTheme) == id,
+                };
+                popupThemeMenu.DropDownItems.Add(ti);
+            }
+            appearanceMenu.DropDownItems.Add(popupThemeMenu);
 
             var sizeMenu = new ToolStripMenuItem(L.T("menu.size"));
             traySizePanel = new Panel { Width = 185, Height = 56, Padding = new Padding(8, 6, 8, 4) };
@@ -372,7 +402,7 @@ namespace AgyPet
 
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(L.T("menu.walkthrough"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(window.OpenOnboardingWalkthrough)));
-            menu.Items.Add(L.T("menu.feedback"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => FeedbackWindow.ShowDialogOnce(settings.Skin, settings.Size))));
+            menu.Items.Add(L.T("menu.feedback"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => FeedbackWindow.ShowDialogOnce(window.EffectivePopupTheme, settings.Size))));
 
             var creditsMenu = new ToolStripMenuItem(L.T("menu.credits"));
             creditsMenu.DropDownItems.Add(L.T("menu.credits.author"), null, (s, e) => PetWindow.OpenUrl("https://yassinr.me"));

@@ -236,10 +236,10 @@ namespace AgyPet
             bubbleBodyText.Margin = new Thickness(0, 6, 0, 0);
 
             bubbleProgressFill.Height = 5.0;
-            bubbleProgressFill.CornerRadius = new CornerRadius(999);
+            bubbleProgressFill.CornerRadius = new CornerRadius(2.5);
             bubbleProgressFill.HorizontalAlignment = HorizontalAlignment.Left;
             bubbleProgressTrack.Height = 5.0;
-            bubbleProgressTrack.CornerRadius = new CornerRadius(999);
+            bubbleProgressTrack.CornerRadius = new CornerRadius(2.5);
             bubbleProgressTrack.Margin = new Thickness(0, 6, 0, 0);
             bubbleProgressTrack.Child = bubbleProgressFill;
 
@@ -530,6 +530,15 @@ namespace AgyPet
             NotifyStateChanged();
         }
 
+        public void SetPopupTheme(string popupTheme)
+        {
+            settings.PopupTheme = PetSettings.NormalizePopupTheme(popupTheme);
+            settings.Save();
+            lastHoverSignature = "";
+            RenderHoverContent();
+            NotifyStateChanged();
+        }
+
         public void ApplyPixelSize(double px, bool save = true)
         {
             settings.SetPixelSize(px);
@@ -789,7 +798,7 @@ namespace AgyPet
             if (!settings.ShowProgressBubble || isHoverOpen || isMenuOpen || dragging || !IsVisible)
                 return;
 
-            var pal = PetTheme.ForSkin(ResolveEffectiveSkin());
+            var pal = PetTheme.ForSkin(ResolveEffectivePopupTheme());
             bubbleCard.Background = pal.PopoverBg;
             bubbleCard.BorderBrush = pal.BorderStrong;
             bubbleAccentBar.Background = pal.ProgressFill;
@@ -905,6 +914,12 @@ namespace AgyPet
         }
 
         internal string EffectiveSkin { get { return ResolveEffectiveSkin(); } }
+        internal string EffectivePopupTheme { get { return ResolveEffectivePopupTheme(); } }
+
+        string ResolveEffectivePopupTheme()
+        {
+            return settings.ResolveEffectivePopupTheme(ResolveEffectiveSkin());
+        }
 
         string ResolveEffectiveSkin()
         {
@@ -1077,7 +1092,8 @@ namespace AgyPet
         void RenderHoverContent()
         {
             string effectiveSkin = ResolveEffectiveSkin();
-            var pal = PetTheme.ForSkin(effectiveSkin);
+            string effectiveTheme = ResolveEffectivePopupTheme();
+            var pal = PetTheme.ForSkin(effectiveTheme);
             hoverCard.Background = pal.PopoverBg;
             hoverCard.BorderBrush = pal.BorderStrong;
 
@@ -1093,7 +1109,7 @@ namespace AgyPet
                     ? ((actives != null && actives.Count == 1) ? actives[0] : monitor.Latest)
                     : null);
 
-            string sig = BuildHoverSignature(effectiveSkin, nowPlaying, previewMode, previewMood, single, actives);
+            string sig = BuildHoverSignature(effectiveTheme, nowPlaying, previewMode, previewMood, single, actives);
             if (string.Equals(sig, lastHoverSignature, StringComparison.Ordinal))
                 return;
             lastHoverSignature = sig;
@@ -1314,9 +1330,9 @@ namespace AgyPet
                 {
                     barRow.Children.Add(new Border
                     {
-                        Height = 4,
-                        Width = Math.Max(3, doneW),
-                        CornerRadius = activeSliceW > 0 ? new CornerRadius(2, 0, 0, 2) : new CornerRadius(2),
+                        Height = 5,
+                        Width = Math.Max(4, doneW),
+                        CornerRadius = activeSliceW > 0 ? new CornerRadius(2.5, 0, 0, 2.5) : new CornerRadius(2.5),
                         Background = pal.ProgressFill,
                     });
                 }
@@ -1326,7 +1342,7 @@ namespace AgyPet
                     {
                         Height = 5,
                         Width = activeSliceW,
-                        CornerRadius = doneW > 0 ? new CornerRadius(0, 999, 999, 0) : new CornerRadius(999),
+                        CornerRadius = doneW > 0 ? new CornerRadius(0, 2.5, 2.5, 0) : new CornerRadius(2.5),
                         Background = pal.ActiveSliceFill,
                     });
                 }
@@ -1335,7 +1351,7 @@ namespace AgyPet
                     Height = 5,
                     Width = innerW,
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    CornerRadius = new CornerRadius(999),
+                    CornerRadius = new CornerRadius(2.5),
                     Background = pal.PillHover,
                     Child = barRow,
                     Margin = new Thickness(0, 8, 0, 4),
@@ -2073,9 +2089,26 @@ namespace AgyPet
             rows.Children.Add(BuildQuickSkinHeader(activeSkin));
             rows.Children.Add(MenuSeparator());
 
-            // 1. Appearance (Auto-Gemini, Size, Headphones)
+            // 1. Appearance (Menu/Popup Theme, Auto-Gemini, Size, Headphones)
             rows.Children.Add(SubmenuRow(L.T("menu.group.appearance"), () => new Control[]
             {
+                SubmenuRow(L.T("menu.popup_theme"), () =>
+                {
+                    var themeRows = new List<Control>();
+                    string curTheme = PetSettings.NormalizePopupTheme(settings.PopupTheme);
+                    bool addedThemeSep = false;
+                    foreach (var opt in PetSettings.PopupThemeOptions)
+                    {
+                        if (!addedThemeSep && opt.Id != "auto")
+                        {
+                            themeRows.Add(MenuSeparator());
+                            addedThemeSep = true;
+                        }
+                        string id = opt.Id;
+                        themeRows.Add(CheckRow(L.PopupThemeLabel(id), curTheme == id, () => SetPopupTheme(id)));
+                    }
+                    return themeRows;
+                }),
                 CheckRow(L.T("menu.auto_gemini"), settings.AutoGeminiSkin, () => SetAutoGeminiSkin(!settings.AutoGeminiSkin)),
                 MenuSeparator(),
                 BuildSizeSliderPanel(),
@@ -2202,7 +2235,7 @@ namespace AgyPet
 
             rows.Children.Add(MenuSeparator());
             rows.Children.Add(ActionRow(L.T("menu.walkthrough"), OpenOnboardingWalkthrough));
-            rows.Children.Add(ActionRow(L.T("menu.feedback"), () => FeedbackWindow.ShowDialogOnce(ResolveEffectiveSkin(), settings.Size)));
+            rows.Children.Add(ActionRow(L.T("menu.feedback"), () => FeedbackWindow.ShowDialogOnce(ResolveEffectivePopupTheme(), settings.Size)));
             rows.Children.Add(SubmenuRow(L.T("menu.credits"), () => new Control[]
             {
                 ActionRow(L.T("menu.credits.author"), () => OpenUrl("https://yassinr.me")),
@@ -2236,7 +2269,7 @@ namespace AgyPet
 
         Window CreateDarkMenuWindow(Control body)
         {
-            var pal = PetTheme.ForSkin(ResolveEffectiveSkin());
+            var pal = PetTheme.ForSkin(ResolveEffectivePopupTheme());
             var scroll = new ScrollViewer
             {
                 MaxHeight = 460,
@@ -2280,7 +2313,7 @@ namespace AgyPet
 
         Control MenuSeparator()
         {
-            var pal = PetTheme.ForSkin(ResolveEffectiveSkin());
+            var pal = PetTheme.ForSkin(ResolveEffectivePopupTheme());
             return new Border
             {
                 Height = 1,
@@ -2291,7 +2324,7 @@ namespace AgyPet
 
         Control BuildSizeSliderPanel()
         {
-            var pal = PetTheme.ForSkin(ResolveEffectiveSkin());
+            var pal = PetTheme.ForSkin(ResolveEffectivePopupTheme());
             var valueText = new TextBlock
             {
                 Text = PetSettings.FormatSizeLabel(settings.PixelSize),
@@ -2351,7 +2384,7 @@ namespace AgyPet
             Border row = null;
             Border track = null;
             Border knob = null;
-            var pal = PetTheme.ForSkin(ResolveEffectiveSkin());
+            var pal = PetTheme.ForSkin(ResolveEffectivePopupTheme());
 
             row = BuildMenuRow(label, state, true, false, out track, out knob, () =>
             {
@@ -2426,7 +2459,7 @@ namespace AgyPet
 
         Border BuildMenuRow(string label, bool isChecked, bool isCheckable, bool hasSubmenu, out Border toggleTrack, out Border toggleKnob, Action onClick)
         {
-            var pal = PetTheme.ForSkin(ResolveEffectiveSkin());
+            var pal = PetTheme.ForSkin(ResolveEffectivePopupTheme());
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));

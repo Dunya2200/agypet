@@ -324,10 +324,10 @@ namespace AgyPet
             bubbleBodyText.Margin = new Thickness(0, 6, 0, 0);
 
             bubbleProgressFill.Height = 5.0;
-            bubbleProgressFill.CornerRadius = new CornerRadius(999);
+            bubbleProgressFill.CornerRadius = new CornerRadius(2.5);
             bubbleProgressFill.HorizontalAlignment = HorizontalAlignment.Left;
             bubbleProgressTrack.Height = 5.0;
-            bubbleProgressTrack.CornerRadius = new CornerRadius(999);
+            bubbleProgressTrack.CornerRadius = new CornerRadius(2.5);
             bubbleProgressTrack.Margin = new Thickness(0, 6, 0, 0);
             bubbleProgressTrack.Child = bubbleProgressFill;
 
@@ -438,7 +438,7 @@ namespace AgyPet
             {
                 contextMenuOpen = true;
                 CloseHoverWindow();
-                ApplyWebsiteMenuTheme(contextMenu, ResolveEffectiveSkin());
+                ApplyWebsiteMenuTheme(contextMenu, ResolveEffectivePopupTheme());
                 PopulateContextMenu();
                 menuOpenedAtUtc = DateTime.UtcNow;
                 prevMenuMouseMask = CurrentMouseMask();
@@ -450,7 +450,7 @@ namespace AgyPet
                 menuDismissTimer.Stop();
                 menuCooldownUntil = DateTime.UtcNow.AddMilliseconds(220);
             };
-            ApplyWebsiteMenuTheme(contextMenu, settings.Skin);
+            ApplyWebsiteMenuTheme(contextMenu, settings.ResolveEffectivePopupTheme(settings.Skin));
             PopulateContextMenu();
 
             stage.MouseRightButtonUp += (s, e) =>
@@ -707,8 +707,17 @@ namespace AgyPet
             settings.Skin = Mascot.NormalizeSkin(skin);
             settings.Save();
             if (mascot != null) mascot.SetSkin(settings.Skin);
-            ApplyWebsiteMenuTheme(contextMenu, settings.Skin);
+            ApplyWebsiteMenuTheme(contextMenu, ResolveEffectivePopupTheme());
             SyncActivity();
+        }
+
+        public void SetPopupTheme(string popupTheme)
+        {
+            settings.PopupTheme = PetSettings.NormalizePopupTheme(popupTheme);
+            settings.Save();
+            ApplyWebsiteMenuTheme(contextMenu, ResolveEffectivePopupTheme());
+            lastHoverSignature = "";
+            RenderHoverContent();
         }
 
         public void ApplyPixelSize(double px, bool save = true)
@@ -911,7 +920,7 @@ namespace AgyPet
             if (!settings.ShowProgressBubble || isHoverOpen || IsAnyMenuActive || dragging || Visibility != Visibility.Visible)
                 return;
 
-            var theme = GetTheme(ResolveEffectiveSkin());
+            var theme = GetTheme(ResolveEffectivePopupTheme());
             bubbleCard.Background = theme.CardBg;
             bubbleCard.BorderBrush = theme.BorderStrong;
             bubbleAccentBar.Background = theme.ProgressFill;
@@ -1154,6 +1163,12 @@ namespace AgyPet
         }
 
         internal string EffectiveSkin { get { return ResolveEffectiveSkin(); } }
+        internal string EffectivePopupTheme { get { return ResolveEffectivePopupTheme(); } }
+
+        string ResolveEffectivePopupTheme()
+        {
+            return settings.ResolveEffectivePopupTheme(ResolveEffectiveSkin());
+        }
 
         string ResolveEffectiveSkin()
         {
@@ -1363,7 +1378,7 @@ namespace AgyPet
         void RenderHoverContent()
         {
             string effectiveSkin = ResolveEffectiveSkin();
-            var theme = GetTheme(effectiveSkin);
+            var theme = GetTheme(ResolveEffectivePopupTheme());
             hoverCard.Background = theme.CardBg;
             hoverCard.BorderBrush = theme.BorderStrong;
             hoverAccentBar.Background = theme.ProgressFill;
@@ -1381,7 +1396,7 @@ namespace AgyPet
                     ? ((actives != null && actives.Count == 1) ? actives[0] : monitor.Latest)
                     : null);
 
-            string sig = BuildHoverSignature(effectiveSkin, nowPlaying, previewMode, previewMood, single, actives);
+            string sig = BuildHoverSignature(ResolveEffectivePopupTheme(), nowPlaying, previewMode, previewMood, single, actives);
             if (string.Equals(sig, lastHoverSignature, StringComparison.Ordinal))
                 return;
             lastHoverSignature = sig;
@@ -1516,7 +1531,7 @@ namespace AgyPet
             {
                 Width = 7,
                 Height = 7,
-                Fill = DotBrushForMood(snap.Mood, ResolveEffectiveSkin()),
+                Fill = DotBrushForMood(snap.Mood, ResolveEffectivePopupTheme()),
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 4, 7, 0),
             };
@@ -1610,7 +1625,7 @@ namespace AgyPet
                     {
                         Height = 5,
                         Width = Math.Max(4, doneW),
-                        CornerRadius = activeSliceW > 0 ? new CornerRadius(999, 0, 0, 999) : new CornerRadius(999),
+                        CornerRadius = activeSliceW > 0 ? new CornerRadius(2.5, 0, 0, 2.5) : new CornerRadius(2.5),
                         Background = theme.ProgressFill,
                     });
                 }
@@ -1620,7 +1635,7 @@ namespace AgyPet
                     {
                         Height = 5,
                         Width = activeSliceW,
-                        CornerRadius = doneW > 0 ? new CornerRadius(0, 999, 999, 0) : new CornerRadius(999),
+                        CornerRadius = doneW > 0 ? new CornerRadius(0, 2.5, 2.5, 0) : new CornerRadius(2.5),
                         Background = theme.ActiveSlice,
                     });
                 }
@@ -1630,7 +1645,7 @@ namespace AgyPet
                     Height = 5,
                     Width = innerW,
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    CornerRadius = new CornerRadius(999),
+                    CornerRadius = new CornerRadius(2.5),
                     Background = theme.PillHover,
                     Child = barRow,
                     Margin = new Thickness(0, 8, 0, 4),
@@ -2459,10 +2474,10 @@ namespace AgyPet
             return wb;
         }
 
-        MenuItem BuildQuickSkinSwitcherItem(string activeSkin)
+        MenuItem BuildQuickSkinSwitcherItem(string activeSkin, string activeTheme)
         {
-            var theme = GetTheme(activeSkin);
-            bool isLightTheme = activeSkin == Mascot.LightSkin;
+            var theme = GetTheme(activeTheme);
+            bool isLightTheme = activeTheme == Mascot.LightSkin;
 
             var cardPanel = new StackPanel();
             var headerDock = new DockPanel { Margin = new Thickness(2, 0, 2, 8) };
@@ -2608,7 +2623,7 @@ namespace AgyPet
                 {
                     e.Handled = true;
                     ApplySkin(skinId);
-                    ApplyWebsiteMenuTheme(contextMenu, ResolveEffectiveSkin());
+                    ApplyWebsiteMenuTheme(contextMenu, ResolveEffectivePopupTheme());
                     PopulateContextMenu();
                 };
                 skinGrid.Children.Add(tile);
@@ -2647,13 +2662,28 @@ namespace AgyPet
             contextMenu.Items.Clear();
 
             string activeSkin = ResolveEffectiveSkin();
+            string activeTheme = ResolveEffectivePopupTheme();
 
             // Quick mini-website header card with live mood badge + 4 square skin buttons
-            contextMenu.Items.Add(BuildQuickSkinSwitcherItem(activeSkin));
+            contextMenu.Items.Add(BuildQuickSkinSwitcherItem(activeSkin, activeTheme));
             contextMenu.Items.Add(new Separator());
 
-            // 1. Appearance (Auto-Gemini, Size, Headphones)
+            // 1. Appearance (Menu/Popup Theme, Auto-Gemini, Size, Headphones)
             var appearanceMenu = new MenuItem { Header = L.T("menu.group.appearance") };
+            var popupThemeMenu = new MenuItem { Header = L.T("menu.popup_theme") };
+            string curPopupTheme = PetSettings.NormalizePopupTheme(settings.PopupTheme);
+            bool addedThemeSep = false;
+            foreach (var opt in PetSettings.PopupThemeOptions)
+            {
+                if (!addedThemeSep && opt.Id != "auto")
+                {
+                    popupThemeMenu.Items.Add(new Separator());
+                    addedThemeSep = true;
+                }
+                string id = opt.Id;
+                popupThemeMenu.Items.Add(RadioItem(popupThemeMenu, L.PopupThemeLabel(id), curPopupTheme == id, () => SetPopupTheme(id)));
+            }
+            appearanceMenu.Items.Add(popupThemeMenu);
             appearanceMenu.Items.Add(CheckItem(L.T("menu.auto_gemini"), settings.AutoGeminiSkin, () => SetAutoGeminiSkin(!settings.AutoGeminiSkin)));
             appearanceMenu.Items.Add(new Separator());
             appearanceMenu.Items.Add(BuildSizeSliderItem(appearanceMenu));
@@ -2759,7 +2789,7 @@ namespace AgyPet
 
             contextMenu.Items.Add(new Separator());
             contextMenu.Items.Add(ActionItem(L.T("menu.walkthrough"), OpenOnboardingWalkthrough));
-            contextMenu.Items.Add(ActionItem(L.T("menu.feedback"), () => FeedbackWindow.ShowDialogOnce(ResolveEffectiveSkin(), settings.Size)));
+            contextMenu.Items.Add(ActionItem(L.T("menu.feedback"), () => FeedbackWindow.ShowDialogOnce(ResolveEffectivePopupTheme(), settings.Size)));
 
             var creditsMenu = new MenuItem { Header = L.T("menu.credits") };
             creditsMenu.Items.Add(ActionItem(L.T("menu.credits.author"), () => OpenUrl("https://yassinr.me")));
@@ -2970,7 +3000,7 @@ namespace AgyPet
 
         MenuItem BuildSizeSliderItem(MenuItem parentMenu)
         {
-            string activeSkin = ResolveEffectiveSkin();
+            string activeSkin = ResolveEffectivePopupTheme();
             var theme = GetTheme(activeSkin);
             var valueText = new TextBlock
             {

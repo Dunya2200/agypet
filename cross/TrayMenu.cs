@@ -21,7 +21,7 @@ namespace AgyPet
         readonly List<KeyValuePair<MascotMood, NativeMenuItem>> previewMoodItems = new List<KeyValuePair<MascotMood, NativeMenuItem>>();
         NativeMenuItem pinAboveTaskbarItem, lockPosItem, hoverCardItem, progressBubbleItem, startupItem, autoUpdateItem;
         NativeMenuItem hideInactiveItem, hideMinimizedItem, hideFullscreenItem, liveModeItem, resetItem, updateItem;
-        NativeMenu cornerMenu, cliMenu, transitionMenu, previewMenu;
+        NativeMenu cornerMenu, cliMenu, transitionMenu, previewMenu, popupThemeMenu;
         bool disposed;
 
         static string PlatformLabel(string label)
@@ -93,6 +93,20 @@ namespace AgyPet
             autoGeminiSkinItem = Check(L.T("menu.auto_gemini"), () => { window.SetAutoGeminiSkin(!settings.AutoGeminiSkin); SyncChecks(); });
             skinMenu.Add(autoGeminiSkinItem);
             appearanceMenu.Add(new NativeMenuItem(L.T("menu.skin")) { Menu = skinMenu });
+
+            popupThemeMenu = new NativeMenu();
+            bool addedThemeSep = false;
+            foreach (var opt in PetSettings.PopupThemeOptions)
+            {
+                if (!addedThemeSep && opt.Id != "auto")
+                {
+                    popupThemeMenu.Add(new NativeMenuItemSeparator());
+                    addedThemeSep = true;
+                }
+                string id = opt.Id;
+                popupThemeMenu.Add(Check(L.PopupThemeLabel(id), () => { window.SetPopupTheme(id); SyncChecks(); }));
+            }
+            appearanceMenu.Add(new NativeMenuItem(L.T("menu.popup_theme")) { Menu = popupThemeMenu });
 
             var sizeMenu = new NativeMenu();
             if (OperatingSystem.IsMacOS())
@@ -247,7 +261,7 @@ namespace AgyPet
             menu.Add(setupItem);
 
             var fbItem = new NativeMenuItem(L.T("menu.feedback"));
-            fbItem.Click += (s, e) => FeedbackWindow.ShowDialogOnce(settings.Skin, settings.Size);
+            fbItem.Click += (s, e) => FeedbackWindow.ShowDialogOnce(window.EffectivePopupTheme, settings.Size);
             menu.Add(fbItem);
 
             var creditsMenu = new NativeMenu();
@@ -286,6 +300,18 @@ namespace AgyPet
             skinDarkItem.IsChecked = activeSkin == MascotCore.DarkSkin;
             if (skinLightItem != null) skinLightItem.IsChecked = activeSkin == MascotCore.LightSkin;
             if (skinGeminiItem != null) skinGeminiItem.IsChecked = activeSkin == MascotCore.GeminiSkin;
+            if (popupThemeMenu != null)
+            {
+                string curTheme = PetSettings.NormalizePopupTheme(settings.PopupTheme);
+                int ptIdx = 0;
+                foreach (var raw in popupThemeMenu.Items)
+                {
+                    var mi = raw as NativeMenuItem;
+                    if (mi == null || ptIdx >= PetSettings.PopupThemeOptions.Length) continue;
+                    mi.IsChecked = curTheme == PetSettings.PopupThemeOptions[ptIdx].Id;
+                    ptIdx++;
+                }
+            }
             if (autoGeminiSkinItem != null) autoGeminiSkinItem.IsChecked = settings.AutoGeminiSkin;
             if (headphonesItem != null) headphonesItem.IsChecked = settings.Headphones;
             int nearestIdx = 0;

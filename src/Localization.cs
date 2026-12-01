@@ -112,6 +112,13 @@ namespace AgyPet
             return T("trans." + MascotCore.NormalizeTransitionStyle(id));
         }
 
+        public static string PopupThemeLabel(string id)
+        {
+            string norm = PetSettings.NormalizePopupTheme(id);
+            if (norm == "auto") return T("menu.popup_theme.auto");
+            return T("menu.skin." + norm);
+        }
+
         static readonly Dictionary<string, string> En = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             // Tray & Context Menu
@@ -129,6 +136,8 @@ namespace AgyPet
             { "menu.skin.light.tray", "Skin: Light (Frost & Charcoal)" },
             { "menu.skin.gemini", "Gemini (Sparkle Star)" },
             { "menu.skin.gemini.tray", "Skin: Gemini (Sparkle Star)" },
+            { "menu.popup_theme", "Menu & Popup Theme" },
+            { "menu.popup_theme.auto", "Automatic (Match Skin)" },
             { "menu.auto_gemini", "Auto-Switch to Gemini in Gemini App" },
             { "menu.headphones", "Headphones (Music Notes)" },
             { "menu.transition", "Transition Animation" },
@@ -323,6 +332,8 @@ namespace AgyPet
             { "menu.skin.light.tray", "Visual: Light Frost (Branco e Grafite)" },
             { "menu.skin.gemini", "Gemini (Estrela Brilhante)" },
             { "menu.skin.gemini.tray", "Visual: Gemini (Estrela Brilhante)" },
+            { "menu.popup_theme", "Tema de menus e pop-ups" },
+            { "menu.popup_theme.auto", "Automático (Seguir skin)" },
             { "menu.auto_gemini", "Trocar automaticamente para Gemini no app Gemini" },
             { "menu.headphones", "Fones de ouvido (Notas musicais)" },
             { "menu.transition", "Animação de transição" },

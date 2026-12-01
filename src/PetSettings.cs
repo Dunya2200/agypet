@@ -113,6 +113,29 @@ namespace AgyPet
         public bool AutoGeminiSkin { get; set; }
         public bool HasCompletedOnboarding { get; set; }
         public string Language { get; set; }
+        public string PopupTheme { get; set; }
+
+        public static readonly LocationOption[] PopupThemeOptions =
+        {
+            new LocationOption("auto", "Automatic (Match Skin)"),
+            new LocationOption(MascotCore.ClassicSkin, "Classic"),
+            new LocationOption(MascotCore.DarkSkin, "Dark"),
+            new LocationOption(MascotCore.LightSkin, "Light"),
+            new LocationOption(MascotCore.GeminiSkin, "Gemini"),
+        };
+
+        public static string NormalizePopupTheme(string raw)
+        {
+            string t = (raw ?? "auto").Trim().ToLowerInvariant();
+            if (string.IsNullOrEmpty(t) || t == "auto") return "auto";
+            return MascotCore.NormalizeSkin(t);
+        }
+
+        public string ResolveEffectivePopupTheme(string activeMascotSkin)
+        {
+            string norm = NormalizePopupTheme(PopupTheme);
+            return norm == "auto" ? MascotCore.NormalizeSkin(activeMascotSkin) : norm;
+        }
 
         public static string DefaultMinimizedCornerFor(bool isMacOs)
         {
@@ -156,6 +179,7 @@ namespace AgyPet
             TransitionStyle = MascotCore.GlideTransition;
             HasCompletedOnboarding = false;
             Language = L.AutoLang;
+            PopupTheme = "auto";
         }
 
         public static double PixelSizeFor(string size)
@@ -279,6 +303,7 @@ namespace AgyPet
         public void Normalize()
         {
             Skin = MascotCore.NormalizeSkin(Skin);
+            PopupTheme = NormalizePopupTheme(PopupTheme);
             PlacementMode = PlacementMode == "free" ? "free" : "pin-chat";
             MinimizedCorner = NormalizeCorner(MinimizedCorner);
             CliPlacement = NormalizeCliPlacement(CliPlacement);

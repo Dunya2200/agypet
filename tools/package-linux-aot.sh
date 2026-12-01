@@ -33,7 +33,7 @@ CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/agypet-aot/${SZ:-0}"
 if [ ! -f "$CACHE/.ready" ] || [ ! -x "$CACHE/AgyPet" ]; then
   TMP="${CACHE}.tmp.$$"
   rm -rf "$TMP" && mkdir -p "$TMP"
-  tail -n +17 "$SELF_PATH" | tar -xz -C "$TMP"
+  tail -n +18 "$SELF_PATH" | tar -xz -C "$TMP"
   chmod +x "$TMP/AgyPet"
   touch "$TMP/.ready"
   rm -rf "$CACHE" && mv "$TMP" "$CACHE"
@@ -43,10 +43,10 @@ exec "$CACHE/AgyPet" "$@"
 __AGYPET_PAYLOAD__
 EOF
 
-# Verify stub line count matches tail -n +17 above cleanly
+# Verify stub line count matches tail -n +18 above cleanly
 LINE_COUNT="$(wc -l < "$OUT_BIN" | tr -d ' ')"
-if [ "$LINE_COUNT" -ne 16 ]; then
-  echo "Unexpected launcher header line count: $LINE_COUNT (expected 16)" >&2
+if [ "$LINE_COUNT" -ne 17 ]; then
+  echo "Unexpected launcher header line count: $LINE_COUNT (expected 17)" >&2
   exit 1
 fi
 

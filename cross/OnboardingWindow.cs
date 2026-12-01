@@ -486,7 +486,7 @@ namespace AgyPet
                 Background = primary ? PetTheme.FrozenRgb(0x31, 0x86, 0xFF) : PetTheme.FrozenRgb(0x13, 0x16, 0x1F),
                 BorderBrush = Rgba(0x28, 0xFF, 0xFF, 0xFF),
                 BorderThickness = new Thickness(primary ? 0 : 1),
-                CornerRadius = new CornerRadius(999),
+                CornerRadius = new CornerRadius(8),
                 Cursor = new Cursor(StandardCursorType.Hand),
             };
             btn.Click += (s, e) => onClick();
