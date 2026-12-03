@@ -15,7 +15,7 @@ namespace AgyPet
         readonly PetSettings settings;
         readonly Updater updater;
 
-        NativeMenuItem skinClassicItem, skinDarkItem, skinLightItem, skinGeminiItem, autoGeminiSkinItem, headphonesItem;
+        NativeMenuItem skinClassicItem, skinDarkItem, skinLightItem, skinGeminiItem, autoGeminiSkinItem, headphonesItem, darkEyesItem;
         static readonly double[] TraySizeSteps = { 2.5, 3.2, 3.7, 4.2, 4.7, 5.2, 6.0, 7.0 };
         readonly List<NativeMenuItem> sizeStepItems = new List<NativeMenuItem>();
         readonly List<KeyValuePair<MascotMood, NativeMenuItem>> previewMoodItems = new List<KeyValuePair<MascotMood, NativeMenuItem>>();
@@ -137,6 +137,8 @@ namespace AgyPet
             appearanceMenu.Add(new NativeMenuItemSeparator());
             headphonesItem = Check(L.T("menu.headphones"), () => { window.SetHeadphones(!settings.Headphones); SyncChecks(); });
             appearanceMenu.Add(headphonesItem);
+            darkEyesItem = Check(L.T("menu.dark_eyes"), () => { window.SetDarkEyes(!settings.DarkEyes); SyncChecks(); });
+            appearanceMenu.Add(darkEyesItem);
             menu.Add(new NativeMenuItem(L.T("menu.group.appearance")) { Menu = appearanceMenu });
 
             // 2. Placement & Motion
@@ -314,6 +316,7 @@ namespace AgyPet
             }
             if (autoGeminiSkinItem != null) autoGeminiSkinItem.IsChecked = settings.AutoGeminiSkin;
             if (headphonesItem != null) headphonesItem.IsChecked = settings.Headphones;
+            if (darkEyesItem != null) darkEyesItem.IsChecked = settings.DarkEyes;
             int nearestIdx = 0;
             double bestDiff = double.MaxValue;
             for (int i = 0; i < TraySizeSteps.Length; i++)

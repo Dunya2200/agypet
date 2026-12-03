@@ -970,6 +970,14 @@ namespace AgyPet
             if (mascot != null) mascot.RefreshVisuals();
         }
 
+        public void SetDarkEyes(bool enabled)
+        {
+            settings.DarkEyes = enabled;
+            settings.Save();
+            ApplyResolvedMascotState();
+            if (mascot != null) mascot.RefreshVisuals();
+        }
+
         public static bool ShouldHideMascot(
             bool hideWhenInactive,
             bool hideWhenMinimized,
@@ -1323,6 +1331,7 @@ namespace AgyPet
             }
             mascot.ShowHeadphones = settings.Headphones;
             mascot.IsPlayingMusic = settings.Headphones && (tracker.IsMusicPlaying || (previewMode && previewMood == MascotMood.Listening));
+            mascot.DarkEyes = settings.DarkEyes;
             mascot.Mood = nextMood;
         }
 
@@ -2730,6 +2739,7 @@ namespace AgyPet
             appearanceMenu.Items.Add(ActionItem(L.T("menu.size.reset"), () => ApplyPixelSize(PetSettings.DefaultPixelSize, true)));
             appearanceMenu.Items.Add(new Separator());
             appearanceMenu.Items.Add(CheckItem(L.T("menu.headphones"), settings.Headphones, () => SetHeadphones(!settings.Headphones)));
+            appearanceMenu.Items.Add(CheckItem(L.T("menu.dark_eyes"), settings.DarkEyes, () => SetDarkEyes(!settings.DarkEyes)));
             contextMenu.Items.Add(appearanceMenu);
 
             // 2. Placement & Motion

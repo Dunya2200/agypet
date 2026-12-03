@@ -18,6 +18,7 @@ namespace AgyPet
         ToolStripMenuItem autoGeminiSkinItem;
         ToolStripMenuItem updateItem;
         ToolStripMenuItem headphonesItem;
+        ToolStripMenuItem darkEyesItem;
         ToolStripMenuItem locationMenu;
         ToolStripMenuItem transitionMenu;
         ToolStripMenuItem pinAboveTaskbarItem;
@@ -134,6 +135,8 @@ namespace AgyPet
                 progressBubbleItem.Checked = settings.ShowProgressBubble;
             if (headphonesItem != null)
                 headphonesItem.Checked = settings.Headphones;
+            if (darkEyesItem != null)
+                darkEyesItem.Checked = settings.DarkEyes;
             string activeSkin = Mascot.NormalizeSkin(window.EffectiveSkin);
             if (skinClassicItem != null) skinClassicItem.Checked = activeSkin == Mascot.ClassicSkin;
             if (skinDarkItem != null) skinDarkItem.Checked = activeSkin == Mascot.DarkSkin;
@@ -314,6 +317,8 @@ namespace AgyPet
             appearanceMenu.DropDownItems.Add(new ToolStripSeparator());
             headphonesItem = new ToolStripMenuItem(L.T("menu.headphones"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetHeadphones(!settings.Headphones))));
             appearanceMenu.DropDownItems.Add(headphonesItem);
+            darkEyesItem = new ToolStripMenuItem(L.T("menu.dark_eyes"), null, (s, e) => window.Dispatcher.BeginInvoke(new Action(() => window.SetDarkEyes(!settings.DarkEyes))));
+            appearanceMenu.DropDownItems.Add(darkEyesItem);
             menu.Items.Add(appearanceMenu);
 
             // 2. Placement & Motion

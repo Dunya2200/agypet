@@ -89,6 +89,7 @@ namespace AgyPet
         public MascotMood Mood { get; set; }
         public QuotaLimitScope LimitScope { get; set; }
         public bool IsLowUsage { get; set; }
+        public bool DarkEyes { get; set; }
         public int ActiveSessionCount
         {
             get { return activeSessionCount; }
@@ -406,8 +407,8 @@ namespace AgyPet
             return PetTheme.FrozenRgb(c.R, c.G, c.B);
         }
 
-        IBrush EyePrimary { get { return IsLight ? EyeDark : EyeWhite; } }
-        IBrush EyePupil { get { return IsLight ? EyeWhite : EyeDark; } }
+        IBrush EyePrimary { get { return (IsLight || DarkEyes) ? EyeDark : EyeWhite; } }
+        IBrush EyePupil { get { return (IsLight || DarkEyes) ? EyeWhite : EyeDark; } }
         IBrush EyeGlint { get { return EyePupil; } }
         IBrush ArmLeftUpper { get { return BodyBrushAt(2.0, 4.8); } }
         IBrush ArmLeftLower { get { return BodyBrushAt(2.0, 5.4); } }

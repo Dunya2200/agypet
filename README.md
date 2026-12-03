@@ -122,7 +122,7 @@ Switch live at any time from the right-click menu, Menu Bar, or System Tray — 
 - **Hover (when outside Antigravity)**: Opens the scrollable multi-session pixel chatbox card (explicitly labeling `(estimated)` when approximating without a checklist).
 - **Menu Bar (macOS) / Right-click & System Tray (Windows & Linux)** — anchored cleanly above the mascot with right-side toggles that stay open while tweaking settings:
   - **Quick Skin Switcher (Top Card)**: 4 live pixel-art skin buttons (**Classic**, **Dark**, **Light**, **Gemini**) + live mood status pill right at the top of the right-click menu.
-  - **Appearance**: **Auto-Switch to Gemini in Gemini App**, **Size** (`2.4–7.2 px` live slider), and **Headphones (Music Notes)**.
+  - **Appearance**: **Menu & Popup Theme**, **Auto-Switch to Gemini in Gemini App**, **Size** (`2.4–7.2 px` live slider), **Headphones (Music Notes)**, and **Classic Dark Eyes (White Glint)**.
   - **Placement & Motion**: **Location When Away / Minimized**, **CLI Terminal Placement**, **Transition Animation** (`Smooth Glide`, `Arc Hop`, `Sky Swoop`, `Playful Skips`, `Sonic Dash`, `Portal Warp`, `Spring Bounce`, `Gentle Float`, `Snap`), **Pin Above Taskbar / Dock**, **Lock Position**, and **Snap Back to Chatbox**.
   - **Behavior & Display**: **Auto-Hide** (`Hide When Inactive`, `Hide When Minimized`, `Hide When Other App Is Fullscreen`), **Show Hover Session Card**, and **Show Progress Chat Bubble**.
   - **Preview Mood (`20` states)** and **Preferences & Updates** (**Language**: English / Português (Brasil), **Launch on Login**, **Auto-Check Updates**, **Check for Updates**, **Setup Walkthrough...**, **Send Feedback**).

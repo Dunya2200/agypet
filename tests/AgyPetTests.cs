@@ -1085,6 +1085,13 @@ namespace AgyPet.Tests
                 var doneM = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.Done };
                 doneM.Snap(2);
                 AssertEq(14, doneM.AirLayer.Children.Count); // shadow + classic 13 celebration confetti pieces
+
+                var darkEyeM = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.Idle, DarkEyes = true };
+                darkEyeM.Snap(2);
+                var eyeBg = ((System.Windows.Shapes.Rectangle)darkEyeM.GearLayer.Children[0]).Fill as System.Windows.Media.SolidColorBrush;
+                var eyeGlint = ((System.Windows.Shapes.Rectangle)darkEyeM.GearLayer.Children[2]).Fill as System.Windows.Media.SolidColorBrush;
+                AssertTrue(eyeBg != null && eyeBg.Color.R == 0x0B && eyeBg.Color.G == 0x12 && eyeBg.Color.B == 0x20, "DarkEyes renders dark eye background");
+                AssertTrue(eyeGlint != null && eyeGlint.Color.R == 0xF8 && eyeGlint.Color.G == 0xFA && eyeGlint.Color.B == 0xFC, "DarkEyes renders white center glint");
             });
 
             Console.WriteLine("Tests complete: " + passed + " passed, " + failed + " failed.");

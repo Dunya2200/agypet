@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.4 (2026-12-04)
+- **Classic Dark Eyes (White Glint) Toggle (`#13`)**: Added an **Appearance → Classic Dark Eyes (White Glint)** toggle across Windows, macOS, and Linux so you can switch Classic, Dark Remake, and Gemini live between dark-background eyes with a white center glint and white eyeballs with a dark pupil.
+
 ## 1.0.3 (2026-12-03)
 - **9 Smooth, Zero-Glitch Transitions (4 New Creative Styles)**: Added **Sky Swoop**, **Playful Skips**, **Sonic Dash**, and **Portal Warp** alongside **Smooth Glide**, **Arc Hop**, **Spring Bounce**, **Gentle Float**, and **Snap (Instant)** across Windows, macOS, Linux, and the website simulator. Replaced Arc Hop's end-of-air stretch snap with a C1-continuous `sin²(2πp)` curve, fixed mid-air reversal land handling, synced `SizeToContent` layout updates atomically on resize/landing, and included full virtual-screen monitor bounds for multi-display transitions.
 - **50 FPS Continuous Animation Engine & Mood Polish**: Upgraded runtime mascot animations to a `50 FPS` (`20 ms`) continuous clock with O(1) transition scaling (`ApplyCombinedScale` without clock resets) and animation-state preservation across size rebuilds. Removed detached resting arms in `Idle` across all skins, aligned the Idle shooting star to arc directly into the shoulder sparkle, redesigned `Reading` as an open hardcover book with angled cream pages, spine crease, bookmark ribbon, printed ink rows, page-turn leaf, and gripping covers, added streaming command/log rows to `Terminal`, synchronized `Delegating` throws cleanly onto one loop, removed the orbiting dot from `Thinking`, restored the classic `Done` hop & confetti celebration, and removed side bolts from `Error`.
