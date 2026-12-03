@@ -993,6 +993,7 @@ html.js .nav-bar {
 .sim-trans-switch {
   gap: 4px;
   padding: 3px;
+  flex-wrap: wrap;
 }
 
 .sim-trans-switch .chip-btn {

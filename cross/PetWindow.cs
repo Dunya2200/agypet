@@ -512,8 +512,10 @@ namespace AgyPet
             moveState.SegStartPx = resolved;
             moveState.SegEndPx = resolved;
             moveState.DisplayPx = resolved;
+            MascotView prevMascot = mascot;
             stage.Children.Clear();
             mascot = new MascotView(activeRenderPixelSize, settings.Skin);
+            mascot.CopyAnimationStateFrom(prevMascot);
             mascot.SetVisualScale(1.0);
             ApplyResolvedMascotState();
             stage.Width = mascot.Width;
@@ -802,6 +804,8 @@ namespace AgyPet
             bubbleCard.Background = pal.PopoverBg;
             bubbleCard.BorderBrush = pal.BorderStrong;
             bubbleAccentBar.Background = pal.ProgressFill;
+            bubbleProgressTrack.IsVisible = snap.HasProgress;
+            bubbleAccentBar.IsVisible = !snap.HasProgress;
             RebuildPixelTail(bubbleTail, pal.BorderStrong);
 
             string chatTitle = (snap.SessionTitle ?? "").Trim();
@@ -1096,6 +1100,7 @@ namespace AgyPet
             var pal = PetTheme.ForSkin(effectiveTheme);
             hoverCard.Background = pal.PopoverBg;
             hoverCard.BorderBrush = pal.BorderStrong;
+            hoverAccentBar.Background = pal.ProgressFill;
 
             string nowPlaying = (settings.Headphones && (tracker.IsMusicPlaying || (previewMode && previewMood == MascotMood.Listening)))
                 ? (!string.IsNullOrWhiteSpace(tracker.NowPlayingTrack) ? tracker.NowPlayingTrack : "Audio Playing")
@@ -1108,6 +1113,10 @@ namespace AgyPet
                 : ((!previewMode && (actives == null || actives.Count <= 1))
                     ? ((actives != null && actives.Count == 1) ? actives[0] : monitor.Latest)
                     : null);
+
+            bool anyProgressBar = !previewMode && ((single != null && single.HasProgress) ||
+                (actives != null && actives.Exists(s => s != null && s.HasProgress)));
+            hoverAccentBar.IsVisible = !anyProgressBar;
 
             string sig = BuildHoverSignature(effectiveTheme, nowPlaying, previewMode, previewMood, single, actives);
             if (string.Equals(sig, lastHoverSignature, StringComparison.Ordinal))
@@ -1475,17 +1484,26 @@ namespace AgyPet
                 out dispFootY))
             {
                 if (mascot != null)
-                {
                     mascot.SetTransitionScale(1.0, 1.0);
+
+                if (Math.Abs(targetEffectivePixelSize - activeRenderPixelSize) > 0.02)
+                {
+                    RebuildMascot(targetEffectivePixelSize);
+                    UpdateLayout();
+                }
+                else if (mascot != null)
+                {
                     mascot.SetVisualScale(1.0);
                 }
-                if (Math.Abs(targetEffectivePixelSize - activeRenderPixelSize) > 0.02)
-                    RebuildMascot(targetEffectivePixelSize);
 
                 double finalLeft = targetLeftDip - StagePadX - 5.5 * activeRenderPixelSize;
                 double finalTop = targetTopDip - StagePadY - 9.0 * activeRenderPixelSize;
                 if (Math.Abs(finalLeft - CurrentLeftDip) > 0.05 || Math.Abs(finalTop - CurrentTopDip) > 0.05)
+                {
                     SetPositionDip(finalLeft, finalTop);
+                    if (isBubbleOpen) UpdateBubblePosition();
+                    if (isHoverOpen) UpdateHoverPosition();
+                }
                 return;
             }
             if (mascot != null)

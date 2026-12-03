@@ -81,6 +81,7 @@ namespace AgyPet
         bool IsMono { get { return IsDark || IsLight; } }
 
         readonly double px;
+        readonly Canvas behind = new Canvas();
         readonly Canvas sprite = new Canvas();
         readonly Canvas archNormalLayer = new Canvas();
         readonly Canvas archDanceLeftLayer = new Canvas();
@@ -101,7 +102,9 @@ namespace AgyPet
         DateTime lastClickUtc = DateTime.MinValue;
         MascotMood lastClickMood = MascotMood.Idle;
         double lookX, lookY, lookTargetX, lookTargetY;
+        double animTimeSec, animTickAccum;
         double transitionScaleX = 1.0, transitionScaleY = 1.0;
+        double lastMoodSx = 1.0, lastMoodSy = 1.0;
         int activeSessionCount = 3;
         bool showHeadphones;
         bool isPlayingMusic;
@@ -128,6 +131,7 @@ namespace AgyPet
         public bool IsHurt { get { return hurtTicks > 0; } }
         public bool IsPressed { get { return pressTicks > 0; } }
         public bool IsDancing { get { return danceTicks > 0; } }
+        internal Canvas BehindLayer { get { return behind; } }
         internal Canvas GearLayer { get { return gear; } }
         internal Canvas AirLayer { get { return air; } }
         internal Canvas SpriteLayer { get { return sprite; } }
@@ -142,7 +146,9 @@ namespace AgyPet
             RenderTransform = visualScaleTransform;
             sprite.RenderTransformOrigin = new Point(0.0, 0.0);
             sprite.RenderTransform = recoilTransform;
+            behind.IsHitTestVisible = false;
             air.IsHitTestVisible = false;
+            Children.Add(behind);
             Children.Add(sprite);
             Children.Add(air);
 
@@ -150,12 +156,27 @@ namespace AgyPet
 
             blinkAt = rnd.Next(25, 60);
             glanceAt = rnd.Next(40, 90);
-            timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
-            timer.Tick += (s, e) => Step();
+            timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(20) };
+            timer.Tick += (s, e) => OnFrameTick();
             timer.Start();
-            Loaded += (s, e) => { Step(); timer.Start(); };
+            Loaded += (s, e) => { Step(false, true); timer.Start(); };
             Unloaded += (s, e) => timer.Stop();
             Step();
+        }
+
+        void OnFrameTick()
+        {
+            const double dt = 0.020;
+            animTimeSec += dt;
+            animTickAccum += dt;
+            bool advanceDiscrete = false;
+            if (animTickAccum >= 0.079)
+            {
+                animTickAccum -= 0.080;
+                if (animTickAccum < 0) animTickAccum = 0;
+                advanceDiscrete = true;
+            }
+            Step(advanceDiscrete, true);
         }
 
         public static string NormalizeSkin(string skin)
@@ -175,6 +196,8 @@ namespace AgyPet
         public void Snap(int atTick)
         {
             tick = atTick;
+            animTimeSec = atTick * 0.080;
+            animTickAccum = 0;
             blinkLeft = 0;
             glance = 0;
             blinkAt = 40;
@@ -217,12 +240,50 @@ namespace AgyPet
             visualScaleTransform.ScaleY = s;
         }
 
+        void ApplyCombinedScale()
+        {
+            double sx = lastMoodSx * transitionScaleX;
+            double sy = lastMoodSy * transitionScaleY;
+            if (Math.Abs(recoilTransform.ScaleX - sx) > 0.0005 || Math.Abs(recoilTransform.ScaleY - sy) > 0.0005)
+            {
+                recoilTransform.ScaleX = sx;
+                recoilTransform.ScaleY = sy;
+            }
+        }
+
         public void SetTransitionScale(double sx, double sy)
         {
-            if (Math.Abs(transitionScaleX - sx) < 0.002 && Math.Abs(transitionScaleY - sy) < 0.002) return;
+            if (Math.Abs(transitionScaleX - sx) < 0.0005 && Math.Abs(transitionScaleY - sy) < 0.0005) return;
             transitionScaleX = sx;
             transitionScaleY = sy;
-            Step(false);
+            ApplyCombinedScale();
+        }
+
+        internal void CopyAnimationStateFrom(Mascot other)
+        {
+            if (other == null) return;
+            tick = other.tick;
+            blinkAt = other.blinkAt;
+            blinkLeft = other.blinkLeft;
+            glanceAt = other.glanceAt;
+            glance = other.glance;
+            hurtTicks = other.hurtTicks;
+            pressTicks = other.pressTicks;
+            danceTicks = other.danceTicks;
+            clickStreak = other.clickStreak;
+            lastClickUtc = other.lastClickUtc;
+            lastClickMood = other.lastClickMood;
+            lookX = other.lookX;
+            lookY = other.lookY;
+            lookTargetX = other.lookTargetX;
+            lookTargetY = other.lookTargetY;
+            animTimeSec = other.animTimeSec;
+            animTickAccum = other.animTickAccum;
+            transitionScaleX = other.transitionScaleX;
+            transitionScaleY = other.transitionScaleY;
+            lastMoodSx = other.lastMoodSx;
+            lastMoodSy = other.lastMoodSy;
+            ApplyCombinedScale();
         }
 
         // Single press -> crisp tactile Press() squish;
@@ -311,6 +372,7 @@ namespace AgyPet
             recoilTransform.CenterX = 5.5 * px;
             recoilTransform.CenterY = 9.0 * px;
 
+            behind.Children.Clear();
             sprite.Children.Clear();
             archNormalLayer.Children.Clear();
             archDanceLeftLayer.Children.Clear();
@@ -409,9 +471,10 @@ namespace AgyPet
                     if (rows[row][col] == '#') Dot(layer, fill, x + col, y + row);
         }
 
-        void Step(bool advanceTick = true)
+        void Step(bool advanceTick = true, bool continuous = false)
         {
             if (advanceTick) tick++;
+            behind.Children.Clear();
             gear.Children.Clear();
             air.Children.Clear();
             var mood = Mood;
@@ -430,10 +493,13 @@ namespace AgyPet
             bool dancing = mood == MascotMood.Idle && danceTicks > 0 && !hurt;
             if (advanceTick && danceTicks > 0) danceTicks--;
 
+            double tSec = continuous ? animTimeSec : tick * 0.080;
             int hopStep = (tick / 3) % 4; // 0: left foot planted, 1: hop peak, 2: right foot planted, 3: hop peak
-            double danceBob = dancing ? ((hopStep == 1 || hopStep == 3) ? -0.48 * px : -0.1 * px) : 0;
-            double doneHop = mood == MascotMood.Done ? -Math.Round(Math.Abs(Math.Sin(tick * 0.45)) * 1.1) * px : 0;
-            double lowDip = mood == MascotMood.LowUsage && (tick % 16 >= 8) ? 0.14 * px : 0;
+            double danceBob = dancing ? (continuous ? -Math.Abs(Math.Sin(tSec * 10.5)) * 0.48 * px : ((hopStep == 1 || hopStep == 3) ? -0.48 * px : -0.1 * px)) : 0;
+            double doneHop = mood == MascotMood.Done
+                ? (continuous ? -Math.Abs(Math.Sin(tSec * 5.6)) * 1.1 * px : -Math.Round(Math.Abs(Math.Sin(tick * 0.45)) * 1.1) * px)
+                : 0;
+            double lowDip = mood == MascotMood.LowUsage ? (continuous ? Math.Max(0.0, Math.Sin(tSec * 4.9)) * 0.16 * px : ((tick % 16 >= 8) ? 0.14 * px : 0)) : 0;
             double baseBob = dancing ? danceBob : (doneHop != 0 ? doneHop : lowDip);
             bool wiggles = mood == MascotMood.Alert || mood == MascotMood.Question || mood == MascotMood.Error;
 
@@ -441,14 +507,14 @@ namespace AgyPet
             SetTop(sprite, y);
 
             bool typing = mood == MascotMood.Working && tick % 90 < 72;
-            double danceShift = dancing ? (hopStep == 0 ? -0.18 * px : hopStep == 2 ? 0.18 * px : 0) : 0;
-            double errorShake = mood == MascotMood.Error && tick % 6 < 2 ? (tick % 2 == 0 ? -0.4 : 0.4) * px : 0;
+            double danceShift = dancing ? (continuous ? -Math.Sin(tSec * 5.25) * 0.22 * px : (hopStep == 0 ? -0.18 * px : hopStep == 2 ? 0.18 * px : 0)) : 0;
+            double errorShake = mood == MascotMood.Error && tick % 6 < 2 ? (continuous ? Math.Sin(tSec * 46.0) * 0.36 * px : (tick % 2 == 0 ? -0.4 : 0.4) * px) : 0;
             double x = hurt && hurtTicks >= 5 ? ((hurtTicks % 2 == 0 ? -0.26 : 0.26) * px)
                 : mood == MascotMood.Error ? errorShake
-                : (wiggles && tick % 12 < 4 ? (tick % 2 == 0 ? -px * 0.4 : px * 0.4) : danceShift);
+                : (wiggles && tick % 12 < 4 ? (continuous ? Math.Sin(tSec * 32.0) * 0.32 * px : (tick % 2 == 0 ? -px * 0.4 : px * 0.4)) : danceShift);
             SetLeft(sprite, x);
 
-            // Smooth multi-frame elastic squish & rebound on tap/poke, calm slump on QuotaExhausted,
+            // Smooth multi-frame elastic squish & rebound on tap/poke, gentle breathing, calm slump on QuotaExhausted,
             // multiplied cleanly by any active placement transition scale (e.g. Hop crouch-charge / land).
             double moodSx = 1.0, moodSy = 1.0;
             if (hurt)
@@ -468,13 +534,21 @@ namespace AgyPet
                 moodSx = 1.04;
                 moodSy = 0.90;
             }
-            double finalSx = moodSx * transitionScaleX;
-            double finalSy = moodSy * transitionScaleY;
-            if (Math.Abs(recoilTransform.ScaleX - finalSx) > 0.0005 || Math.Abs(recoilTransform.ScaleY - finalSy) > 0.0005)
+            else if (continuous && mood == MascotMood.Sleeping)
             {
-                recoilTransform.ScaleX = finalSx;
-                recoilTransform.ScaleY = finalSy;
+                double breath = Math.Sin(tSec * 1.9);
+                moodSx = 1.0 + breath * 0.020;
+                moodSy = 1.0 - breath * 0.018;
             }
+            else if (continuous && dancing)
+            {
+                double groove = Math.Abs(Math.Cos(tSec * 10.5));
+                moodSx = 1.0 + groove * 0.045;
+                moodSy = 1.0 - groove * 0.045;
+            }
+            lastMoodSx = moodSx;
+            lastMoodSy = moodSy;
+            ApplyCombinedScale();
 
             if (advanceTick)
             {
@@ -488,8 +562,9 @@ namespace AgyPet
             bool closed = blinkLeft > 0;
             if (advanceTick && blinkLeft > 0) blinkLeft--;
 
-            lookX += (lookTargetX - lookX) * 0.35;
-            lookY += (lookTargetY - lookY) * 0.35;
+            double gazeLerp = continuous ? 0.16 : 0.35;
+            lookX += (lookTargetX - lookX) * gazeLerp;
+            lookY += (lookTargetY - lookY) * gazeLerp;
 
             bool compact = mood == MascotMood.Sleeping;
             bool leftHop = !compact && dancing && hopStep == 0;
@@ -499,11 +574,14 @@ namespace AgyPet
             archDanceRightLayer.Visibility = rightHop ? Visibility.Visible : Visibility.Collapsed;
             archNormalLayer.Visibility = (!compact && !leftHop && !rightHop) ? Visibility.Visible : Visibility.Collapsed;
 
-            if (mood == MascotMood.Idle || mood == MascotMood.Listening || mood == MascotMood.Speaking ||
-                mood == MascotMood.Searching || mood == MascotMood.Browsing || mood == MascotMood.Background)
+            if (mood == MascotMood.Idle)
             {
                 if (dancing) DrawDanceArms(hopStep);
-                else DrawRestingArms();
+            }
+            else if (mood == MascotMood.Listening || mood == MascotMood.Speaking ||
+                     mood == MascotMood.Searching || mood == MascotMood.Browsing || mood == MascotMood.Background)
+            {
+                DrawRestingArms();
             }
 
             double gx = Math.Max(-1.0, Math.Min(1.0, lookX + glance * 0.22));
@@ -511,84 +589,95 @@ namespace AgyPet
             bool lowUsageFace = !hurt && IsLowUsage && mood != MascotMood.QuotaExhausted && mood != MascotMood.LowUsage;
             bool face = !hurt && !lowUsageFace;
 
+            // Autonomous creative Idle micro-shows after initial warmup (keeps tick < 35 unit tests 100% untouched)
+            bool idleShowActive = mood == MascotMood.Idle && !dancing && !pressed && !hurt && face && tick >= 35;
+            int idlePhase = idleShowActive ? ((tick - 35) / 55) % 4 : 0;
+            int idleLocal = idleShowActive ? (tick - 35) % 55 : 0;
+
             // 1. Always render the active status's props & arms so the current status stays calm and intact
             switch (mood)
             {
                 case MascotMood.Idle:
-                    if (face) DrawEyes(3.9, 3.2, 6.3, 3.2, closed, gx, gy);
-                    if (dancing) DrawDanceNotes();
-                    else DrawIdleSparkle();
+                    if (face)
+                    {
+                        if (idlePhase == 1 && idleLocal >= 10 && idleLocal < 24)
+                            DrawPlayfulWinkEyes(gx, gy);
+                        else
+                            DrawEyes(3.9, 3.2, 6.3, 3.2, closed, gx, gy);
+                    }
+                    if (dancing) DrawDanceNotes(tSec);
+                    else DrawIdleCreativeShow(tSec, idlePhase, idleLocal);
                     break;
                 case MascotMood.Sleeping:
                     if (face) DrawShutEyes(4.0, 4.3, 6.2, 4.3);
-                    DrawZzz();
+                    DrawZzz(tSec);
                     break;
                 case MascotMood.Listening:
                     if (face) DrawEyes(3.9, 3.1, 6.3, 3.1, false, lookX * 0.65, lookY * 0.55);
-                    DrawWaves();
+                    DrawWaves(tSec);
                     break;
                 case MascotMood.Thinking:
-                    if (face) DrawThinkingEyes(Math.Sin(tick * 0.08) * 0.78, -0.72);
+                    if (face) DrawThinkingEyes(Math.Sin(tSec * 1.05) * 0.78, -0.72);
                     DrawThinkingArms();
-                    DrawThoughtCloud();
+                    DrawThoughtCloud(tSec);
                     break;
                 case MascotMood.Speaking:
-                    if (face) { DrawEyes(3.9, 3.1, 6.3, 3.1, closed, Math.Sin(tick * 0.14) * 0.5, -0.18 * Math.Abs(Math.Sin(tick * 0.09))); DrawMouth(); }
-                    else if (lowUsageFace) { DrawMouth(); }
-                    else DrawSpeechDotsOnly();
+                    if (face) { DrawEyes(3.9, 3.1, 6.3, 3.1, closed, Math.Sin(tSec * 1.75) * 0.5, -0.18 * Math.Abs(Math.Sin(tSec * 1.15))); DrawMouth(tSec); }
+                    else if (lowUsageFace) { DrawMouth(tSec); }
+                    else DrawSpeechDotsOnly(tSec);
                     break;
                 case MascotMood.Typing:
-                    if (face) DrawEyes(3.9, 3.3, 6.3, 3.3, closed, Math.Sin(tick * 0.15) * 0.55, 0.35);
-                    DrawTypingScene();
+                    if (face) DrawEyes(3.9, 3.3, 6.3, 3.3, closed, Math.Sin(tSec * 1.9) * 0.55, 0.35);
+                    DrawTypingScene(tSec);
                     break;
                 case MascotMood.Searching:
-                    if (face) DrawEyes(3.9, 3.2, 6.3, 3.2, false, Math.Sin(tick * 0.14) * 0.9, -0.35);
-                    DrawMagnifier();
+                    if (face) DrawEyes(3.9, 3.2, 6.3, 3.2, false, Math.Sin(tSec * 1.75) * 0.9, -0.35);
+                    DrawMagnifier(tSec);
                     break;
                 case MascotMood.Reading:
-                    double readSweep = -0.85 + ((tick % 16) / 15.0) * 1.7;
+                    double readSweep = -0.85 + (0.5 - 0.5 * Math.Cos(tSec * 3.1)) * 1.7;
                     if (face) DrawEyes(3.9, 3.1, 6.3, 3.1, false, readSweep, 0.65, shortEyes: true);
-                    DrawBook();
+                    DrawBook(tSec);
                     break;
                 case MascotMood.Working:
-                    if (face) DrawWorkingFace(-0.72 + Math.Sin(tick * 0.22) * 0.28, Math.Sin(tick * 0.11) * 0.45);
-                    DrawLaptop(typing);
+                    if (face) DrawWorkingFace(-0.72 + Math.Sin(tSec * 2.8) * 0.28, Math.Sin(tSec * 1.4) * 0.45);
+                    DrawLaptop(typing, tSec);
                     break;
                 case MascotMood.Terminal:
-                    if (face) DrawWorkingFace(-0.72 + Math.Sin(tick * 0.22) * 0.28, Math.Sin(tick * 0.11) * 0.45);
-                    DrawTerminal();
+                    if (face) DrawWorkingFace(-0.72 + Math.Sin(tSec * 2.8) * 0.28, Math.Sin(tSec * 1.4) * 0.45);
+                    DrawTerminal(tSec);
                     break;
                 case MascotMood.Browsing:
-                    if (face) DrawEyes(3.9, 3.1, 6.3, 3.1, false, 0.25 + Math.Sin(tick * 0.16) * 0.65, -0.3 + Math.Cos(tick * 0.22) * 0.3);
-                    DrawBrowserGlobe();
+                    if (face) DrawEyes(3.9, 3.1, 6.3, 3.1, false, 0.25 + Math.Sin(tSec * 2.0) * 0.65, -0.3 + Math.Cos(tSec * 2.8) * 0.3);
+                    DrawBrowserGlobe(tSec);
                     break;
                 case MascotMood.Delegating:
-                    if (face) DrawEyes(3.9, 3.1, 6.3, 3.1, false, 0.75 + Math.Sin(tick * 0.2) * 0.25, Math.Sin(tick * 0.15) * 0.25);
-                    DrawDelegatingDispatch();
+                    if (face) DrawEyes(3.9, 3.1, 6.3, 3.1, false, 0.75 + Math.Sin(tSec * 2.5) * 0.25, Math.Sin(tSec * 1.9) * 0.25);
+                    DrawDelegatingDispatch(tSec);
                     break;
                 case MascotMood.Multitasking:
-                    if (face) DrawEyes(3.9, 3.1, 6.3, 3.1, false, Math.Sin(tick * 0.32), -0.75 + Math.Cos(tick * 0.32) * 0.25);
-                    DrawMultitaskingJuggle();
+                    if (face) DrawEyes(3.9, 3.1, 6.3, 3.1, false, Math.Sin(tSec * 4.0), -0.75 + Math.Cos(tSec * 4.0) * 0.25);
+                    DrawMultitaskingJuggle(tSec);
                     break;
                 case MascotMood.Background:
                     if (face) DrawHappyEyes();
-                    DrawBackgroundServer();
+                    DrawBackgroundServer(tSec);
                     break;
                 case MascotMood.Alert:
-                    if (face) DrawStartledEyes(Math.Sin(tick * 0.65), Math.Cos(tick * 0.45) * 0.65);
+                    if (face) DrawStartledEyes(Math.Sin(tSec * 8.1), Math.Cos(tSec * 5.6) * 0.65);
                     DrawArmsUp();
-                    DrawBang();
+                    DrawBang(tSec);
                     break;
                 case MascotMood.Question:
-                    if (face) DrawConfusedEyes(Math.Sin(tick * 0.12) * 0.7, -0.45 + Math.Cos(tick * 0.12) * 0.35);
+                    if (face) DrawConfusedEyes(Math.Sin(tSec * 1.5) * 0.7, -0.45 + Math.Cos(tSec * 1.5) * 0.35);
                     DrawConfusedArms();
-                    DrawQuestion();
+                    DrawQuestion(tSec);
                     break;
                 case MascotMood.Done:
                     if (face) DrawHappyEyes();
                     DrawArmsUp();
                     Dot(air, IsLight ? LightShadowBrush : AgyShadowBrush, 2.5, 8.7, 6.0, 0.4);
-                    DrawCelebrationConfetti();
+                    DrawCelebrationConfetti(tSec);
                     break;
                 case MascotMood.LowUsage:
                     DrawLowUsageScene(!hurt, gx, gy, closed);
@@ -599,7 +688,7 @@ namespace AgyPet
                 case MascotMood.Error:
                     if (face) DrawErrorGlitchFace();
                     DrawArmsUp();
-                    DrawErrorLightning();
+                    DrawErrorLightning(tSec);
                     break;
             }
 
@@ -611,16 +700,16 @@ namespace AgyPet
                 {
                     case MascotMood.Idle: luClosed = closed; break;
                     case MascotMood.Listening: luGx = lookX * 0.65; luGy = lookY * 0.55; break;
-                    case MascotMood.Thinking: luGx = Math.Sin(tick * 0.08) * 0.78; luGy = -0.72; break;
-                    case MascotMood.Speaking: luGx = Math.Sin(tick * 0.14) * 0.5; luGy = -0.18 * Math.Abs(Math.Sin(tick * 0.09)); luClosed = closed; break;
-                    case MascotMood.Typing: luGx = Math.Sin(tick * 0.15) * 0.55; luGy = 0.35; luClosed = closed; break;
-                    case MascotMood.Searching: luGx = Math.Sin(tick * 0.14) * 0.9; luGy = -0.35; break;
-                    case MascotMood.Reading: luGx = -0.85 + ((tick % 16) / 15.0) * 1.7; luGy = 0.65; break;
+                    case MascotMood.Thinking: luGx = Math.Sin(tSec * 1.05) * 0.78; luGy = -0.72; break;
+                    case MascotMood.Speaking: luGx = Math.Sin(tSec * 1.75) * 0.5; luGy = -0.18 * Math.Abs(Math.Sin(tSec * 1.15)); luClosed = closed; break;
+                    case MascotMood.Typing: luGx = Math.Sin(tSec * 1.9) * 0.55; luGy = 0.35; luClosed = closed; break;
+                    case MascotMood.Searching: luGx = Math.Sin(tSec * 1.75) * 0.9; luGy = -0.35; break;
+                    case MascotMood.Reading: luGx = -0.85 + (0.5 - 0.5 * Math.Cos(tSec * 3.1)) * 1.7; luGy = 0.65; break;
                     case MascotMood.Working:
-                    case MascotMood.Terminal: luGx = -0.72 + Math.Sin(tick * 0.22) * 0.28; luGy = Math.Sin(tick * 0.11) * 0.45; break;
-                    case MascotMood.Browsing: luGx = 0.25 + Math.Sin(tick * 0.16) * 0.65; luGy = -0.3 + Math.Cos(tick * 0.22) * 0.3; break;
-                    case MascotMood.Delegating: luGx = 0.75 + Math.Sin(tick * 0.2) * 0.25; luGy = Math.Sin(tick * 0.15) * 0.25; break;
-                    case MascotMood.Multitasking: luGx = Math.Sin(tick * 0.32); luGy = -0.75 + Math.Cos(tick * 0.32) * 0.25; break;
+                    case MascotMood.Terminal: luGx = -0.72 + Math.Sin(tSec * 2.8) * 0.28; luGy = Math.Sin(tSec * 1.4) * 0.45; break;
+                    case MascotMood.Browsing: luGx = 0.25 + Math.Sin(tSec * 2.0) * 0.65; luGy = -0.3 + Math.Cos(tSec * 2.8) * 0.3; break;
+                    case MascotMood.Delegating: luGx = 0.75 + Math.Sin(tSec * 2.5) * 0.25; luGy = Math.Sin(tSec * 1.9) * 0.25; break;
+                    case MascotMood.Multitasking: luGx = Math.Sin(tSec * 4.0); luGy = -0.75 + Math.Cos(tSec * 4.0) * 0.25; break;
                     case MascotMood.Sleeping: luClosed = true; break;
                 }
                 DrawLowUsageFaceAndSweat(compact, mood == MascotMood.Working || mood == MascotMood.Terminal, mood != MascotMood.Speaking, luGx, luGy, luClosed);
@@ -631,10 +720,10 @@ namespace AgyPet
             {
                 DrawHeadphones(compact);
                 if (MascotCore.ShouldShowMusicNotes(mood, dancing))
-                    DrawMusicNotes(compact);
+                    DrawMusicNotes(compact, tSec);
             }
 
-            // Subtle "> <" wince eyes on rapid clicks; joyful mini heart & sparkle when gently petted
+            // Subtle "> <" wince eyes on rapid clicks; joyful mini sparkle burst when gently petted
             if (hurt)
                 DrawHurtOverlay(compact);
             else if (pressed)
@@ -779,7 +868,81 @@ namespace AgyPet
             Dot(gear, BodyBrushAt(9.0, 3.3), 8.8, 3.3, 0.7, 0.5);
         }
 
+        void DrawPlayfulWinkEyes(double gx, double gy)
+        {
+            double dy = GeminiEyeShiftY;
+            const double ew = 0.80;
+            const double eh = 0.82;
+            // Right eye remains open tracking cursor; left eye winks playfully "^"
+            Dot(gear, EyePrimary, 3.9, 3.45 + dy, ew, 0.28);
+            Dot(gear, EyePrimary, 6.3, 3.2 + dy, ew, eh);
+            DrawPupilDot(6.3, 3.2 + dy, ew, eh, gx, gy, 0.32, 0.05, 0.05, EyePupil);
+        }
+
         // ---- Scenes & Props ------------------------------------------------
+
+        void DrawIdleCreativeShow(double tSec, int idlePhase, int idleLocal)
+        {
+            if (tick < 35)
+            {
+                DrawIdleSparkle();
+                return;
+            }
+            if (idlePhase == 1)
+            {
+                // Playful sparkle spinner on shoulder during wink
+                double lift = Math.Sin(tSec * 4.5) * 0.22;
+                double sx = 9.0, sy = 1.15 + lift;
+                Brush starCore = IsMono ? InkBright : SparkHot;
+                Brush starRay = IsMono ? InkMid : AgyGoldBrush;
+                Dot(air, starCore, sx, sy, 0.5, 0.5);
+                if (idleLocal % 8 < 4)
+                {
+                    Dot(air, starRay, sx - 0.5, sy, 0.5, 0.5);
+                    Dot(air, starRay, sx + 0.5, sy, 0.5, 0.5);
+                    Dot(air, starRay, sx, sy - 0.5, 0.5, 0.5);
+                    Dot(air, starRay, sx, sy + 0.5, 0.5, 0.5);
+                }
+                else
+                {
+                    Dot(air, starRay, sx - 0.42, sy - 0.42, 0.42, 0.42);
+                    Dot(air, starRay, sx + 0.50, sy - 0.42, 0.42, 0.42);
+                    Dot(air, starRay, sx - 0.42, sy + 0.50, 0.42, 0.42);
+                    Dot(air, starRay, sx + 0.50, sy + 0.50, 0.42, 0.42);
+                }
+                return;
+            }
+            if (idlePhase == 2)
+            {
+                // Little rising pixel epiphany spark drifting smoothly overhead
+                double p = (idleLocal % 28) / 27.0;
+                if (p < 0.85)
+                {
+                    double fx = 8.4 + Math.Sin(tSec * 3.8) * 0.65;
+                    double fy = 0.6 - p * 2.1;
+                    Dot(air, IsMono ? InkBright : AgyGoldBrush, fx, fy, 0.55, 0.55);
+                    Dot(air, IsMono ? InkMid : GlassLit, fx + 0.55, fy - 0.45, 0.36, 0.36);
+                }
+                return;
+            }
+            if (idlePhase == 3 && idleLocal >= 12 && idleLocal < 38)
+            {
+                // Cozy tiny yawn circle + relaxed breath bubble
+                Dot(gear, EyePrimary, 5.18, 4.30 + GeminiEyeShiftY, 0.68, 0.52);
+                double by = 0.8 - ((idleLocal - 12) / 26.0) * 1.4;
+                Dot(air, IsMono ? InkMid : CloudDim, 8.9, by, 0.48, 0.48);
+                return;
+            }
+            DrawIdleSparkle();
+            if (idlePhase == 0 && idleLocal >= 36 && idleLocal < 55)
+            {
+                double frac = (idleLocal - 36) / 18.0;
+                double cx = 0.5 + frac * 8.4;
+                double cy = -1.2 + frac * 2.5 - Math.Sin(frac * Math.PI) * 1.5;
+                Dot(air, IsMono ? InkBright : AgyGoldBrush, cx, cy, 0.52, 0.52);
+                Dot(air, IsMono ? InkMid : GlassLit, cx - 0.55, cy + 0.14, 0.36, 0.36);
+            }
+        }
 
         void DrawIdleSparkle()
         {
@@ -798,31 +961,33 @@ namespace AgyPet
             }
         }
 
-        // Thinking: trailing neural bubbles + glowing Antigravity thought cloud (zero orbital rings)
-        void DrawThoughtCloud()
+        // Thinking: clean trailing thought bubbles + drifting cloud with soft pulsing thoughts
+        void DrawThoughtCloud(double tSec)
         {
-            int pulse = tick / 3 % 3;
+            int pulse = (int)(tSec * 4.2) % 3;
+            double drift = Math.Sin(tSec * 2.8) * 0.14;
             Brush cloudBg = IsMono ? MonoCaseBrush : Paper;
             Brush cloudRim = IsMono ? InkMid : AgyBlueBrush;
-            Dot(air, cloudRim, 8.4, 0.6, 0.5, 0.5);
-            Dot(air, cloudRim, 9.1, -0.2, 0.75, 0.75);
-            Dot(air, cloudRim, 8.7, -2.6, 4.8, 2.2);
-            Dot(air, cloudBg, 9.1, -2.25, 4.0, 1.5);
+            Dot(air, cloudRim, 8.4, 0.6 + drift * 0.4, 0.5, 0.5);
+            Dot(air, cloudRim, 9.1, -0.2 + drift * 0.7, 0.75, 0.75);
+            Dot(air, cloudRim, 8.7, -2.6 + drift, 4.8, 2.2);
+            Dot(air, cloudBg, 9.1, -2.25 + drift, 4.0, 1.5);
 
             Brush[] sparks = IsMono
                 ? new[] { InkBright, InkMid, InkBright }
                 : new[] { AgyGoldBrush, AgyEmeraldBrush, GlassLit };
             for (int d = 0; d < 3; d++)
             {
+                double wave = Math.Max(0.0, Math.Sin(tSec * 4.5 - d * 0.9)) * 0.24;
                 bool lit = d == pulse;
-                Dot(air, lit ? sparks[d] : (IsMono ? InkDim : CloudDim), 9.6 + d * 1.15, lit ? -1.85 : -1.65, 0.7, 0.7);
+                Dot(air, lit ? sparks[d] : (IsMono ? InkDim : CloudDim), 9.6 + d * 1.15, -1.65 + drift - wave, 0.7, 0.7);
             }
         }
 
-        void DrawCelebrationConfetti()
+        void DrawCelebrationConfetti(double tSec)
         {
-            double liftA = tick % 8 < 4 ? -0.25 : 0.15;
-            double liftB = tick % 8 < 4 ? 0.15 : -0.25;
+            double liftA = Math.Sin(tSec * 5.2) * 0.25;
+            double liftB = -liftA;
             Brush c1 = IsMono ? InkBright : AgyCoralBrush;
             Brush c2 = IsMono ? InkMid : AgyEmeraldBrush;
             Brush c3 = IsMono ? InkBright : AgyGoldBrush;
@@ -844,7 +1009,7 @@ namespace AgyPet
             Dot(air, c1, 10.3, 1.2 + liftB, 0.45, 0.45);
         }
 
-        void DrawLaptop(bool typing)
+        void DrawLaptop(bool typing, double tSec)
         {
             double ox = -4.2;
             Dot(air, IsMono ? InkMid : Steel, ox, 1.8, 5.2, 6.2);
@@ -862,76 +1027,125 @@ namespace AgyPet
                 int seed = line * 7 + 3;
                 int indent = seed % 3 == 0 ? 1 : 0;
                 double width = Math.Min(1 + seed % 3.5, 3.5 - indent);
-                if (row == 3 && typing) width = Math.Min(width, 1 + tick % 4 % Math.Max(1, (int)width));
+                if (row == 3 && typing) width = Math.Min(width, 1 + (tSec * 8.0) % Math.Max(1.0, width));
                 Dot(air, colors[seed % colors.Length], ox + 1.0 + indent * 0.8, 2.8 + row * 0.95, width, 0.45);
             }
-            if (typing && tick % 8 < 4) Dot(air, IsMono ? InkBright : GlassLit, ox + 1.2, 6.3, 0.45, 0.45);
+            if (typing && Math.Sin(tSec * 9.5) >= 0) Dot(air, IsMono ? InkBright : GlassLit, ox + 1.2, 6.3, 0.45, 0.45);
+            if (typing)
+            {
+                double spark = (tSec * 1.8) % 1.0;
+                Dot(air, IsMono ? InkBright : AgyEmeraldBrush, ox + 2.2 + Math.Sin(tSec * 5.0) * 0.35, 1.4 - spark * 1.4, 0.38, 0.38);
+            }
 
-            int tap = tick / 2 % 2;
+            bool tapL = Math.Sin(tSec * 18.0) >= 0;
             Dot(air, ArmLeftUpper, 0.4, 5.0, 2.0, 0.9);
-            Dot(air, ArmLeftLower, 0.4, 5.9, 0.9, typing && tap == 0 ? 1.8 : 0.9);
-            Dot(air, ArmLeftLower, 1.4, 5.9, 0.9, typing && tap == 1 ? 1.8 : 0.9);
+            Dot(air, ArmLeftLower, 0.4, 5.9, 0.9, typing && tapL ? 1.8 : 0.9);
+            Dot(air, ArmLeftLower, 1.4, 5.9, 0.9, typing && !tapL ? 1.8 : 0.9);
         }
 
-        void DrawMagnifier()
+        void DrawMagnifier(double tSec)
         {
-            double gx = 3.5 + Math.Round(Math.Sin(tick * 0.14) * 2.8);
+            double gx = 3.5 + Math.Sin(tSec * 1.75) * 2.8;
+            double gy = -2.4 + Math.Sin(tSec * 3.5) * 0.22;
             Brush rim = IsMono ? InkBright : GlassLit;
             Brush handle = IsMono ? InkMid : AgyBlueBrush;
             Brush glint = IsMono ? InkMid : EyeWhite;
-            Shape(air, rim, gx, -2.4,
+            Shape(air, rim, gx, gy,
                 ".###.",
                 "#...#",
                 "#...#",
                 ".###.");
-            Dot(air, handle, gx + 4, 1.4);
-            Dot(air, handle, gx + 5, 2.3);
-            if (tick % 8 < 4) Dot(air, glint, gx + 2, -0.9, 1, 1);
+            Dot(air, handle, gx + 4, gy + 3.8);
+            Dot(air, handle, gx + 5, gy + 4.7);
+            if (Math.Sin(tSec * 7.5) >= 0) Dot(air, glint, gx + 2, gy + 1.5, 1, 1);
         }
 
-        void DrawBook()
+        // Reading: unmistakable open hardcover book with angled cream pages, dark center spine, bookmark ribbon,
+        // dark printed ink lines, gripping paws on outer covers, and smooth flipping page corner
+        void DrawBook(double tSec)
         {
-            double bx = 0.5;
-            Dot(gear, IsMono ? MonoScreenBrush : Paper, bx, 4.3, 5, 3);
-            Dot(gear, IsMono ? MonoScreenBrush : Paper, bx + 5, 4.3, 5, 3);
-            Dot(gear, IsMono ? InkMid : AgyBlueBrush, bx + 4.75, 4.3, 0.5, 3);
-            Brush line1 = IsMono ? InkBright : AgyGoldBrush;
-            Brush line2 = IsMono ? InkMid : AgyEmeraldBrush;
-            for (int line = 0; line < 2; line++)
+            double bx = 0.25, by = 4.25;
+            Brush cover = IsMono ? InkDim : SteelDark;
+            Brush page = IsMono ? MonoScreenBrush : Paper;
+            Brush pageShade = IsMono ? MonoCaseBrush : Cloud;
+            Brush spine = IsMono ? InkBright : AgyBlueBrush;
+            Brush ink = IsMono ? InkMid : Steel;
+            Brush activeInk = IsMono ? InkBright : AgyBlueBrush;
+            Brush ribbon = IsMono ? InkBright : AgyCoralBrush;
+
+            // Open hardcover binding (angled stepped silhouette wider at covers, notched center spine)
+            Dot(gear, cover, bx, by + 0.15, 5.15, 3.35);
+            Dot(gear, cover, bx + 5.35, by + 0.15, 5.15, 3.35);
+            Dot(gear, cover, bx + 4.75, by + 0.35, 1.0, 3.25);
+
+            // Crisp cream left & right open pages with slight inner gutter shadow + top page lift
+            Dot(gear, pageShade, bx + 0.45, by + 0.05, 4.45, 0.28);
+            Dot(gear, pageShade, bx + 5.60, by + 0.05, 4.45, 0.28);
+            Dot(gear, page, bx + 0.45, by + 0.25, 4.35, 2.95);
+            Dot(gear, page, bx + 5.70, by + 0.25, 4.35, 2.95);
+
+            // Deep central spine crease & dangling bookmark ribbon at bottom center
+            Dot(gear, spine, bx + 4.95, by + 0.20, 0.60, 3.10);
+            Dot(gear, ribbon, bx + 5.05, by + 3.30, 0.42, 0.78 + Math.Sin(tSec * 2.4) * 0.08);
+
+            // Readable horizontal ink lines on both pages (highlights active row smoothly)
+            int activeLine = (int)(tSec * 2.2) % 6;
+            for (int r = 0; r < 3; r++)
             {
-                Dot(gear, line1, bx + 1, 5.0 + line, 3, 0.4);
-                Dot(gear, line2, bx + 6, 5.0 + line, 3, 0.4);
+                double ly = by + 0.75 + r * 0.75;
+                Dot(gear, activeLine == r ? activeInk : ink, bx + 0.95, ly, r == 2 ? 2.4 : 3.2, 0.30);
+                Dot(gear, activeLine == r + 3 ? activeInk : ink, bx + 6.20, ly, r == 2 ? 2.5 : 3.2, 0.30);
             }
-            if (tick % 50 < 5) Dot(gear, InkBright, bx + 2 + tick % 50, 3.9, 1, 3.4);
+
+            // Gripping little paws holding the outer left & right covers
+            double holdBob = Math.Sin(tSec * 3.0) * 0.08;
+            Dot(gear, ArmLeftUpper, bx - 0.15, by + 1.05 + holdBob, 0.68, 1.25);
+            Dot(gear, ArmRightUpper, bx + 9.97, by + 1.05 + holdBob, 0.68, 1.25);
+
+            // Smooth flipping page leaf arcing right -> left across center spine
+            double flipCycle = (tSec * 0.45) % 1.0;
+            if (flipCycle < 0.38)
+            {
+                double p = flipCycle / 0.38;
+                double leafX = bx + 8.3 - p * 6.2;
+                double leafLift = Math.Sin(p * Math.PI) * 1.05;
+                Dot(gear, IsMono ? InkBright : EyeWhite, leafX, by + 0.15 - leafLift, 0.85, 2.85);
+                Dot(gear, ink, leafX + 0.2, by + 0.95 - leafLift, 0.45, 0.28);
+            }
         }
 
-        void DrawWaves()
+        void DrawWaves(double tSec)
         {
-            int t = tick / 3 % 3;
+            double beat = (tSec * 4.0) % 3.0;
+            int active = (int)beat;
             Brush hot = IsMono ? InkBright : GlassLit;
             Brush cool = IsMono ? InkMid : AgyBlueBrush;
-            for (int i = 0; i <= t; i++)
+            for (int i = 0; i <= active; i++)
             {
-                double h = 3.6 - i * 0.85;
+                double sway = Math.Sin(tSec * 6.0 - i * 0.9) * 0.25;
+                double h = 3.6 - i * 0.85 + sway;
                 double top = 4.5 - h / 2;
-                Dot(air, i == t ? hot : cool, -0.4 - i * 0.95, top, 0.75, h);
-                Dot(air, i == t ? hot : cool, 10.6 + i * 0.95, top, 0.75, h);
+                Dot(air, i == active ? hot : cool, -0.4 - i * 0.95, top, 0.75, h);
+                Dot(air, i == active ? hot : cool, 10.6 + i * 0.95, top, 0.75, h);
             }
         }
 
-        void DrawMouth()
+        void DrawMouth(double tSec)
         {
-            bool wide = tick % 4 < 2;
+            bool wide = Math.Sin(tSec * 16.0) >= 0;
             Dot(gear, EyePrimary, wide ? 5.12 : 5.19, wide ? 4.24 : 4.34, wide ? 0.86 : 0.72, wide ? 0.42 : 0.24);
-            DrawSpeechDotsOnly();
+            DrawSpeechDotsOnly(tSec);
         }
 
-        void DrawSpeechDotsOnly()
+        void DrawSpeechDotsOnly(double tSec)
         {
             int t = tick / 3 % 4;
-            if (t >= 1) Dot(air, IsMono ? InkBright : EyeWhite, 10.3, 3.8);
-            if (t >= 2) Dot(air, IsMono ? InkMid : GlassLit, 11.4, 2.9);
-            if (t >= 3) Dot(air, IsMono ? InkDim : Blue, 12.5, 2.0);
+            double b0 = Math.Sin(tSec * 6.0) * 0.16;
+            double b1 = Math.Sin(tSec * 6.0 - 1.0) * 0.16;
+            double b2 = Math.Sin(tSec * 6.0 - 2.0) * 0.16;
+            if (t >= 1) Dot(air, IsMono ? InkBright : EyeWhite, 10.3, 3.8 + b0);
+            if (t >= 2) Dot(air, IsMono ? InkMid : GlassLit, 11.4, 2.9 + b1);
+            if (t >= 3) Dot(air, IsMono ? InkDim : Blue, 12.5, 2.0 + b2);
         }
 
         void DrawHurtOverlay(bool compact)
@@ -950,65 +1164,86 @@ namespace AgyPet
         // ---- 5 New Antigravity-Native Reaction Scenes ----
 
         // Typing: animated mini keyboard under paws + bouncing "..." speech bubble
-        void DrawTypingScene()
+        void DrawTypingScene(double tSec)
         {
             Brush board = IsMono ? MonoCaseBrush : SteelDark;
             Brush key = IsMono ? InkMid : Cloud;
             Brush activeKey = IsMono ? InkBright : GlassLit;
             Dot(gear, board, 1.4, 6.2, 8.2, 1.4);
-            int tap = tick / 2 % 4;
+            int tap = (int)(tSec * 6.0) % 4;
             for (int i = 0; i < 4; i++)
             {
                 bool down = i == tap;
                 Dot(gear, down ? activeKey : key, 2.1 + i * 1.8, down ? 6.65 : 6.45, 1.1, 0.55);
             }
-            // Little paws tapping alternately
-            bool leftDown = tick % 4 < 2;
-            Dot(gear, ArmLeftUpper, 1.6, leftDown ? 5.3 : 4.8, 0.65, 0.9);
-            Dot(gear, ArmRightUpper, 8.7, leftDown ? 4.8 : 5.3, 0.65, 0.9);
+            // Little paws tapping smoothly alternately
+            double pawSwing = Math.Sin(tSec * 19.0) * 0.26;
+            Dot(gear, ArmLeftUpper, 1.6, 5.05 + pawSwing, 0.65, 0.9);
+            Dot(gear, ArmRightUpper, 8.7, 5.05 - pawSwing, 0.65, 0.9);
 
-            // Bouncing typing dots bubble snug on top-right
+            // Smooth bouncing typing dots bubble snug on top-right
             double bx = 8.7, by = -0.9;
             Dot(air, IsMono ? MonoCaseBrush : Paper, bx, by, 4.2, 2.0);
             for (int d = 0; d < 3; d++)
             {
-                double lift = ((tick / 3 + d) % 3 == 0) ? -0.3 : 0;
+                double lift = Math.Max(0.0, Math.Sin(tSec * 5.2 - d * 0.95)) * 0.34;
                 Brush dotCol = d == 0 ? (IsMono ? InkBright : AgyGoldBrush)
                     : d == 1 ? (IsMono ? InkMid : AgyEmeraldBrush)
                     : (IsMono ? InkBright : GlassLit);
-                Dot(air, dotCol, bx + 0.65 + d * 1.15, by + 0.72 + lift, 0.62, 0.62);
+                Dot(air, dotCol, bx + 0.65 + d * 1.15, by + 0.72 - lift, 0.62, 0.62);
             }
         }
 
-        // Terminal: dark shell window with ">_" prompt and streaming log lines
-        void DrawTerminal()
+        // Terminal: dark shell window with ">_" prompt, scrolling streaming output lines (like Working), cursor, and rising spark
+        void DrawTerminal(double tSec)
         {
             double tx = -4.3;
             Dot(air, IsMono ? InkMid : SteelDark, tx, 1.7, 5.4, 6.4);
             Dot(air, IsMono ? MonoScreenBrush : DarkScreen, tx + 0.45, 2.2, 4.5, 5.4);
-            // Tiny green/amber header dots
+            // Tiny coral / gold / emerald window header dots
             Dot(air, IsMono ? InkBright : AgyCoralBrush, tx + 0.75, 2.45, 0.45, 0.45);
             Dot(air, IsMono ? InkMid : AgyGoldBrush, tx + 1.4, 2.45, 0.45, 0.45);
             Dot(air, IsMono ? InkDim : AgyEmeraldBrush, tx + 2.05, 2.45, 0.45, 0.45);
-            // Prompt chevron ">"
-            Brush prompt = IsMono ? InkBright : AgyEmeraldBrush;
-            Dot(air, prompt, tx + 0.85, 3.5, 0.4, 0.4);
-            Dot(air, prompt, tx + 1.25, 3.85, 0.4, 0.4);
-            Dot(air, prompt, tx + 0.85, 4.2, 0.4, 0.4);
-            // Scrolling output lines + blinking cursor
-            int step = tick / 4;
-            Dot(air, IsMono ? InkMid : Cloud, tx + 1.9, 3.7, 1.2 + (step % 3) * 0.55, 0.45);
-            Dot(air, IsMono ? InkDim : AgySkyBrush, tx + 0.9, 5.1, 2.6, 0.42);
-            Dot(air, IsMono ? InkMid : AgyGoldBrush, tx + 0.9, 6.0, 1.5 + ((step + 1) % 2) * 1.0, 0.42);
-            if (tick % 6 < 3) Dot(air, prompt, tx + 3.6, 6.0, 0.6, 0.6);
 
-            Dot(air, ArmLeftUpper, 0.6, 5.0, 1.6, 0.85);
+            // Scrolling shell command & log rows matching DrawLaptop's streaming code feel
+            int written = (int)(tSec * 2.5);
+            Brush prompt = IsMono ? InkBright : AgyEmeraldBrush;
+            Brush[] colors = IsMono
+                ? new[] { InkBright, InkMid, InkDim, InkBright }
+                : new[] { AgyEmeraldBrush, Cloud, AgySkyBrush, AgyGoldBrush };
+            for (int row = 0; row < 4; row++)
+            {
+                int line = written - 3 + row;
+                if (line < 0) continue;
+                int seed = line * 5 + 7;
+                bool isCmd = seed % 3 == 0;
+                double ry = 3.25 + row * 0.95;
+                if (isCmd) Dot(air, prompt, tx + 0.75, ry + 0.05, 0.36, 0.36);
+                double startX = isCmd ? (tx + 1.35) : (tx + 0.85);
+                double maxW = isCmd ? 2.9 : 3.4;
+                double width = Math.Min(1.0 + (seed % 4) * 0.65, maxW);
+                if (row == 3)
+                {
+                    double frac = (tSec * 2.5) % 1.0;
+                    width = Math.Max(0.45, width * Math.Min(1.0, frac * 1.4));
+                }
+                Dot(air, colors[seed % colors.Length], startX, ry, width, 0.42);
+            }
+            if (Math.Sin(tSec * 10.5) >= 0) Dot(air, prompt, tx + 3.9, 6.25, 0.52, 0.52);
+
+            double spark = (tSec * 1.8) % 1.0;
+            Dot(air, IsMono ? InkBright : AgyEmeraldBrush, tx + 2.3 + Math.Sin(tSec * 5.0) * 0.35, 1.3 - spark * 1.3, 0.38, 0.38);
+
+            bool tapL = Math.Sin(tSec * 18.0) >= 0;
+            Dot(air, ArmLeftUpper, 0.5, 5.0, 1.8, 0.85);
+            Dot(air, ArmLeftLower, 0.5, 5.85, 0.8, tapL ? 1.55 : 0.85);
+            Dot(air, ArmLeftLower, 1.45, 5.85, 0.8, !tapL ? 1.55 : 0.85);
         }
 
-        // Browsing: floating pixel globe / viewport with scanning sweep
-        void DrawBrowserGlobe()
+        // Browsing: floating pixel globe with smooth sweep + orbiting satellite beacon
+        void DrawBrowserGlobe(double tSec)
         {
-            double gx = 8.6, gy = -1.0;
+            double gx = 8.6, gy = -1.0 + Math.Sin(tSec * 2.2) * 0.12;
             Brush ring = IsMono ? InkBright : GlassLit;
             Brush lat = IsMono ? InkMid : AgyBlueBrush;
             Shape(air, ring, gx, gy,
@@ -1017,8 +1252,10 @@ namespace AgyPet
                 "#...#",
                 ".###.");
             Dot(air, lat, gx + 1, gy + 1.5, 3, 0.45);
-            double sweep = 1.2 + Math.Round(Math.Sin(tick * 0.25) * 0.9);
+            double sweep = 1.6 + Math.Sin(tSec * 3.0) * 0.95;
             Dot(air, IsMono ? InkBright : AgyGoldBrush, gx + sweep, gy + 0.5, 0.65, 3.0);
+            double satA = tSec * 2.5;
+            Dot(air, IsMono ? InkBright : AgyEmeraldBrush, gx + 2.2 + Math.Cos(satA) * 2.6, gy + 1.8 + Math.Sin(satA) * 1.4, 0.44, 0.44);
         }
 
         public static int ResolveOrbCount(int activeSessions)
@@ -1027,14 +1264,13 @@ namespace AgyPet
             return Math.Min(8, activeSessions);
         }
 
-        // Multitasking: juggling one glowing task orb per active session (2..8) tightly overhead
-        void DrawMultitaskingJuggle()
+        // Multitasking: 3D depth-sorted task orbs orbiting smoothly behind and in front of Agy
+        void DrawMultitaskingJuggle(double tSec)
         {
-            // Raised juggling arms alternating
-            bool phase = tick % 6 < 3;
-            Dot(gear, ArmLeftUpper, 1.0, phase ? 3.5 : 4.2, 0.55, 1.0);
+            double sway = Math.Sin(tSec * 12.0) * 0.35;
+            Dot(gear, ArmLeftUpper, 1.0, 3.85 - sway, 0.55, 1.0);
             Dot(gear, ArmLeftLower, 1.5, 4.4, 0.5, 0.6);
-            Dot(gear, ArmRightLower, 9.45, phase ? 4.2 : 3.5, 0.55, 1.0);
+            Dot(gear, ArmRightLower, 9.45, 3.85 + sway, 0.55, 1.0);
             Dot(gear, ArmRightUpper, 8.95, 4.4, 0.5, 0.6);
 
             int count = Math.Max(2, ResolveOrbCount(activeSessionCount));
@@ -1045,37 +1281,47 @@ namespace AgyPet
 
             for (int i = 0; i < count; i++)
             {
-                double a = tick * 0.24 + i * (Math.PI * 2.0 / count);
-                double ox = 5.1 + Math.Cos(a) * 3.9;
-                double oy = -0.4 + Math.Sin(a) * 1.55;
-                Dot(air, orbColors[i % orbColors.Length], ox, oy, orbSize, orbSize);
-                // Trailing motion pixel
-                double pa = a - 0.36;
-                Dot(air, IsMono ? InkDim : AgyOrbitDim, 5.2 + Math.Cos(pa) * 3.9, -0.32 + Math.Sin(pa) * 1.55, 0.45, 0.45);
+                double a = tSec * 2.9 + i * (Math.PI * 2.0 / count);
+                double depth = Math.Sin(a);
+                Canvas layer = depth >= 0 ? air : behind;
+                double scale = depth >= 0 ? 1.06 : 0.78;
+                double sz = orbSize * scale;
+                double ox = 5.1 + Math.Cos(a) * 4.05;
+                double oy = -0.35 + depth * 1.55;
+                Dot(layer, orbColors[i % orbColors.Length], ox, oy, sz, sz);
+                double pa = a - 0.32;
+                double pDepth = Math.Sin(pa);
+                Dot(pDepth >= 0 ? air : behind, IsMono ? InkDim : AgyOrbitDim, 5.2 + Math.Cos(pa) * 4.05, -0.28 + pDepth * 1.55, 0.42 * scale, 0.42 * scale);
             }
         }
 
         // Background: chat finished, live server / daemon still humming calmly beside mascot
-        void DrawBackgroundServer()
+        void DrawBackgroundServer(double tSec)
         {
             double sx = 9.0, sy = 0.6;
             Dot(air, IsMono ? MonoCaseBrush : Paper, sx, sy, 3.8, 4.6);
             Dot(air, IsMono ? InkMid : SteelDark, sx + 0.35, sy + 0.4, 3.1, 1.5);
             Dot(air, IsMono ? InkMid : SteelDark, sx + 0.35, sy + 2.5, 3.1, 1.5);
-            // Pulsing live-server LEDs
-            bool beat = tick % 10 < 5;
+            bool beat = Math.Sin(tSec * 4.0) >= 0;
             Dot(air, beat ? (IsMono ? InkBright : AgyEmeraldBrush) : (IsMono ? InkDim : AgyTealBrush), sx + 0.8, sy + 0.85, 0.65, 0.65);
             Dot(air, !beat ? (IsMono ? InkBright : GlassLit) : (IsMono ? InkDim : AgyBlueBrush), sx + 0.8, sy + 2.95, 0.65, 0.65);
-            Dot(air, IsMono ? InkBright : Cloud, sx + 1.9, sy + 1.0, 1.2, 0.35);
-            Dot(air, IsMono ? InkMid : Cloud, sx + 1.9, sy + 3.1, 1.2, 0.35);
+            double bw = 1.0 + 0.35 * (0.5 + 0.5 * Math.Sin(tSec * 3.0));
+            Dot(air, IsMono ? InkBright : Cloud, sx + 1.9, sy + 1.0, bw, 0.35);
+            Dot(air, IsMono ? InkMid : Cloud, sx + 1.9, sy + 3.1, 1.35 - 0.25 * (bw - 1.0), 0.35);
         }
 
-        // Delegating: streaming dispatch packets into twin subagent worker cards
-        void DrawDelegatingDispatch()
+        // Delegating: synchronized alternating packet throws into twin subagent worker cards (seamless continuous loop)
+        void DrawDelegatingDispatch(double tSec)
         {
+            double cycle = (tSec * 1.45) % 2.0;
+            bool upper = cycle < 1.0;
+            double frac = cycle - Math.Floor(cycle);
+            double eased = 0.5 - 0.5 * Math.Cos(Math.PI * frac);
+            double throwWave = Math.Sin(frac * Math.PI);
+
             Dot(gear, ArmLeftUpper, 1.5, 4.8, 0.5, 1.0);
             Dot(gear, ArmLeftLower, 1.1, 5.4, 0.5, 0.5);
-            Dot(gear, ArmRightUpper, 8.7, 4.2, 1.1, 0.65);
+            Dot(gear, ArmRightUpper, 8.7, 4.2 - throwWave * 0.35, 1.1, 0.65);
 
             double nx = 9.5;
             Brush frame = IsMono ? MonoCaseBrush : Paper;
@@ -1085,30 +1331,34 @@ namespace AgyPet
                 double ny = row == 0 ? 0.1 : 3.4;
                 Dot(air, slot, nx, ny, 4.1, 2.6);
                 Dot(air, frame, nx + 0.35, ny + 0.35, 3.4, 1.9);
-                bool active = (tick / 4 % 2) == row;
+                bool receiving = (row == 0) == upper && frac > 0.68;
+                bool active = (row == 0) == upper;
                 Brush badge = row == 0
                     ? (IsMono ? InkBright : AgyGoldBrush)
                     : (IsMono ? InkMid : AgyVioletBrush);
                 Dot(air, badge, nx + 0.7, ny + 0.7, 0.65, 0.65);
-                Dot(air, active ? (IsMono ? InkBright : GlassLit) : (IsMono ? InkDim : CloudDim), nx + 1.6, ny + 0.8, 1.5, 0.45);
+                Dot(air, receiving ? (IsMono ? InkBright : AgyEmeraldBrush) : (active ? (IsMono ? InkBright : GlassLit) : (IsMono ? InkDim : CloudDim)), nx + 1.6, ny + 0.8, 1.5, 0.45);
                 Dot(air, IsMono ? InkDim : AgyEmeraldBrush, nx + 0.7, ny + 1.55, 2.1, 0.38);
             }
 
-            // Animated packet dot travelling from hand toward active subagent card
-            int step = tick % 6;
-            double frac = step / 5.0;
-            bool upper = (tick / 6) % 2 == 0;
-            double pxP = 8.9 + frac * 0.8;
-            double pyP = 4.2 + (upper ? -2.6 : -0.1) * frac;
-            Dot(air, IsMono ? InkBright : AgyGoldBrush, pxP, pyP, 0.65, 0.65);
+            if (frac < 0.88)
+            {
+                double u = frac / 0.88;
+                double eu = 0.5 - 0.5 * Math.Cos(Math.PI * u);
+                double arc = Math.Sin(u * Math.PI) * 0.95;
+                double pxP = 8.9 + eu * 1.45;
+                double pyP = 4.2 + (upper ? -2.85 : 0.25) * eu - arc;
+                Dot(air, IsMono ? InkBright : AgyGoldBrush, pxP, pyP, 0.62, 0.62);
+                if (u > 0.12)
+                    Dot(air, IsMono ? InkMid : GlassLit, pxP - 0.36, pyP + 0.12, 0.34, 0.34);
+            }
         }
 
-        // Error: glitch squint eyes + flashing Coral Red exclamation mark
+        // Error: glitch squint eyes + pulsing Coral Red exclamation mark (clean, no bolts)
         void DrawErrorGlitchFace()
         {
             Brush col = IsMono ? InkBright : EyeWhite;
             double dy = GeminiEyeShiftY;
-            // Left dizzy ">", Right dizzy "<"
             Dot(gear, col, 3.55, 2.95 + dy, 0.45, 0.35);
             Dot(gear, col, 4.0, 3.3 + dy, 0.45, 0.35);
             Dot(gear, col, 3.55, 3.65 + dy, 0.45, 0.35);
@@ -1118,9 +1368,9 @@ namespace AgyPet
             Dot(gear, col, 6.85, 3.65 + dy, 0.45, 0.35);
         }
 
-        void DrawErrorLightning()
+        void DrawErrorLightning(double tSec)
         {
-            if (tick % 8 < 2) return;
+            if (Math.Sin(tSec * 9.0) < -0.35) return;
             Brush mark = IsMono ? InkBright : ErrorRedBrush;
             Dot(air, mark, 5.0, -3.4, 1.0, 2.2);
             Dot(air, mark, 5.0, -0.8, 1.0, 0.85);
@@ -1151,13 +1401,14 @@ namespace AgyPet
             Dot(layer, fill, x - 0.32, y + 1.0, 0.72, 0.46);
         }
 
-        void DrawDanceNotes()
+        void DrawDanceNotes(double tSec)
         {
-            int t = tick / 3 % 4;
+            double liftA = (0.5 + 0.5 * Math.Sin(tSec * 4.5)) * 0.84;
+            double liftB = (0.5 + 0.5 * Math.Sin(tSec * 4.5 + Math.PI)) * 0.84;
             Brush leftCol = IsMono ? InkBright : AgyGoldBrush;
             Brush rightCol = IsMono ? InkMid : GlassLit;
-            DrawEighthNote(air, leftCol, 0.65, 0.9 - t * 0.28);
-            DrawEighthNote(air, rightCol, 9.25, 0.5 - ((t + 2) % 4) * 0.28);
+            DrawEighthNote(air, leftCol, 0.65, 0.9 - liftA);
+            DrawEighthNote(air, rightCol, 9.25, 0.5 - liftB);
         }
 
         void DrawHeadphones(bool compact)
@@ -1183,12 +1434,10 @@ namespace AgyPet
             }
         }
 
-        void DrawMusicNotes(bool compact)
+        void DrawMusicNotes(bool compact, double tSec)
         {
-            int t1 = tick / 3 % 6;
-            int t2 = (tick / 3 + 3) % 6;
-            double lift1 = (t1 <= 3 ? t1 : 6 - t1) * 0.28;
-            double lift2 = (t2 <= 3 ? t2 : 6 - t2) * 0.28;
+            double lift1 = (0.5 + 0.5 * Math.Sin(tSec * 4.2)) * 0.82;
+            double lift2 = (0.5 + 0.5 * Math.Sin(tSec * 4.2 + Math.PI)) * 0.82;
 
             Brush c1 = IsMono ? InkBright : GlassLit;
             Brush c2 = IsMono ? InkMid : AgyGoldBrush;
@@ -1207,30 +1456,34 @@ namespace AgyPet
                 DrawEighthNote(air, c2, 9.15, -0.25 - lift2);
         }
 
-        void DrawZzz()
+        void DrawZzz(double tSec)
         {
             int t = tick / 10 % 4;
-            if (t >= 1) Shape(air, IsMono ? InkDim : CloudDim, 8.6, -1.1, "###", "..#", ".#.", "###");
-            if (t >= 2) Shape(air, IsMono ? InkBright : GlassLit, 11.4, -2.5, "####", "..#.", ".#..", "####");
+            double drift1 = Math.Sin(tSec * 2.2) * 0.22;
+            double drift2 = Math.Cos(tSec * 2.2) * 0.28;
+            if (t >= 1) Shape(air, IsMono ? InkDim : CloudDim, 8.6, -1.1 - drift1, "###", "..#", ".#.", "###");
+            if (t >= 2) Shape(air, IsMono ? InkBright : GlassLit, 11.4, -2.5 - drift2, "####", "..#.", ".#..", "####");
         }
 
-        void DrawBang()
+        void DrawBang(double tSec)
         {
-            if (tick % 10 < 2) return;
+            if (Math.Sin(tSec * 7.8) < -0.45) return;
+            double pop = Math.Sin(tSec * 12.0) * 0.14;
             Brush b = IsMono ? InkBright : Amber;
-            Dot(air, b, 5.0, -2.3, 1, 2.2);
-            Dot(air, b, 5.0, 0.3, 1, 0.85);
+            Dot(air, b, 5.0, -2.3 + pop, 1, 2.2);
+            Dot(air, b, 5.0, 0.3 + pop, 1, 0.85);
         }
 
-        void DrawQuestion()
+        void DrawQuestion(double tSec)
         {
-            if (tick % 16 < 2) return;
+            if (Math.Sin(tSec * 5.0) < -0.55) return;
+            double bob = Math.Sin(tSec * 3.8) * 0.18;
             Brush b = IsMono ? InkBright : GlassLit;
-            Shape(air, b, 4.0, -2.3,
+            Shape(air, b, 4.0, -2.3 + bob,
                 ".##.",
                 "...#",
                 "..#.");
-            Dot(air, b, 6.0, 0.5);
+            Dot(air, b, 6.0, 0.5 + bob);
         }
 
         void DrawLowUsageFaceAndSweat(bool compact, bool shiftedLeft, bool drawMouth, double gx, double gy, bool closed)

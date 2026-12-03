@@ -286,12 +286,12 @@ namespace AgyPet.Tests
                 m.Mood = MascotMood.Idle;
                 m.SetLookOffset(-1.0, 0.0);
                 for (int i = 0; i < 12; i++) m.Snap(1);
-                double sockLeftL = System.Windows.Controls.Canvas.GetLeft(m.GearLayer.Children[4]);
-                double pupilLeftL = System.Windows.Controls.Canvas.GetLeft(m.GearLayer.Children[6]);
+                double sockLeftL = System.Windows.Controls.Canvas.GetLeft(m.GearLayer.Children[0]);
+                double pupilLeftL = System.Windows.Controls.Canvas.GetLeft(m.GearLayer.Children[2]);
                 m.SetLookOffset(1.0, 0.0);
                 for (int i = 0; i < 12; i++) m.Snap(1);
-                double sockLeftR = System.Windows.Controls.Canvas.GetLeft(m.GearLayer.Children[4]);
-                double pupilLeftR = System.Windows.Controls.Canvas.GetLeft(m.GearLayer.Children[6]);
+                double sockLeftR = System.Windows.Controls.Canvas.GetLeft(m.GearLayer.Children[0]);
+                double pupilLeftR = System.Windows.Controls.Canvas.GetLeft(m.GearLayer.Children[2]);
                 AssertTrue(Math.Abs(sockLeftL - sockLeftR) < 0.001, "Idle eye socket must stay anchored instead of sliding across face");
                 AssertTrue(pupilLeftR > pupilLeftL + 0.5, "Idle pupil must shift right inside eye socket when cursor moves right");
 
@@ -977,6 +977,22 @@ namespace AgyPet.Tests
 
                 AssertTrue(WindowTracker.IsGeminiProcessName("Gemini.exe"), "Matches Gemini.exe desktop process");
                 AssertTrue(!WindowTracker.IsGeminiProcessName("chrome.exe"), "Excludes Chrome browser");
+                AssertTrue(WindowTracker.IsStartOrShellPopupProcessName("StartMenuExperienceHost.exe"), "Matches Windows 11 Start Menu host");
+                AssertTrue(WindowTracker.IsStartOrShellPopupProcessName("SearchHost"), "Matches Windows Search host");
+                AssertTrue(!WindowTracker.IsStartOrShellPopupProcessName("Antigravity"), "Must not treat Antigravity as Start popup");
+
+                var multi = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.Multitasking, ActiveSessionCount = 6 };
+                multi.Snap(6);
+                AssertTrue(multi.BehindLayer.Children.Count >= 1 && multi.AirLayer.Children.Count >= 1,
+                    "Multitasking juggles orbs across both BehindLayer and AirLayer for 3D depth");
+
+                var creative = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.Idle };
+                creative.Snap(72); // phase 0 shooting star overhead
+                AssertTrue(creative.GearLayer.Children.Count >= 4 && creative.AirLayer.Children.Count >= 2,
+                    "Creative Idle show renders shooting star micro-animation smoothly");
+                creative.Snap(100); // phase 1 wink + spinner (zero resting arms in Idle)
+                AssertTrue(creative.GearLayer.Children.Count == 3 && creative.AirLayer.Children.Count >= 5,
+                    "Creative Idle phase 1 renders playful wink and spinning star");
 
                 MascotMood gm;
                 string glabel;
@@ -988,6 +1004,87 @@ namespace AgyPet.Tests
 
                 AssertTrue(MascotCore.ClassifyGeminiUiSignal(true, false, false, true, false, false, false, 3.0, out gm, out glabel), "Web search banner maps to Searching");
                 AssertEq(MascotMood.Searching, gm);
+            });
+
+            Run("Zero-glitch landing continuity, creative transitions, and polished mood scenes", () =>
+            {
+                string[] styles =
+                {
+                    MascotCore.HopTransition,
+                    MascotCore.SwoopTransition,
+                    MascotCore.SkipTransition,
+                    MascotCore.DashTransition,
+                    MascotCore.WarpTransition,
+                    MascotCore.GlideTransition,
+                    MascotCore.SpringTransition,
+                    MascotCore.FloatTransition,
+                };
+                foreach (string st in styles)
+                {
+                    var ts = new MascotCore.TransitionState { BaseX = 100, BaseY = 200, ScaleX = 1.0, ScaleY = 1.0, DisplayPx = 4.2 };
+                    double prevSx = 1.0, prevSy = 1.0, maxJump = 0.0;
+                    double lx = 100, ly = 200;
+                    bool settled = false;
+                    for (int step = 0; step < 160; step++)
+                    {
+                        bool moving = MascotCore.StepPlacementTransition(st, 680, 520, 3.2, 0.016, ref ts, out lx, out ly);
+                        // Warp intentionally shrinks quickly cleanly over multiple frames; all styles never jump > 0.16 in one 16ms frame
+                        double dsx = Math.Abs(ts.ScaleX - prevSx);
+                        double dsy = Math.Abs(ts.ScaleY - prevSy);
+                        maxJump = Math.Max(maxJump, Math.Max(dsx, dsy));
+                        prevSx = ts.ScaleX;
+                        prevSy = ts.ScaleY;
+                        if (!moving)
+                        {
+                            settled = true;
+                            break;
+                        }
+                    }
+                    AssertTrue(settled, st + ": settles cleanly within frame budget");
+                    AssertTrue(maxJump < 0.16, st + ": frame-to-frame scale stays smooth without landing glitch snap (max=" + maxJump.ToString("F3") + ")");
+                    AssertTrue(Math.Abs(lx - 680) < 0.2 && Math.Abs(ly - 520) < 0.2, st + ": lands on exact target");
+                    AssertTrue(Math.Abs(ts.ScaleX - 1.0) < 0.005 && Math.Abs(ts.ScaleY - 1.0) < 0.005, st + ": rests at neutral 1.0 scale");
+                    AssertTrue(Math.Abs(ts.DisplayPx - 3.2) < 0.02, st + ": settles cleanly to target pixel size");
+                }
+
+                AssertEq(MascotCore.SwoopTransition, MascotCore.NormalizeTransitionStyle("sky"));
+                AssertEq(MascotCore.SkipTransition, MascotCore.NormalizeTransitionStyle("skips"));
+                AssertEq(MascotCore.DashTransition, MascotCore.NormalizeTransitionStyle("sonic"));
+                AssertEq(MascotCore.WarpTransition, MascotCore.NormalizeTransitionStyle("portal"));
+
+                // Verify O(1) SetTransitionScale & state-preserving CopyAnimationStateFrom
+                var srcM = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.Reading };
+                srcM.Snap(20);
+                var prevFirstChild = srcM.GearLayer.Children[0];
+                srcM.SetTransitionScale(1.08, 0.92);
+                AssertTrue(ReferenceEquals(prevFirstChild, srcM.GearLayer.Children[0]), "SetTransitionScale updates transform without rebuilding visual layers");
+                AssertTrue(Math.Abs(srcM.RecoilTransform.ScaleX - 1.08) < 0.005, "SetTransitionScale applies ScaleX");
+                var dstM = new Mascot(3.2, Mascot.ClassicSkin) { Mood = MascotMood.Reading };
+                dstM.CopyAnimationStateFrom(srcM);
+                AssertTrue(Math.Abs(dstM.RecoilTransform.ScaleX - 1.08) < 0.005, "CopyAnimationStateFrom preserves scale & animation continuity across rebuild");
+
+                // Verify Reading open book + Terminal + Error clean mark + Thinking clean cloud + Done
+                srcM.Snap(4);
+                AssertTrue(srcM.GearLayer.Children.Count >= 18, "Reading renders detailed open hardcover book with gripping paws, text, spine & bookmark");
+                var errM = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.Error };
+                errM.Snap(0); // sin(0)=0 -> mark visible, zero side lightning bolts
+                AssertEq(2, errM.AirLayer.Children.Count);
+                var thinkM = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.Thinking };
+                thinkM.Snap(0);
+                AssertEq(7, thinkM.AirLayer.Children.Count);
+                var termM = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.Terminal };
+                termM.Snap(16);
+                AssertTrue(termM.AirLayer.Children.Count >= 14, "Terminal renders animated scrolling shell prompt & typing lines");
+
+                foreach (string sk in new[] { Mascot.ClassicSkin, Mascot.DarkSkin, Mascot.LightSkin, Mascot.GeminiSkin })
+                {
+                    var idleM = new Mascot(4.2, sk) { Mood = MascotMood.Idle };
+                    idleM.Snap(2);
+                    AssertEq(4, idleM.GearLayer.Children.Count); // only 2 sockets + 2 pupils, zero detached resting arms
+                }
+                var doneM = new Mascot(4.2, Mascot.ClassicSkin) { Mood = MascotMood.Done };
+                doneM.Snap(2);
+                AssertEq(14, doneM.AirLayer.Children.Count); // shadow + classic 13 celebration confetti pieces
             });
 
             Console.WriteLine("Tests complete: " + passed + " passed, " + failed + " failed.");

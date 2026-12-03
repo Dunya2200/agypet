@@ -77,6 +77,10 @@ namespace AgyPet
         {
             new LocationOption(MascotCore.GlideTransition, "Smooth Glide (Default)"),
             new LocationOption(MascotCore.HopTransition, "Arc Hop"),
+            new LocationOption(MascotCore.SwoopTransition, "Sky Swoop"),
+            new LocationOption(MascotCore.SkipTransition, "Playful Skips"),
+            new LocationOption(MascotCore.DashTransition, "Sonic Dash"),
+            new LocationOption(MascotCore.WarpTransition, "Portal Warp"),
             new LocationOption(MascotCore.SpringTransition, "Spring Bounce"),
             new LocationOption(MascotCore.FloatTransition, "Gentle Float"),
             new LocationOption(MascotCore.InstantTransition, "Snap (Instant)"),

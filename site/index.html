@@ -54,15 +54,15 @@
         "name": "AgyPet",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows 10, Windows 11, macOS 11+, Linux",
-        "softwareVersion": "1.0.0",
+        "softwareVersion": "1.0.3",
         "license": "https://opensource.org/licenses/MIT",
         "description": "A single-file install-and-play pixel companion overlay for Google Antigravity App, Antigravity IDE, Antigravity CLI, and Google Gemini Desktop App across Windows, macOS, and Linux.",
         "featureList": [
-          "20 live reactions: Typing, Thinking, Working, Terminal, Browsing, Delegating, Reading, Searching, Listening, Speaking, Multitasking, Background, Alert, Question, Done, LowUsage, QuotaExhausted, Error, Idle, Sleeping",
-          "Four 1.55x SVG-matched pixel skins: Classic Official (30x27), Dark Remake (30x27), Light Frost (30x27 with inverted dark eyes), and Gemini Sparkle Star (28x28) with auto-syncing menus and tray themes",
+          "20 live reactions at a smooth 50 FPS continuous clock: Typing, Thinking, Working, Terminal, Browsing, Delegating, Reading, Searching, Listening, Speaking, Multitasking, Background, Alert, Question, Done, LowUsage, QuotaExhausted, Error, Idle, Sleeping",
+          "Four 1.55x SVG-matched pixel skins: Classic Official (30x27), Dark Remake (30x27), Light Frost (30x27 with inverted dark eyes), and Gemini Sparkle Star (28x28) with independent Menu & Popup Theme customization",
           "Google Gemini Desktop App integration (Gemini.exe / Gemini.app) with automatic Gemini Sparkle skin & menu switching, composer/mini-chat bar perching, and activity classification",
-          "5 selectable placement transition styles (Smooth Glide, Arc Hop, Bouncy Spring, Slow Float, Instant Snap) with mid-flight path reversal and linear size scaling between chatbox and taskbar",
-          "First-run interactive Setup Walkthrough onboarding dialog plus strict banner/status-bar quota detection and away-only milestone progress bubbles",
+          "9 selectable zero-glitch placement transitions (Smooth Glide, Arc Hop, Sky Swoop, Playful Skips, Sonic Dash, Portal Warp, Spring Bounce, Gentle Float, Snap) with mid-flight path reversal and linear size scaling",
+          "Start menu & taskbar stability, first-run interactive Setup Walkthrough, strict banner/status-bar quota detection, and single-bar away-only milestone progress bubbles",
           "Optional Headphones (Music Notes) synced to system audio across Windows, macOS, and Linux",
           "Continuous Size slider (2.4 to 7.2 px), anchored cursor-following pupils, fullscreen auto-hide, and native agy CLI terminal perching"
         ],
@@ -241,6 +241,10 @@
               <div class="skin-switch sim-trans-switch" role="group" aria-label="Transition animation style">
                 <button type="button" class="chip-btn trans-btn" data-trans="glide" aria-pressed="false">Glide</button>
                 <button type="button" class="chip-btn trans-btn" data-trans="hop" aria-pressed="true">Arc Hop</button>
+                <button type="button" class="chip-btn trans-btn" data-trans="swoop" aria-pressed="false">Swoop</button>
+                <button type="button" class="chip-btn trans-btn" data-trans="skip" aria-pressed="false">Skips</button>
+                <button type="button" class="chip-btn trans-btn" data-trans="dash" aria-pressed="false">Dash</button>
+                <button type="button" class="chip-btn trans-btn" data-trans="warp" aria-pressed="false">Warp</button>
                 <button type="button" class="chip-btn trans-btn" data-trans="spring" aria-pressed="false">Spring</button>
               </div>
             </div>
@@ -674,9 +678,9 @@
           <article class="feature-card reveal-on-scroll">
             <div class="feature-head">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-              <h3 class="feature-title">Reversible transitions &amp; linear size scaling</h3>
+              <h3 class="feature-title">9 zero-glitch transitions &amp; 50 FPS motion</h3>
             </div>
-            <p class="feature-body">Choose Smooth Glide, immediate Arc Hop, Bouncy Spring, Slow Float, or Snap. Switching windows back mid-flight returns along the exact traveled path while linearly resizing between chatbox and taskbar, plus hides automatically in fullscreen.</p>
+            <p class="feature-body">Choose Smooth Glide, Arc Hop, Sky Swoop, Playful Skips, Sonic Dash, Portal Warp, Spring Bounce, Gentle Float, or Snap. Switching windows back mid-flight returns smoothly along the traveled path with zero landing snap and stays anchored when Windows Start or Search opens.</p>
             <div class="bento-widget" id="bento-visibility">
               <div class="bento-vis-pills" role="group" aria-label="Preview overlay visibility">
                 <button type="button" class="chip-btn vis-btn" data-vis="perched" aria-pressed="true">Antigravity</button>

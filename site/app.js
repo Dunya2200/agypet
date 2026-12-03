@@ -462,7 +462,7 @@
     const closed = !hurt && (tick % 58 >= 56);
     const lowUsageFace = !hurt && !!(state && state.lowUsage) && mood !== 'QuotaExhausted' && mood !== 'LowUsage';
     const faceBlocked = hurt || lowUsageFace;
-    if (mood === 'Idle' || mood === 'Listening' || mood === 'Speaking' || mood === 'Searching' || mood === 'Browsing' || mood === 'Background') {
+    if (mood === 'Idle') {
       if (dancing) {
         const leftHigh = hopStep === 0 || hopStep === 1;
         dot(leftHigh ? armRaisedL : armLU, leftHigh ? 1.1 : 1.5, leftHigh ? 3.8 : 4.8, 0.5, 1.0);
@@ -470,10 +470,10 @@
         const rightHigh = hopStep === 2 || hopStep === 3;
         dot(rightHigh ? armRaisedR : armRU, rightHigh ? 9.4 : 9.0, rightHigh ? 3.8 : 4.8, 0.5, 1.0);
         if (!rightHigh) dot(armRL, 9.4, 5.4, 0.5, 0.5);
-      } else {
-        dot(armLU, 1.5, 4.8, 0.5, 1.0); dot(armLL, 1.1, 5.4, 0.5, 0.5);
-        dot(armRU, 9.0, 4.8, 0.5, 1.0); dot(armRL, 9.4, 5.4, 0.5, 0.5);
       }
+    } else if (mood === 'Listening' || mood === 'Speaking' || mood === 'Searching' || mood === 'Browsing' || mood === 'Background') {
+      dot(armLU, 1.5, 4.8, 0.5, 1.0); dot(armLL, 1.1, 5.4, 0.5, 0.5);
+      dot(armRU, 9.0, 4.8, 0.5, 1.0); dot(armRL, 9.4, 5.4, 0.5, 0.5);
     }
 
     const clampUnit = (v) => Math.max(-1, Math.min(1, v));
@@ -608,13 +608,39 @@
       case 'Reading': {
         const readSweep = -0.85 + ((tick % 16) / 15) * 1.7;
         if (!faceBlocked) drawEyes(3.9, 3.1, 6.3, 3.1, false, readSweep, 0.65, true);
-        dot(isMono ? mScreen : '#0F172A', 0.5, 4.3, 10, 3);
-        dot(isMono ? mSilver : '#1E78FF', 5.25, 4.3, 0.5, 3);
-        dot(isMono ? mWhite : '#F8C618', 1.5, 5.0, 3, 0.4);
-        dot(isMono ? mSilver : '#4EC446', 6.5, 5.0, 3, 0.4);
-        dot(isMono ? mWhite : '#F8C618', 1.5, 6.0, 3, 0.4);
-        dot(isMono ? mSilver : '#4EC446', 6.5, 6.0, 3, 0.4);
-        if (tick % 50 < 5) dot(isMono ? mWhite : '#F4F4F5', 2.5 + (tick % 50), 3.9, 1, 3.4);
+        const bx = 0.25, by = 4.25;
+        const cover = isMono ? mDim : '#3F4A5C';
+        const page = isMono ? mScreen : '#F8FAFC';
+        const pageShade = isMono ? mCase : '#E2E8F0';
+        const spine = isMono ? mWhite : '#1E78FF';
+        const ink = isMono ? mSilver : '#94A3B8';
+        const activeInk = isMono ? mWhite : '#1E78FF';
+        const ribbon = isMono ? mWhite : '#EF443A';
+        dot(cover, bx, by + 0.15, 5.15, 3.35);
+        dot(cover, bx + 5.35, by + 0.15, 5.15, 3.35);
+        dot(cover, bx + 4.75, by + 0.35, 1.0, 3.25);
+        dot(pageShade, bx + 0.45, by + 0.05, 4.45, 0.28);
+        dot(pageShade, bx + 5.60, by + 0.05, 4.45, 0.28);
+        dot(page, bx + 0.45, by + 0.25, 4.35, 2.95);
+        dot(page, bx + 5.70, by + 0.25, 4.35, 2.95);
+        dot(spine, bx + 4.95, by + 0.20, 0.60, 3.10);
+        dot(ribbon, bx + 5.05, by + 3.30, 0.42, 0.78 + Math.sin(tick * 0.2) * 0.08);
+        const activeLine = Math.floor(tick / 4) % 6;
+        for (let r = 0; r < 3; r++) {
+          const ly = by + 0.75 + r * 0.75;
+          dot(activeLine === r ? activeInk : ink, bx + 0.95, ly, r === 2 ? 2.4 : 3.2, 0.30);
+          dot(activeLine === r + 3 ? activeInk : ink, bx + 6.20, ly, r === 2 ? 2.5 : 3.2, 0.30);
+        }
+        dot(armLU, bx - 0.15, by + 1.05, 0.68, 1.25);
+        dot(armRU, bx + 9.97, by + 1.05, 0.68, 1.25);
+        const flipCycle = (tick * 0.04) % 1.0;
+        if (flipCycle < 0.38) {
+          const fp = flipCycle / 0.38;
+          const leafX = bx + 8.3 - fp * 6.2;
+          const leafLift = Math.sin(fp * Math.PI) * 1.05;
+          dot(isMono ? mWhite : '#F8FAFC', leafX, by + 0.15 - leafLift, 0.85, 2.85);
+          dot(ink, leafX + 0.2, by + 0.95 - leafLift, 0.45, 0.28);
+        }
         break;
       }
       case 'Working': {
@@ -655,13 +681,25 @@
         dot(isMono ? mSilver : '#F8C618', tx + 1.4, 2.45, 0.45, 0.45, false);
         dot(isMono ? mDim : '#4EC446', tx + 2.05, 2.45, 0.45, 0.45, false);
         const prompt = isMono ? mWhite : '#4EC446';
-        dot(prompt, tx + 0.85, 3.5, 0.4, 0.4, false); dot(prompt, tx + 1.25, 3.85, 0.4, 0.4, false); dot(prompt, tx + 0.85, 4.2, 0.4, 0.4, false);
-        const step = Math.floor(tick / 4);
-        dot(isMono ? mSilver : '#E2E8F0', tx + 1.9, 3.7, 1.2 + (step % 3) * 0.55, 0.45, false);
-        dot(isMono ? mDim : '#2C86FF', tx + 0.9, 5.1, 2.6, 0.42, false);
-        dot(isMono ? mSilver : '#F8C618', tx + 0.9, 6.0, 1.5 + ((step + 1) % 2) * 1.0, 0.42, false);
-        if (tick % 6 < 3) dot(prompt, tx + 3.6, 6.0, 0.6, 0.6, false);
-        dot(armLU, 0.6, 5.0, 1.6, 0.85, false);
+        const tWritten = Math.floor(tick / 5);
+        const tCols = isMono ? [mWhite, mSilver, mDim, mWhite] : [prompt, '#E2E8F0', '#38BDF8', '#F8C618'];
+        for (let row = 0; row < 4; row++) {
+          const line = tWritten - 3 + row;
+          if (line < 0) continue;
+          const seed = line * 5 + 7;
+          const isCmd = seed % 3 === 0;
+          const ry = 3.25 + row * 0.95;
+          if (isCmd) dot(prompt, tx + 0.75, ry + 0.05, 0.36, 0.36, false);
+          const sx = isCmd ? (tx + 1.35) : (tx + 0.85);
+          let w = Math.min(1.0 + (seed % 4) * 0.65, isCmd ? 2.9 : 3.4);
+          if (row === 3) w = Math.max(0.45, w * Math.min(1, ((tick % 5) / 3.5)));
+          dot(tCols[seed % tCols.length], sx, ry, w, 0.42, false);
+        }
+        if (tick % 6 < 3) dot(prompt, tx + 3.9, 6.25, 0.52, 0.52, false);
+        const tapT = Math.floor(tick / 2) % 2;
+        dot(armLU, 0.5, 5.0, 1.8, 0.85, false);
+        dot(armLL, 0.5, 5.85, 0.8, tapT === 0 ? 1.55 : 0.85, false);
+        dot(armLL, 1.45, 5.85, 0.8, tapT === 1 ? 1.55 : 0.85, false);
         break;
       }
       case 'Browsing': {
@@ -733,23 +771,30 @@
         break;
       case 'Delegating': {
         if (!faceBlocked) drawEyes(3.9, 3.1, 6.3, 3.1, false, 0.75 + Math.sin(tick * 0.2) * 0.25, Math.sin(tick * 0.15) * 0.25);
+        const dCycle = (tick * 0.14) % 2.0;
+        const dUpper = dCycle < 1.0;
+        const dFrac = dCycle - Math.floor(dCycle);
+        const throwWave = Math.sin(dFrac * Math.PI);
         dot(armLU, 1.5, 4.8, 0.5, 1.0); dot(armLL, 1.1, 5.4, 0.5, 0.5);
-        dot(bodyColorAt(safeSkin, 9.0, 4.2), 8.7, 4.2, 1.1, 0.65, false);
+        dot(bodyColorAt(safeSkin, 9.0, 4.2), 8.7, 4.2 - throwWave * 0.35, 1.1, 0.65, false);
         const frame = isMono ? mCase : '#0F172A';
         const slot = isMono ? mSilver : '#3F4A5C';
         for (let row = 0; row < 2; row++) {
           const ny = row === 0 ? 0.1 : 3.4;
           dot(slot, 9.5, ny, 4.1, 2.6, false);
           dot(frame, 9.85, ny + 0.35, 3.4, 1.9, false);
-          const active = (Math.floor(tick / 4) % 2) === row;
+          const isTarget = (row === 0) === dUpper;
+          const rec = isTarget && dFrac > 0.68;
           const badge = row === 0 ? (isMono ? mWhite : '#F8C618') : (isMono ? mSilver : '#7B61EC');
           dot(badge, 10.2, ny + 0.7, 0.65, 0.65, false);
-          dot(active ? (isMono ? mWhite : '#38BDF8') : (isMono ? mDim : '#64748B'), 11.1, ny + 0.8, 1.5, 0.45, false);
+          dot(rec ? (isMono ? mWhite : '#4EC446') : (isTarget ? (isMono ? mWhite : '#38BDF8') : (isMono ? mDim : '#64748B')), 11.1, ny + 0.8, 1.5, 0.45, false);
           dot(isMono ? mDim : '#4EC446', 10.2, ny + 1.55, 2.1, 0.38, false);
         }
-        const frac = (tick % 6) / 5.0;
-        const upper = Math.floor(tick / 6) % 2 === 0;
-        dot(isMono ? mWhite : '#F8C618', 8.9 + frac * 0.8, 4.2 + (upper ? -2.6 : -0.1) * frac, 0.65, 0.65, false);
+        if (dFrac < 0.88) {
+          const eu = 0.5 - 0.5 * Math.cos(Math.PI * (dFrac / 0.88));
+          const arc = Math.sin((dFrac / 0.88) * Math.PI) * 0.95;
+          dot(isMono ? mWhite : '#F8C618', 8.9 + eu * 1.45, 4.2 + (dUpper ? -2.85 : 0.25) * eu - arc, 0.62, 0.62, false);
+        }
         break;
       }
       case 'Error': {
@@ -1903,7 +1948,7 @@
     }
   }
 
-  // Immediate reversible placement transition (Arc Hop / Spring / Glide) with linear size interpolation
+  // Zero-glitch reversible placement transitions (Arc Hop / Sky Swoop / Playful Skips / Sonic Dash / Portal Warp / Spring / Glide)
   let simHop = { active: false, sx: 0, sy: 0, ex: 0, ey: 0, spx: 4.2, epx: 4.2, dir: 1, t: 0, dur: 0.72, vx: 0, vy: 0, lastTs: 0 };
 
   function frame(now) {
@@ -1912,13 +1957,16 @@
     computeStageTarget();
 
     let dispX = targetX, dispY = targetY;
+    let scX = 1.0, scY = 1.0;
+    const isChoreo = simTransitionStyle === 'hop' || simTransitionStyle === 'swoop' ||
+      simTransitionStyle === 'skip' || simTransitionStyle === 'dash' || simTransitionStyle === 'warp';
     if (motionPaused || !posReady) {
       petX = targetX;
       petY = targetY;
       renderHeroPx = targetHeroPx;
       simHop.active = false;
       posReady = true;
-    } else if (simTransitionStyle === 'hop') {
+    } else if (isChoreo) {
       const distToTarget = Math.hypot(targetX - petX, targetY - petY);
       if (simHop.active) {
         const curGoal = simHop.dir > 0 ? [simHop.ex, simHop.ey] : [simHop.sx, simHop.sy];
@@ -1935,12 +1983,72 @@
           petX = targetX; petY = targetY; renderHeroPx = targetHeroPx;
           simHop.active = false;
         } else {
-          const travel = 0.5 - 0.5 * Math.cos(Math.PI * p);
-          const arcH = Math.min(82, Math.max(28, Math.hypot(simHop.ex - simHop.sx, simHop.ey - simHop.sy) * 0.24));
-          petX = simHop.sx + (simHop.ex - simHop.sx) * travel;
-          petY = simHop.sy + (simHop.ey - simHop.sy) * travel;
-          dispX = petX;
-          dispY = petY - Math.sin(Math.PI * p) * arcH;
+          const jx = simHop.ex - simHop.sx, jy = simHop.ey - simHop.sy;
+          const jDist = Math.hypot(jx, jy);
+          let travel = 0.5 - 0.5 * Math.cos(Math.PI * p);
+          if (simTransitionStyle === 'swoop') {
+            travel = p * p * p * (10 + p * (-15 + 6 * p));
+            petX = simHop.sx + jx * travel;
+            petY = simHop.sy + jy * travel;
+            const arcH = Math.min(96, Math.max(36, jDist * 0.28));
+            const stretch = Math.pow(Math.sin(Math.PI * p), 2) * 0.09;
+            scX = 1.0 - stretch * 0.55; scY = 1.0 + stretch;
+            dispX = petX; dispY = petY - Math.sin(Math.PI * Math.pow(p, 0.72)) * arcH;
+          } else if (simTransitionStyle === 'skip') {
+            const hops = jDist >= 260 ? 3 : 2;
+            const wave = Math.abs(Math.sin(hops * Math.PI * p));
+            const arcH = Math.min(48, Math.max(20, jDist * 0.14)) * (1 - 0.3 * p);
+            petX = simHop.sx + jx * travel;
+            petY = simHop.sy + jy * travel;
+            if (wave > 0.14) {
+              const st = Math.pow((wave - 0.14) / 0.86, 0.85) * 0.08;
+              scX = 1.0 - st * 0.55; scY = 1.0 + st;
+            }
+            dispX = petX; dispY = petY - wave * arcH;
+          } else if (simTransitionStyle === 'warp') {
+            if (p < 0.32) {
+              const u = p / 0.32; const s = Math.sin(u * Math.PI * 0.5);
+              travel = 0; petX = simHop.sx; petY = simHop.sy;
+              scX = 1 - 0.85 * s; scY = 1 - 0.78 * s; dispX = petX; dispY = petY - s * 8;
+            } else if (p < 0.68) {
+              const u = (p - 0.32) / 0.36; travel = 0.5 - 0.5 * Math.cos(Math.PI * u);
+              petX = simHop.sx + jx * travel; petY = simHop.sy + jy * travel;
+              const zip = Math.sin(u * Math.PI);
+              scX = 0.15 + 0.16 * zip; scY = 0.22 - 0.06 * zip;
+              dispX = petX; dispY = petY - 8 - zip * 10;
+            } else {
+              const u = (p - 0.68) / 0.32; const g = Math.sin(u * Math.PI * 0.5);
+              travel = 1; petX = simHop.ex; petY = simHop.ey;
+              scX = 0.15 + 0.85 * g; scY = 0.22 + 0.78 * g;
+              dispX = petX; dispY = petY - (1 - g) * 8;
+            }
+          } else if (simTransitionStyle === 'dash') {
+            const dxu = jDist > 1 ? jx / jDist : 1, dyu = jDist > 1 ? jy / jDist : 0;
+            const coilD = Math.min(14, jDist * 0.05);
+            if (p < 0.22) {
+              const u = p / 0.22; const c = Math.sin(u * Math.PI * 0.5);
+              travel = 0; petX = simHop.sx; petY = simHop.sy;
+              dispX = petX - dxu * coilD * c; dispY = petY - dyu * coilD * c;
+              scX = 1 + 0.13 * c; scY = 1 - 0.15 * c;
+            } else {
+              const u = (p - 0.22) / 0.78; const v = 1 - Math.pow(1 - u, 3);
+              travel = v; petX = simHop.sx + jx * travel; petY = simHop.sy + jy * travel;
+              const blur = Math.sin(Math.PI * u); const tail = 1 - Math.pow(u, 3);
+              scX = 1 + ((1 - u) * 0.13 + blur * 0.12) * tail;
+              scY = 1 - ((1 - u) * 0.15 + blur * 0.06) * tail;
+              const sxO = simHop.sx - dxu * coilD, syO = simHop.sy - dyu * coilD;
+              dispX = sxO + (simHop.ex - sxO) * v;
+              dispY = syO + (simHop.ey - syO) * v - blur * 5;
+            }
+          } else {
+            const arcH = Math.min(82, Math.max(28, jDist * 0.24));
+            petX = simHop.sx + jx * travel;
+            petY = simHop.sy + jy * travel;
+            const st = Math.pow(Math.sin(2 * Math.PI * p), 2) * 0.085;
+            scX = 1.0 - st * 0.65; scY = 1.0 + st;
+            dispX = petX;
+            dispY = petY - Math.sin(Math.PI * p) * arcH;
+          }
           renderHeroPx = simHop.spx + (simHop.epx - simHop.spx) * travel;
         }
       } else if (distToTarget > 32) {
@@ -1949,7 +2057,9 @@
         simHop.ex = targetX; simHop.ey = targetY;
         simHop.spx = renderHeroPx; simHop.epx = targetHeroPx;
         simHop.dir = 1; simHop.t = 0;
-        simHop.dur = Math.max(0.56, Math.min(0.92, 0.48 + distToTarget / 1100));
+        simHop.dur = simTransitionStyle === 'warp' ? 0.44
+          : (simTransitionStyle === 'dash' ? Math.max(0.42, Math.min(0.60, 0.38 + distToTarget / 1800))
+          : Math.max(0.56, Math.min(0.95, 0.48 + distToTarget / 1100)));
         dispX = petX; dispY = petY;
       } else {
         petX += (targetX - petX) * 0.28;
@@ -1974,7 +2084,8 @@
       renderHeroPx += (targetHeroPx - renderHeroPx) * 0.22;
       dispX = petX; dispY = petY;
     }
-    stagePet.style.transform = `translate3d(${dispX.toFixed(1)}px, ${dispY.toFixed(1)}px, 0)`;
+    stagePet.style.transformOrigin = '50% 100%';
+    stagePet.style.transform = `translate3d(${dispX.toFixed(1)}px, ${dispY.toFixed(1)}px, 0) scale(${scX.toFixed(3)}, ${scY.toFixed(3)})`;
 
     if (!motionPaused && now - lastTickAt >= 85) {
       lastTickAt = now;

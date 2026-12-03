@@ -198,6 +198,10 @@ namespace AgyPet
             // Transitions
             { "trans.glide", "Smooth Glide (Default)" },
             { "trans.hop", "Arc Hop" },
+            { "trans.swoop", "Sky Swoop" },
+            { "trans.skip", "Playful Skips" },
+            { "trans.dash", "Sonic Dash" },
+            { "trans.warp", "Portal Warp" },
             { "trans.spring", "Spring Bounce" },
             { "trans.float", "Gentle Float" },
             { "trans.instant", "Snap (Instant)" },
@@ -394,6 +398,10 @@ namespace AgyPet
             // Transitions
             { "trans.glide", "Deslize suave (Padrão)" },
             { "trans.hop", "Pulo em arco" },
+            { "trans.swoop", "Voo em curva" },
+            { "trans.skip", "Saltos divertidos" },
+            { "trans.dash", "Arrancada veloz" },
+            { "trans.warp", "Teleporte" },
             { "trans.spring", "Mola elástica" },
             { "trans.float", "Flutuação suave" },
             { "trans.instant", "Instantâneo" },

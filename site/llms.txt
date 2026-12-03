@@ -13,8 +13,8 @@
 ## What AgyPet Does
 - Perches cleanly on top of Antigravity chat composer cards, `agy` CLI terminals, or the Google Gemini Desktop App composer / mini-chat bar with anti-flash settling.
 - Reacts in real time across 20 states: Typing, Thinking, Working, Terminal, Browsing, Reading, Searching, Listening, Speaking, Delegating, Multitasking, Background, Alert, Question, Error, Done, Idle, Sleeping, LowUsage, and QuotaExhausted (with strict banner/status-bar detection, zero false positives from chat text, and automatic clearing on account switch).
-- Features four `1.55x` SVG-matched pixel skins (`Classic Official` 30x27, `Dark Remake` 30x27, inverted `Light Frost` 30x27 with inverted dark eyes/white pupils, and `Gemini Sparkle` 28x28) that auto-sync mascot, context menus, tray theme, and hover cards when switching between Antigravity and the Gemini Desktop App.
-- Offers 5 selectable placement transitions (`Smooth Glide`, `Arc Hop`, `Bouncy Spring`, `Slow Float`, `Instant Snap`) with exact mid-flight path reversal when switching windows back and linear size interpolation between chatbox and taskbar dimensions.
+- Features four `1.55x` SVG-matched pixel skins (`Classic Official` 30x27, `Dark Remake` 30x27, inverted `Light Frost` 30x27 with inverted dark eyes/white pupils, and `Gemini Sparkle` 28x28) plus an independent Menu & Popup Theme setting.
+- Offers 9 zero-glitch selectable placement transitions (`Smooth Glide`, `Arc Hop`, `Sky Swoop`, `Playful Skips`, `Sonic Dash`, `Portal Warp`, `Spring Bounce`, `Gentle Float`, `Snap`) with seamless mid-flight path reversal, linear size interpolation, Start Menu/Search taskbar stability, and a `50 FPS` continuous animation engine across all moods.
 - Includes a first-run interactive Setup Walkthrough (reopenable anytime via `Setup Walkthrough...`), Voice Mode sync, system-audio Headphones (WASAPI/CoreAudio/ALSA), fullscreen auto-hide, and away-only Progress Chat Bubbles + scrollable hover cards.
 
 ## Privacy

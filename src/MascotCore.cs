@@ -51,15 +51,41 @@ namespace AgyPet
 
         public const string GlideTransition = "glide";
         public const string HopTransition = "hop";
+        public const string SwoopTransition = "swoop";
+        public const string SkipTransition = "skip";
+        public const string WarpTransition = "warp";
+        public const string DashTransition = "dash";
         public const string SpringTransition = "spring";
         public const string FloatTransition = "float";
         public const string InstantTransition = "instant";
+
+        public static bool IsChoreographedTransition(string normStyle)
+        {
+            return normStyle == HopTransition ||
+                   normStyle == SwoopTransition ||
+                   normStyle == SkipTransition ||
+                   normStyle == WarpTransition ||
+                   normStyle == DashTransition;
+        }
 
         public static string NormalizeTransitionStyle(string style)
         {
             if (string.Equals(style, HopTransition, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(style, "arc", StringComparison.OrdinalIgnoreCase))
                 return HopTransition;
+            if (string.Equals(style, SwoopTransition, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(style, "sky", StringComparison.OrdinalIgnoreCase))
+                return SwoopTransition;
+            if (string.Equals(style, SkipTransition, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(style, "skips", StringComparison.OrdinalIgnoreCase))
+                return SkipTransition;
+            if (string.Equals(style, WarpTransition, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(style, "portal", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(style, "teleport", StringComparison.OrdinalIgnoreCase))
+                return WarpTransition;
+            if (string.Equals(style, DashTransition, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(style, "sonic", StringComparison.OrdinalIgnoreCase))
+                return DashTransition;
             if (string.Equals(style, SpringTransition, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(style, "bounce", StringComparison.OrdinalIgnoreCase))
                 return SpringTransition;
@@ -196,7 +222,227 @@ namespace AgyPet
             }
         }
 
-        // Advances placement coordinates cleanly across all 5 user-selectable transition styles.
+        static void ResolveChoreographyDurations(string norm, double dist, out double airDur, out double landDur)
+        {
+            switch (norm)
+            {
+                case SwoopTransition:
+                    airDur = Math.Max(0.72, Math.Min(1.18, 0.62 + dist / 1400.0));
+                    landDur = 0.16;
+                    break;
+                case SkipTransition:
+                    airDur = Math.Max(0.76, Math.Min(1.28, 0.68 + dist / 1300.0));
+                    landDur = 0.16;
+                    break;
+                case WarpTransition:
+                    airDur = 0.44;
+                    landDur = 0.22;
+                    break;
+                case DashTransition:
+                    airDur = Math.Max(0.42, Math.Min(0.64, 0.38 + dist / 2400.0));
+                    landDur = 0.18;
+                    break;
+                default: // HopTransition
+                    airDur = Math.Max(0.68, Math.Min(1.12, 0.56 + dist / 1500.0));
+                    landDur = 0.18;
+                    break;
+            }
+        }
+
+        static void EvaluateChoreographyFrame(
+            string norm,
+            double p,
+            double startX,
+            double startY,
+            double endX,
+            double endY,
+            out double travel,
+            out double dispX,
+            out double dispY,
+            out double baseX,
+            out double baseY,
+            out double sx,
+            out double sy)
+        {
+            p = Clamp01(p);
+            double jx = endX - startX;
+            double jy = endY - startY;
+            double jumpDist = Math.Sqrt(jx * jx + jy * jy);
+            sx = 1.0;
+            sy = 1.0;
+
+            switch (norm)
+            {
+                case SwoopTransition:
+                {
+                    // Quintic S-curve + asymmetric high diving swoop
+                    travel = p * p * p * (10.0 + p * (-15.0 + 6.0 * p));
+                    baseX = startX + jx * travel;
+                    baseY = startY + jy * travel;
+                    double swoopArc = Math.Sin(Math.PI * Math.Pow(p, 0.72));
+                    double arcH = Math.Min(155.0, Math.Max(58.0, jumpDist * 0.31));
+                    double sway = Math.Sin(2.0 * Math.PI * p) * Math.Min(26.0, jumpDist * 0.06);
+                    double lift = swoopArc * arcH;
+                    double stretch = Math.Pow(Math.Sin(Math.PI * p), 2) * 0.095;
+                    sx = 1.0 - stretch * 0.55;
+                    sy = 1.0 + stretch;
+                    dispX = baseX + (Math.Abs(jx) > 24.0 ? sway * (jy >= 0 ? -0.35 : 0.35) : sway);
+                    dispY = baseY - lift;
+                    break;
+                }
+                case SkipTransition:
+                {
+                    int nHops = jumpDist >= 420.0 ? 3 : 2;
+                    travel = 0.5 - 0.5 * Math.Cos(Math.PI * p);
+                    baseX = startX + jx * travel;
+                    baseY = startY + jy * travel;
+                    double wave = Math.Abs(Math.Sin(nHops * Math.PI * p));
+                    double decay = 1.0 - 0.32 * p;
+                    double hopH = Math.Min(74.0, Math.Max(28.0, jumpDist * 0.14)) * decay;
+                    double lift = wave * hopH;
+                    if (wave > 0.14)
+                    {
+                        double stretch = Math.Pow((wave - 0.14) / 0.86, 0.85) * 0.085;
+                        sx = 1.0 - stretch * 0.55;
+                        sy = 1.0 + stretch;
+                    }
+                    else
+                    {
+                        double touch = Math.Sin((1.0 - wave / 0.14) * Math.PI * 0.5);
+                        double env = p > 0.05 && p < 0.95 ? 1.0 : 0.0;
+                        sx = 1.0 + 0.07 * touch * env;
+                        sy = 1.0 - 0.08 * touch * env;
+                    }
+                    dispX = baseX;
+                    dispY = baseY - lift;
+                    break;
+                }
+                case WarpTransition:
+                {
+                    if (p < 0.32)
+                    {
+                        double u = p / 0.32;
+                        double shrink = Math.Sin(u * Math.PI * 0.5);
+                        travel = 0.0;
+                        baseX = startX;
+                        baseY = startY;
+                        sx = 1.0 - 0.86 * shrink;
+                        sy = 1.0 - 0.78 * shrink;
+                        dispX = startX;
+                        dispY = startY - shrink * 10.0;
+                    }
+                    else if (p < 0.68)
+                    {
+                        double u = (p - 0.32) / 0.36;
+                        travel = 0.5 - 0.5 * Math.Cos(Math.PI * u);
+                        baseX = startX + jx * travel;
+                        baseY = startY + jy * travel;
+                        double zip = Math.Sin(u * Math.PI);
+                        sx = 0.14 + 0.16 * zip;
+                        sy = 0.22 - 0.06 * zip;
+                        dispX = baseX;
+                        dispY = baseY - 10.0 - zip * 14.0;
+                    }
+                    else
+                    {
+                        double u = (p - 0.68) / 0.32;
+                        double grow = Math.Sin(u * Math.PI * 0.5);
+                        travel = 1.0;
+                        baseX = endX;
+                        baseY = endY;
+                        sx = 0.14 + 0.86 * grow;
+                        sy = 0.22 + 0.78 * grow;
+                        dispX = endX;
+                        dispY = endY - (1.0 - grow) * 10.0;
+                    }
+                    break;
+                }
+                case DashTransition:
+                {
+                    double dirX = jumpDist > 1.0 ? jx / jumpDist : 1.0;
+                    double dirY = jumpDist > 1.0 ? jy / jumpDist : 0.0;
+                    double coilDist = Math.Min(18.0, jumpDist * 0.05);
+                    if (p < 0.22)
+                    {
+                        double u = p / 0.22;
+                        double coil = Math.Sin(u * Math.PI * 0.5);
+                        travel = 0.0;
+                        baseX = startX;
+                        baseY = startY;
+                        dispX = startX - dirX * coilDist * coil;
+                        dispY = startY - dirY * coilDist * coil;
+                        sx = 1.0 + 0.13 * coil;
+                        sy = 1.0 - 0.15 * coil;
+                    }
+                    else
+                    {
+                        double u = (p - 0.22) / 0.78;
+                        double v = 1.0 - Math.Pow(1.0 - u, 3.0);
+                        double startOffX = startX - dirX * coilDist;
+                        double startOffY = startY - dirY * coilDist;
+                        travel = v;
+                        baseX = startX + jx * travel;
+                        baseY = startY + jy * travel;
+                        double speedBlur = Math.Sin(Math.PI * u);
+                        double lift = speedBlur * 7.0;
+                        // Smooth handoff from coil (1.13, 0.85) -> fast horizontal streak -> (1.0, 1.0)
+                        double streak = (1.0 - u) * 0.13 + speedBlur * 0.12;
+                        sx = 1.0 + streak * (1.0 - Math.Pow(u, 3.0));
+                        sy = 1.0 - ((1.0 - u) * 0.15 + speedBlur * 0.06) * (1.0 - Math.Pow(u, 3.0));
+                        dispX = startOffX + (endX - startOffX) * v;
+                        dispY = startOffY + (endY - startOffY) * v - lift;
+                    }
+                    break;
+                }
+                default: // HopTransition
+                {
+                    travel = 0.5 - 0.5 * Math.Cos(Math.PI * p);
+                    baseX = startX + jx * travel;
+                    baseY = startY + jy * travel;
+                    double arcHeight = Math.Min(135.0, Math.Max(46.0, jumpDist * 0.26));
+                    double lift = Math.Sin(Math.PI * p) * arcHeight;
+                    double stretch = Math.Pow(Math.Sin(2.0 * Math.PI * p), 2) * 0.085;
+                    sx = 1.0 - stretch * 0.65;
+                    sy = 1.0 + stretch;
+                    dispX = baseX;
+                    dispY = baseY - lift;
+                    break;
+                }
+            }
+        }
+
+        static void EvaluateLandingAbsorb(string norm, double pLand, out double sx, out double sy)
+        {
+            pLand = Clamp01(pLand);
+            double absorb = Math.Sin(pLand * Math.PI);
+            switch (norm)
+            {
+                case SwoopTransition:
+                    sx = 1.0 + 0.09 * absorb;
+                    sy = 1.0 - 0.10 * absorb;
+                    break;
+                case SkipTransition:
+                    sx = 1.0 + 0.11 * absorb;
+                    sy = 1.0 - 0.13 * absorb;
+                    break;
+                case WarpTransition:
+                    // Gentle bloom expansion then crisp settle back to (1,1)
+                    double pop = absorb * (1.0 - 0.35 * pLand);
+                    sx = 1.0 + 0.09 * pop;
+                    sy = 1.0 + 0.09 * pop;
+                    break;
+                case DashTransition:
+                    sx = 1.0 + 0.13 * absorb;
+                    sy = 1.0 - 0.15 * absorb;
+                    break;
+                default:
+                    sx = 1.0 + 0.15 * absorb;
+                    sy = 1.0 - 0.18 * absorb;
+                    break;
+            }
+        }
+
+        // Advances placement coordinates cleanly across all user-selectable transition styles.
         // Supports mid-flight path reversal back along the exact travelled trajectory if the user
         // switches windows again, and linearly interpolates pixel size with path progress.
         public static bool StepPlacementTransition(
@@ -240,7 +486,7 @@ namespace AgyPet
             double dy = targetY - state.BaseY;
             double dist = Math.Sqrt(dx * dx + dy * dy);
 
-            if (norm == HopTransition)
+            if (IsChoreographedTransition(norm))
             {
                 if (state.HopActive)
                 {
@@ -254,7 +500,7 @@ namespace AgyPet
 
                     if (distAlt < 68.0 && distAlt < distCur * 0.55)
                     {
-                        // User switched back toward origin: reverse along the exact same arc!
+                        // User switched back toward origin: reverse along the exact same trajectory!
                         state.HopDir = -state.HopDir;
                         state.HopReversingLand = false;
                         state.HopLandElapsed = 0;
@@ -280,10 +526,9 @@ namespace AgyPet
                     else if (distCur > 68.0)
                     {
                         // Jumped to a brand-new unrelated spot mid-flight: smoothly re-target from current point
-                        double oldTravel = state.HopElapsed <= state.HopChargeDur
-                            ? 0.0
-                            : 0.5 - 0.5 * Math.Cos(Math.PI * Clamp01((state.HopElapsed - state.HopChargeDur) / Math.Max(0.01, state.HopAirDur)));
-                        double curPx = state.SegStartPx + (state.SegEndPx - state.SegStartPx) * oldTravel;
+                        double curPx = state.DisplayPx > 0 ? state.DisplayPx : targetPx;
+                        double newAirDur, newLandDur;
+                        ResolveChoreographyDurations(norm, dist, out newAirDur, out newLandDur);
                         state.HopStartX = state.BaseX;
                         state.HopStartY = state.BaseY;
                         state.HopEndX = targetX;
@@ -292,7 +537,8 @@ namespace AgyPet
                         state.HopDir = 1;
                         state.HopReversingLand = false;
                         state.HopLandElapsed = 0;
-                        state.HopAirDur = Math.Max(0.56, Math.Min(1.12, 0.50 + dist / 1500.0));
+                        state.HopAirDur = newAirDur;
+                        state.HopLandDur = newLandDur;
                         state.HopElapsed = state.HopElapsed > state.HopChargeDur ? state.HopChargeDur : state.HopElapsed;
                         if (targetPx > 0)
                         {
@@ -319,6 +565,8 @@ namespace AgyPet
                 }
                 else if (dist > 38.0)
                 {
+                    double newAirDur, newLandDur;
+                    ResolveChoreographyDurations(norm, dist, out newAirDur, out newLandDur);
                     state.HopActive = true;
                     state.HopStartX = state.BaseX;
                     state.HopStartY = state.BaseY;
@@ -330,8 +578,8 @@ namespace AgyPet
                     state.HopReversingLand = false;
                     state.HopLandElapsed = 0;
                     state.HopChargeDur = 0.0;
-                    state.HopAirDur = Math.Max(0.68, Math.Min(1.12, 0.56 + dist / 1500.0));
-                    state.HopLandDur = 0.18;
+                    state.HopAirDur = newAirDur;
+                    state.HopLandDur = newLandDur;
                     state.SegStartX = state.BaseX;
                     state.SegStartY = state.BaseY;
                     state.SegEndX = targetX;
@@ -353,46 +601,74 @@ namespace AgyPet
                     if (state.HopReversingLand)
                     {
                         state.HopLandElapsed += dt;
-                        double revLandDur = 0.14;
+                        double revLandDur = Math.Min(0.16, lDur > 0 ? lDur : 0.14);
                         if (state.HopLandElapsed < revLandDur)
                         {
                             double p = state.HopLandElapsed / revLandDur;
-                            double absorb = Math.Sin(p * Math.PI);
-                            state.ScaleX = 1.0 + 0.12 * absorb;
-                            state.ScaleY = 1.0 - 0.14 * absorb;
-                            state.BaseX = targetX;
-                            state.BaseY = targetY;
-                            if (targetPx > 0) state.DisplayPx = targetPx;
+                            EvaluateLandingAbsorb(norm, p, out state.ScaleX, out state.ScaleY);
+                            double posFactor = 1.0 - Math.Exp(-24.0 * dt);
+                            state.BaseX += (targetX - state.BaseX) * posFactor;
+                            state.BaseY += (targetY - state.BaseY) * posFactor;
+                            if (targetPx > 0)
+                            {
+                                double pxFactor = 1.0 - Math.Exp(-18.0 * dt);
+                                state.DisplayPx += (targetPx - state.DisplayPx) * pxFactor;
+                            }
                             state.Progress = 1.0;
-                            displayX = targetX;
-                            displayY = targetY;
+                            displayX = state.BaseX;
+                            displayY = state.BaseY;
                             return true;
                         }
+                        if (targetPx > 0 && Math.Abs(targetPx - state.DisplayPx) > 0.008)
+                        {
+                            double pxFactor = 1.0 - Math.Exp(-18.0 * dt);
+                            double posFactor = 1.0 - Math.Exp(-24.0 * dt);
+                            state.DisplayPx += (targetPx - state.DisplayPx) * pxFactor;
+                            state.BaseX += (targetX - state.BaseX) * posFactor;
+                            state.BaseY += (targetY - state.BaseY) * posFactor;
+                            state.ScaleX = 1.0;
+                            state.ScaleY = 1.0;
+                            displayX = state.BaseX;
+                            displayY = state.BaseY;
+                            return true;
+                        }
+                        bool settleRev = Dist2D(state.BaseX, state.BaseY, targetX, targetY) > 0.05 ||
+                            Math.Abs(state.ScaleX - 1.0) > 0.002 ||
+                            Math.Abs(state.ScaleY - 1.0) > 0.002 ||
+                            (targetPx > 0 && Math.Abs(state.DisplayPx - targetPx) > 0.001);
                         state.Reset(targetX, targetY, targetPx);
                         displayX = targetX;
                         displayY = targetY;
-                        return true;
+                        return settleRev;
                     }
 
                     if (state.HopDir < 0)
                     {
                         bool wasInAir = state.HopElapsed > cDur;
                         state.HopElapsed -= dt;
-                        if (state.HopElapsed <= 0)
-                        {
-                            state.Reset(targetX, targetY, targetPx);
-                            displayX = targetX;
-                            displayY = targetY;
-                            return true;
-                        }
                         if (wasInAir && state.HopElapsed <= cDur)
                         {
                             // Returned cleanly from mid-air back to origin: brief soft land absorb!
                             state.HopReversingLand = true;
                             state.HopLandElapsed = 0;
-                            state.BaseX = targetX;
-                            state.BaseY = targetY;
-                            if (targetPx > 0) state.DisplayPx = targetPx;
+                            state.HopElapsed = cDur;
+                            state.ScaleX = 1.0;
+                            state.ScaleY = 1.0;
+                            double posFactor = 1.0 - Math.Exp(-24.0 * dt);
+                            state.BaseX += (targetX - state.BaseX) * posFactor;
+                            state.BaseY += (targetY - state.BaseY) * posFactor;
+                            if (targetPx > 0)
+                            {
+                                double pxFactor = 1.0 - Math.Exp(-18.0 * dt);
+                                state.DisplayPx += (targetPx - state.DisplayPx) * pxFactor;
+                            }
+                            displayX = state.BaseX;
+                            displayY = state.BaseY;
+                            return true;
+                        }
+                        if (state.HopElapsed <= 0)
+                        {
+                            state.Reset(targetX, targetY, targetPx);
                             displayX = targetX;
                             displayY = targetY;
                             return true;
@@ -404,76 +680,76 @@ namespace AgyPet
                     }
 
                     double t = state.HopElapsed;
-                    if (t < cDur)
-                    {
-                        // Phase 1: Crouch/compress in place to charge up (or gently un-crouch on reversal)
-                        double p = t / cDur;
-                        double crouch = Math.Sin(p * Math.PI * 0.5);
-                        state.ScaleX = 1.0 + 0.22 * crouch;
-                        state.ScaleY = 1.0 - 0.28 * crouch;
-                        state.BaseX = state.HopStartX;
-                        state.BaseY = state.HopStartY;
-                        if (targetPx > 0)
-                        {
-                            double anchorPx = state.HopDir < 0 ? targetPx : state.SegStartPx;
-                            state.DisplayPx = anchorPx > 0 ? anchorPx : targetPx;
-                        }
-                        state.Progress = 0.0;
-                        displayX = state.HopStartX;
-                        displayY = state.HopStartY;
-                        return true;
-                    }
-
                     double tAir = t - cDur;
                     if (tAir < aDur)
                     {
-                        // Phase 2: Slow, readable parabolic arc jump (reversible seamlessly in either direction!)
-                        double p = tAir / aDur;
-                        double travel = 0.5 - 0.5 * Math.Cos(Math.PI * p);
-                        state.BaseX = state.HopStartX + (state.HopEndX - state.HopStartX) * travel;
-                        state.BaseY = state.HopStartY + (state.HopEndY - state.HopStartY) * travel;
-                        double jumpDx = state.HopEndX - state.HopStartX;
-                        double jumpDy = state.HopEndY - state.HopStartY;
-                        double jumpDist = Math.Sqrt(jumpDx * jumpDx + jumpDy * jumpDy);
-                        double arcHeight = Math.Min(135.0, Math.Max(46.0, jumpDist * 0.26));
-                        double lift = Math.Sin(Math.PI * p) * arcHeight;
-
-                        double stretch = Math.Max(0.0, 1.0 - Math.Sin(Math.PI * p)) * 0.11;
-                        state.ScaleX = 1.0 - stretch * 0.65;
-                        state.ScaleY = 1.0 + stretch;
+                        double p = tAir / Math.Max(0.01, aDur);
+                        double travel;
+                        EvaluateChoreographyFrame(
+                            norm,
+                            p,
+                            state.HopStartX,
+                            state.HopStartY,
+                            state.HopEndX,
+                            state.HopEndY,
+                            out travel,
+                            out displayX,
+                            out displayY,
+                            out state.BaseX,
+                            out state.BaseY,
+                            out state.ScaleX,
+                            out state.ScaleY);
 
                         if (targetPx > 0 && state.SegStartPx > 0 && state.SegEndPx > 0)
                         {
                             state.DisplayPx = state.SegStartPx + (state.SegEndPx - state.SegStartPx) * travel;
                             state.Progress = state.HopDir > 0 ? travel : (1.0 - travel);
                         }
-
-                        displayX = state.BaseX;
-                        displayY = state.BaseY - lift;
                         return true;
                     }
 
                     double tLand = tAir - aDur;
                     if (tLand < lDur)
                     {
-                        // Phase 3: Soft landing squash absorbing momentum at target
-                        double p = tLand / lDur;
-                        double absorb = Math.Sin(p * Math.PI);
-                        state.ScaleX = 1.0 + 0.15 * absorb;
-                        state.ScaleY = 1.0 - 0.18 * absorb;
-                        state.BaseX = state.HopEndX;
-                        state.BaseY = state.HopEndY;
-                        if (targetPx > 0) state.DisplayPx = targetPx;
+                        // Soft landing cushion absorbing momentum at target with zero scale or position snap
+                        double p = tLand / Math.Max(0.01, lDur);
+                        EvaluateLandingAbsorb(norm, p, out state.ScaleX, out state.ScaleY);
+                        double posFactor = 1.0 - Math.Exp(-24.0 * dt);
+                        state.BaseX += (state.HopEndX - state.BaseX) * posFactor;
+                        state.BaseY += (state.HopEndY - state.BaseY) * posFactor;
+                        if (targetPx > 0)
+                        {
+                            double pxFactor = 1.0 - Math.Exp(-18.0 * dt);
+                            state.DisplayPx += (targetPx - state.DisplayPx) * pxFactor;
+                        }
                         state.Progress = 1.0;
-                        displayX = state.HopEndX;
-                        displayY = state.HopEndY;
+                        displayX = state.BaseX;
+                        displayY = state.BaseY;
                         return true;
                     }
 
+                    if (targetPx > 0 && Math.Abs(targetPx - state.DisplayPx) > 0.008)
+                    {
+                        double pxFactor = 1.0 - Math.Exp(-18.0 * dt);
+                        double posFactor = 1.0 - Math.Exp(-24.0 * dt);
+                        state.DisplayPx += (targetPx - state.DisplayPx) * pxFactor;
+                        state.BaseX += (targetX - state.BaseX) * posFactor;
+                        state.BaseY += (targetY - state.BaseY) * posFactor;
+                        state.ScaleX = 1.0;
+                        state.ScaleY = 1.0;
+                        displayX = state.BaseX;
+                        displayY = state.BaseY;
+                        return true;
+                    }
+
+                    bool settleHop = Dist2D(state.BaseX, state.BaseY, targetX, targetY) > 0.05 ||
+                        Math.Abs(state.ScaleX - 1.0) > 0.002 ||
+                        Math.Abs(state.ScaleY - 1.0) > 0.002 ||
+                        (targetPx > 0 && Math.Abs(state.DisplayPx - targetPx) > 0.001);
                     state.Reset(targetX, targetY, targetPx);
                     displayX = targetX;
                     displayY = targetY;
-                    return true;
+                    return settleHop;
                 }
             }
 

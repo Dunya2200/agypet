@@ -307,6 +307,39 @@ namespace AgyPet.CrossTests
                 double bx = 0, by = 0, vx = 0, vy = 0, hop = 0, dx, dy;
                 AssertTrue(MascotCore.StepPlacementTransition(MascotCore.SpringTransition, 200, 100, 0.016, ref bx, ref by, ref vx, ref vy, ref hop, out dx, out dy), "Spring transition advances");
                 AssertTrue(vx > 0 && dy > 0, "Spring builds positive velocity toward target");
+
+                var multi = new MascotView(4.2, MascotView.ClassicSkin) { Mood = MascotMood.Multitasking, ActiveSessionCount = 6 };
+                multi.Snap(6);
+                AssertTrue(multi.BehindLayer.Children.Count >= 1 && multi.AirLayer.Children.Count >= 1,
+                    "Cross Multitasking sorts orbs across BehindLayer and AirLayer");
+
+                var creative = new MascotView(4.2, MascotView.ClassicSkin) { Mood = MascotMood.Idle };
+                creative.Snap(100);
+                AssertTrue(creative.GearLayer.Children.Count == 3 && creative.AirLayer.Children.Count >= 5,
+                    "Cross creative Idle phase 1 renders playful wink and spinning star");
+
+                foreach (string style in new[] { MascotCore.HopTransition, MascotCore.SwoopTransition, MascotCore.SkipTransition, MascotCore.DashTransition, MascotCore.WarpTransition })
+                {
+                    var cts = new MascotCore.TransitionState { BaseX = 50, BaseY = 50, ScaleX = 1.0, ScaleY = 1.0, DisplayPx = 4.2 };
+                    double prevY = 1.0, maxStep = 0.0, cx = 50, cy = 50;
+                    bool done = false;
+                    for (int k = 0; k < 160; k++)
+                    {
+                        bool moving = MascotCore.StepPlacementTransition(style, 550, 380, 3.4, 0.016, ref cts, out cx, out cy);
+                        maxStep = Math.Max(maxStep, Math.Abs(cts.ScaleY - prevY));
+                        prevY = cts.ScaleY;
+                        if (!moving) { done = true; break; }
+                    }
+                    AssertTrue(done && maxStep < 0.16 && Math.Abs(cx - 550) < 0.2 && Math.Abs(cts.DisplayPx - 3.4) < 0.02,
+                        style + ": Cross smooth continuous landing");
+                }
+
+                var bookV = new MascotView(4.2, MascotView.ClassicSkin) { Mood = MascotMood.Reading };
+                bookV.Snap(4);
+                AssertTrue(bookV.GearLayer.Children.Count >= 18, "Cross Reading renders open hardcover book with spine & bookmark");
+                var errV = new MascotView(4.2, MascotView.ClassicSkin) { Mood = MascotMood.Error };
+                errV.Snap(0);
+                AssertEq(2, errV.AirLayer.Children.Count);
             });
 
             Console.WriteLine("Cross tests complete: " + passed + " passed, " + failed + " failed.");

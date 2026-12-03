@@ -186,6 +186,7 @@ namespace AgyPet
         POINT dragStartCursor;
         double dragStartLeft, dragStartTop;
         bool wasOnChatScreen;
+        bool wasUsingTaskbar;
         bool userMovedWhileInFront;
         bool contextMenuOpen;
         bool externalMenuOpen;
@@ -479,7 +480,7 @@ namespace AgyPet
             pollTimer.Tick += (s, e) => PollTarget();
             pollTimer.Start();
 
-            animTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+            animTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
             animTimer.Tick += (s, e) => TickSmoothGlide();
             animTimer.Start();
 
@@ -673,8 +674,10 @@ namespace AgyPet
             moveState.SegStartPx = resolved;
             moveState.SegEndPx = resolved;
             moveState.DisplayPx = resolved;
+            Mascot prevMascot = mascot;
             stage.Children.Clear();
             mascot = new Mascot(activeRenderPixelSize, settings.Skin);
+            mascot.CopyAnimationStateFrom(prevMascot);
             mascot.SetVisualScale(1.0);
             ApplyResolvedMascotState();
             stage.Width = mascot.Width;
@@ -924,6 +927,8 @@ namespace AgyPet
             bubbleCard.Background = theme.CardBg;
             bubbleCard.BorderBrush = theme.BorderStrong;
             bubbleAccentBar.Background = theme.ProgressFill;
+            bubbleProgressTrack.Visibility = snap.HasProgress ? Visibility.Visible : Visibility.Collapsed;
+            bubbleAccentBar.Visibility = snap.HasProgress ? Visibility.Collapsed : Visibility.Visible;
             RebuildPixelTail(bubbleTail, theme.BorderStrong);
 
             string chatTitle = (snap.SessionTitle ?? "").Trim();
@@ -1037,7 +1042,8 @@ namespace AgyPet
                 Visibility = Visibility.Visible;
                 string effectiveCorner = PetSettings.ResolvePinnedCorner(settings.MinimizedCorner, settings.PinAboveTaskbar);
                 if ((!tracker.IsTargetVisible || settings.PinAboveTaskbar) && !settings.HasCustomFreePos &&
-                    effectiveCorner.StartsWith("taskbar-", StringComparison.OrdinalIgnoreCase))
+                    effectiveCorner.StartsWith("taskbar-", StringComparison.OrdinalIgnoreCase) &&
+                    !tracker.IsStartOrShellPopupOpen)
                 {
                     EnsureTopmost();
                 }
@@ -1397,6 +1403,9 @@ namespace AgyPet
                     : null);
 
             string sig = BuildHoverSignature(ResolveEffectivePopupTheme(), nowPlaying, previewMode, previewMood, single, actives);
+            bool anyProgressBar = !previewMode && ((single != null && single.HasProgress) ||
+                (actives != null && actives.Exists(s => s != null && s.HasProgress)));
+            hoverAccentBar.Visibility = anyProgressBar ? Visibility.Collapsed : Visibility.Visible;
             if (string.Equals(sig, lastHoverSignature, StringComparison.Ordinal))
                 return;
             lastHoverSignature = sig;
@@ -1770,19 +1779,34 @@ namespace AgyPet
 
             if (nowOnChatScreen && userMovedWhileInFront) return;
 
-            // Keep AgyPet above Shell_TrayWnd when docked along the Windows taskbar itself.
+            // Keep AgyPet above Shell_TrayWnd when docked along the Windows taskbar itself (without fighting Start menu / Search overlays).
             string effectiveCorner = PetSettings.ResolvePinnedCorner(settings.MinimizedCorner, settings.PinAboveTaskbar);
             bool usingTaskbar = (!nowInFront || settings.PinAboveTaskbar) && !settings.HasCustomFreePos &&
                 effectiveCorner.StartsWith("taskbar-", StringComparison.OrdinalIgnoreCase);
             tracker.TrackTaskbarItems = effectiveCorner.StartsWith("taskbar-", StringComparison.OrdinalIgnoreCase) && !settings.HasCustomFreePos;
-            if (usingTaskbar)
+            if (usingTaskbar && !tracker.IsStartOrShellPopupOpen)
                 EnsureTopmost();
 
             if (!dragging) UpdateTargetEffectiveSize();
 
+            if (usingTaskbar && wasUsingTaskbar && tracker.IsStartOrShellPopupOpen && !double.IsNaN(targetLeft))
+            {
+                UpdateMascotEyeGaze();
+                return;
+            }
+
             Point desired = ComputeDesiredPositionForPx(targetEffectivePixelSize);
-            targetLeft = desired.X + StagePadX + 5.5 * targetEffectivePixelSize;
-            targetTop = desired.Y + StagePadY + 9.0 * targetEffectivePixelSize;
+            double nextLeft = desired.X + StagePadX + 5.5 * targetEffectivePixelSize;
+            double nextTop = desired.Y + StagePadY + 9.0 * targetEffectivePixelSize;
+            if (usingTaskbar && wasUsingTaskbar && !double.IsNaN(targetLeft) &&
+                Math.Abs(nextLeft - targetLeft) < 6.0 && Math.Abs(nextTop - targetTop) < 3.0)
+            {
+                nextLeft = targetLeft;
+                nextTop = targetTop;
+            }
+            wasUsingTaskbar = usingTaskbar;
+            targetLeft = nextLeft;
+            targetTop = nextTop;
             UpdateMascotEyeGaze();
         }
 
@@ -1826,12 +1850,17 @@ namespace AgyPet
                 out dispFootY))
             {
                 if (mascot != null)
-                {
                     mascot.SetTransitionScale(1.0, 1.0);
+
+                if (Math.Abs(targetEffectivePixelSize - activeRenderPixelSize) > 0.02)
+                {
+                    RebuildMascot(targetEffectivePixelSize);
+                    if (IsLoaded) UpdateLayout();
+                }
+                else if (mascot != null)
+                {
                     mascot.SetVisualScale(1.0);
                 }
-                if (Math.Abs(targetEffectivePixelSize - activeRenderPixelSize) > 0.02)
-                    RebuildMascot(targetEffectivePixelSize);
 
                 double finalLeft = targetLeft - StagePadX - 5.5 * activeRenderPixelSize;
                 double finalTop = targetTop - StagePadY - 9.0 * activeRenderPixelSize;
@@ -1839,6 +1868,8 @@ namespace AgyPet
                 {
                     Left = finalLeft;
                     Top = finalTop;
+                    if (isBubbleOpen) UpdateBubblePopupPosition();
+                    if (isHoverOpen) UpdateHoverPopupPosition();
                 }
                 return;
             }
@@ -1851,8 +1882,15 @@ namespace AgyPet
                     : 1.0;
                 mascot.SetVisualScale(scale);
             }
-            Left = dispFootX - StagePadX - 5.5 * activeRenderPixelSize;
-            Top = dispFootY - StagePadY - 9.0 * activeRenderPixelSize;
+            double maxFootY = Math.Max(
+                SystemParameters.WorkArea.Bottom,
+                Math.Max(SystemParameters.PrimaryScreenHeight, SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight));
+            double minFootX = SystemParameters.VirtualScreenLeft + 5.5 * activeRenderPixelSize * 0.5;
+            double maxFootX = SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 5.5 * activeRenderPixelSize * 0.5;
+            double clampedFootX = Math.Max(minFootX, Math.Min(maxFootX, dispFootX));
+            double clampedFootY = Math.Min(maxFootY, Math.Max(SystemParameters.VirtualScreenTop + 4.0, dispFootY));
+            Left = clampedFootX - StagePadX - 5.5 * activeRenderPixelSize;
+            Top = clampedFootY - StagePadY - 9.0 * activeRenderPixelSize;
             if (isBubbleOpen) UpdateBubblePopupPosition();
             if (isHoverOpen) UpdateHoverPopupPosition();
         }
@@ -2204,12 +2242,14 @@ namespace AgyPet
             {
                 if (!settings.HasCustomFreePos && effectiveCorner.StartsWith("taskbar-", StringComparison.OrdinalIgnoreCase))
                 {
+                    double primaryDpiX, primaryDpiY;
+                    GetPrimaryDpiScale(out primaryDpiX, out primaryDpiY);
                     TaskbarSpan gap;
                     Point tbPt = PlaceInTaskbar(
                         effectiveCorner,
                         work,
                         screen,
-                        tracker.GetTaskbarOccupiedSpansDip(dpiX),
+                        tracker.GetTaskbarOccupiedSpansDip(primaryDpiX),
                         spriteW,
                         spriteH,
                         StagePadX,
@@ -3164,6 +3204,25 @@ namespace AgyPet
                 return;
             }
             dpiX = dpiY = 1.0;
+        }
+
+        void GetPrimaryDpiScale(out double dpiX, out double dpiY)
+        {
+            try
+            {
+                var prim = System.Windows.Forms.Screen.PrimaryScreen;
+                double sw = SystemParameters.PrimaryScreenWidth;
+                double sh = SystemParameters.PrimaryScreenHeight;
+                if (prim != null && sw > 100 && sh > 100)
+                {
+                    dpiX = prim.Bounds.Width / sw;
+                    dpiY = prim.Bounds.Height / sh;
+                    if (dpiX > 0.5 && dpiX < 5.0 && dpiY > 0.5 && dpiY < 5.0)
+                        return;
+                }
+            }
+            catch { }
+            GetDpiScale(out dpiX, out dpiY);
         }
 
         static Brush BrushHex(byte r, byte g, byte b)

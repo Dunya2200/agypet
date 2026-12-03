@@ -41,6 +41,7 @@ namespace AgyPet
         public bool IsCliInFront { get; private set; }
         public bool IsTargetFullscreen { get; private set; }
         public bool IsOtherAppFullscreen { get; private set; }
+        public bool IsStartOrShellPopupOpen { get; private set; }
         public Rect FullscreenMonitorBoundsPx { get; private set; }
         public Rect TargetMonitorBoundsPx { get; private set; }
         public bool TrackCliWindows { get; set; }
@@ -66,6 +67,8 @@ namespace AgyPet
         HashSet<uint> geminiPids = new HashSet<uint>();
         HashSet<uint> cliHostPids = new HashSet<uint>();
         HashSet<uint> terminalPids = new HashSet<uint>();
+        HashSet<uint> shellPopupPids = new HashSet<uint>();
+        volatile bool startOrShellPopupOpen;
         bool hasActiveCliProcess;
         DateTime pidsRefreshed = DateTime.MinValue;
         readonly uint selfPid = (uint)Process.GetCurrentProcess().Id;
@@ -97,6 +100,7 @@ namespace AgyPet
         string[] probedChatCandidates = new string[0];
         TaskbarSpan[] probedTaskbarSpansPx = new TaskbarSpan[0];
         DateTime lastTaskbarProbeUtc = DateTime.MinValue;
+        int emptyTaskbarScanStreak;
         readonly object chatLock = new object();
         bool uiaStarted;
 
@@ -152,6 +156,22 @@ namespace AgyPet
             return StripExe(processName).Equals("agy", StringComparison.OrdinalIgnoreCase);
         }
 
+        public static bool IsStartOrShellPopupProcessName(string processName)
+        {
+            if (string.IsNullOrWhiteSpace(processName)) return false;
+            switch (StripExe(processName).ToLowerInvariant())
+            {
+                case "startmenuexperiencehost":
+                case "searchhost":
+                case "searchapp":
+                case "shellexperiencehost":
+                case "lockapp":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         public static bool IsTerminalProcessName(string processName)
         {
             if (string.IsNullOrWhiteSpace(processName)) return false;
@@ -187,6 +207,7 @@ namespace AgyPet
             var gemPids = new HashSet<uint>();
             var agyPids = new HashSet<uint>();
             var termPids = new HashSet<uint>();
+            var popupPids = new HashSet<uint>();
             var parentMap = new Dictionary<uint, uint>();
 
             IntPtr snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -207,6 +228,7 @@ namespace AgyPet
                             else if (IsGeminiProcessName(exe)) gemPids.Add(pid);
                             else if (IsCliProcessName(exe)) agyPids.Add(pid);
                             else if (IsTerminalProcessName(exe)) termPids.Add(pid);
+                            else if (IsStartOrShellPopupProcessName(exe)) popupPids.Add(pid);
                         }
                         while (Process32Next(snap, ref pe));
                     }
@@ -231,6 +253,7 @@ namespace AgyPet
             geminiPids = gemPids;
             cliHostPids = cliHosts;
             terminalPids = termPids;
+            shellPopupPids = popupPids;
             hasActiveCliProcess = agyPids.Count > 0;
             pidsRefreshed = DateTime.Now;
         }
@@ -246,6 +269,9 @@ namespace AgyPet
             IntPtr fg = GetForegroundWindow();
             uint fgPid = 0;
             if (fg != IntPtr.Zero) GetWindowThreadProcessId(fg, out fgPid);
+            bool popupOpen = fgPid != 0 && shellPopupPids.Contains(fgPid);
+            IsStartOrShellPopupOpen = popupOpen;
+            startOrShellPopupOpen = popupOpen;
 
             EnumWindows((h, l) =>
             {
@@ -258,7 +284,8 @@ namespace AgyPet
                 if (geminiPids.Contains(pid))
                 {
                     RECT gr;
-                    if (GetWindowRect(h, out gr) && (gr.Right - gr.Left) >= 240 && (gr.Bottom - gr.Top) >= 48)
+                    if (GetWindowRect(h, out gr) && (gr.Right - gr.Left) >= 240 && (gr.Bottom - gr.Top) >= 48 &&
+                        gr.Left > -10000 && gr.Top > -10000 && !IsWindowCloaked(h))
                     {
                         if (IsIconic(h)) { if (minGem == IntPtr.Zero) minGem = h; }
                         else if (h == fg || visibleGem == IntPtr.Zero) visibleGem = h;
@@ -271,8 +298,18 @@ namespace AgyPet
 
                 if (targetPids.Contains(pid))
                 {
-                    if (IsIconic(h)) { if (minApp == IntPtr.Zero) minApp = h; }
-                    else if (h == fg || visibleApp == IntPtr.Zero) visibleApp = h;
+                    if (IsIconic(h))
+                    {
+                        if (minApp == IntPtr.Zero) minApp = h;
+                    }
+                    else
+                    {
+                        RECT ar;
+                        if (GetWindowRect(h, out ar) && (ar.Right - ar.Left) >= 240 && (ar.Bottom - ar.Top) >= 48 &&
+                            ar.Left > -10000 && ar.Top > -10000 && !IsWindowCloaked(h) &&
+                            (h == fg || visibleApp == IntPtr.Zero))
+                            visibleApp = h;
+                    }
                     return true;
                 }
 
@@ -701,11 +738,11 @@ namespace AgyPet
                         lock (chatLock) { probedChatCandidates = new string[0]; }
                     }
 
-                    if (TrackTaskbarItems && (DateTime.UtcNow - lastTaskbarProbeUtc).TotalMilliseconds >= 450)
+                    if (TrackTaskbarItems && !startOrShellPopupOpen && (DateTime.UtcNow - lastTaskbarProbeUtc).TotalMilliseconds >= 450)
                     {
                         lastTaskbarProbeUtc = DateTime.UtcNow;
                         TaskbarSpan[] spans = ScanTaskbarOccupiedSpansPx(taskbarItemCond);
-                        lock (chatLock) { probedTaskbarSpansPx = spans; }
+                        ApplyProbedTaskbarSpans(spans);
                     }
 
                     if (TrackMusicAudio)
@@ -758,8 +795,28 @@ namespace AgyPet
             return result;
         }
 
+        void ApplyProbedTaskbarSpans(TaskbarSpan[] spans)
+        {
+            if (spans == null) return;
+            lock (chatLock)
+            {
+                if (spans.Length == 0 && probedTaskbarSpansPx != null && probedTaskbarSpansPx.Length > 0)
+                {
+                    emptyTaskbarScanStreak++;
+                    if (emptyTaskbarScanStreak < 4) return;
+                }
+                emptyTaskbarScanStreak = 0;
+                probedTaskbarSpansPx = spans;
+            }
+        }
+
         public void RefreshTaskbarSpansNow()
         {
+            lastTaskbarProbeUtc = DateTime.MinValue;
+            lock (chatLock)
+            {
+                if (probedTaskbarSpansPx != null && probedTaskbarSpansPx.Length > 0) return;
+            }
             try
             {
                 var taskbarItemCond = new OrCondition(
@@ -771,8 +828,7 @@ namespace AgyPet
                     new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Hyperlink),
                     new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.SplitButton));
                 lastTaskbarProbeUtc = DateTime.UtcNow;
-                TaskbarSpan[] spans = ScanTaskbarOccupiedSpansPx(taskbarItemCond);
-                lock (chatLock) { probedTaskbarSpansPx = spans; }
+                ApplyProbedTaskbarSpans(ScanTaskbarOccupiedSpansPx(taskbarItemCond));
             }
             catch { }
         }
@@ -804,10 +860,16 @@ namespace AgyPet
                                 var cur = els[i].Current;
                                 if (cur.IsOffscreen) continue;
                                 Rect r = cur.BoundingRectangle;
-                                if (r.IsEmpty || r.Width < 6 || r.Height < 6) continue;
-                                if (r.Width > barW * 0.42) continue; // skip full-bar container panels
+                                if (r.IsEmpty || double.IsNaN(r.Left) || double.IsNaN(r.Right) ||
+                                    double.IsInfinity(r.Left) || double.IsInfinity(r.Right)) continue;
+                                if (r.Height < 6) continue;
                                 if (r.Bottom < trayRect.Top - 8 || r.Top > trayRect.Bottom + 8) continue;
-                                list.Add(new TaskbarSpan(r.Left, r.Right));
+                                if (r.Right <= trayRect.Left || r.Left >= trayRect.Right) continue;
+                                double cl = Math.Max(trayRect.Left, r.Left);
+                                double cr = Math.Min(trayRect.Right, r.Right);
+                                double cw = cr - cl;
+                                if (cw < 6 || cw > barW * 0.42) continue; // skip zero-width & full-bar wrapper panels
+                                list.Add(new TaskbarSpan(cl, cr));
                             }
                             catch { }
                         }
@@ -831,11 +893,14 @@ namespace AgyPet
                         if (!want) return true;
 
                         RECT cr;
-                        if (GetWindowRect(ch, out cr))
+                        if (GetWindowRect(ch, out cr) && cr.Bottom >= trayRect.Top - 8 && cr.Top <= trayRect.Bottom + 8 &&
+                            cr.Right > trayRect.Left && cr.Left < trayRect.Right)
                         {
-                            double w = cr.Right - cr.Left;
-                            if (w >= 6 && w <= barW * 0.42 && cr.Bottom >= trayRect.Top - 8 && cr.Top <= trayRect.Bottom + 8)
-                                list.Add(new TaskbarSpan(cr.Left, cr.Right));
+                            double cl = Math.Max(trayRect.Left, cr.Left);
+                            double crr = Math.Min(trayRect.Right, cr.Right);
+                            double w = crr - cl;
+                            if (w >= 6 && w <= barW * 0.42)
+                                list.Add(new TaskbarSpan(cl, crr));
                         }
                         return true;
                     }, IntPtr.Zero);

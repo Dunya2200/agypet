@@ -423,7 +423,7 @@ namespace AgyPet.Tools
                 Margin = new Thickness(0, 0, 0, 14),
                 Child = new TextBlock
                 {
-                    Text = "AgyPet v1.0.0 · Windows, macOS & Linux Companion",
+                    Text = "AgyPet v1.0.3 · Windows, macOS & Linux Companion",
                     Foreground = BrushHex(0x60, 0xA5, 0xFA),
                     FontSize = 12.5,
                     FontWeight = FontWeights.SemiBold,
@@ -443,7 +443,7 @@ namespace AgyPet.Tools
 
             left.Children.Add(new TextBlock
             {
-                Text = "Google Gemini Desktop integration & auto-switching skin, 1.55x SVG-matched pixel art, 5 reversible jump transitions, agy CLI perching, and First-Run Walkthrough.",
+                Text = "Google Gemini Desktop integration & auto-switching skin, 1.55x SVG-matched pixel art, 9 zero-glitch transitions at 50 FPS, agy CLI perching, and First-Run Walkthrough.",
                 Foreground = BrushHex(0x94, 0xA3, 0xB8),
                 FontSize = 14.5,
                 LineHeight = 20.5,
